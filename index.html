@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V276 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V277 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -1632,17 +1632,17 @@ const skyBaseGeo=new THREE.BoxGeometry(1,1,1);
 const skyTerraces=new THREE.InstancedMesh(skyBaseGeo,skyStone,28);
 const skyRuins=new THREE.InstancedMesh(skyBaseGeo,skyStone,84);
 const skyGrowth=new THREE.InstancedMesh(skyBaseGeo,skyMoss,28);
-const skyDummy=new THREE.Object3D();
+const skyDummy=new THREE.Object3D(),skyCitySolids=[],skyIslandLoot=[];
 for(let i=0;i<28;i++){
  const col=i%7,row=Math.floor(i/7),x=-1550+col*285+(row%2)*65,z=-1050+row*360;
  const h=365+(i%5)*28,w=105+(i%3)*25,d=90+(i%4)*15;
  skyDummy.position.set(x,h-9,z);skyDummy.rotation.set(0,0,0);skyDummy.scale.set(w,18,d);skyDummy.updateMatrix();skyTerraces.setMatrixAt(i,skyDummy.matrix);
- climbDecks.push({x,z,h,w,d,legacy:true,skyCity:true});
- skyDummy.position.set(x,h+.7,z);skyDummy.scale.set(w*.7,1.4,d*.7);skyDummy.updateMatrix();skyGrowth.setMatrixAt(i,skyDummy.matrix);
+ climbDecks.push({x,z,h,w,d,legacy:true,skyCity:true});skyCitySolids.push({x,z,w,d,top:h,bottom:h-18});skyIslandLoot.push({x,z,h,w,d});
+ skyDummy.position.set(x,h+.7,z);skyDummy.scale.set(w*.7,1.4,d*.7);skyDummy.updateMatrix();skyGrowth.setMatrixAt(i,skyDummy.matrix);climbDecks.push({x,z,h:h+1.4,w:w*.7,d:d*.7,legacy:true,skyCity:true});
  for(let j=0;j<3;j++){
   const bx=x+(j-1)*w*.26,bz=z+(j%2?-.22:.22)*d,bh=18+((i*7+j*13)%45);
   skyDummy.position.set(bx,h+bh/2,bz);skyDummy.scale.set(9+(j%2)*6,bh,12);skyDummy.updateMatrix();skyRuins.setMatrixAt(i*3+j,skyDummy.matrix);
-  climbDecks.push({x:bx,z:bz,h:h+bh,w:9+(j%2)*6,d:12,legacy:true,skyCity:true});
+  climbDecks.push({x:bx,z:bz,h:h+bh,w:9+(j%2)*6,d:12,legacy:true,skyCity:true});skyCitySolids.push({x:bx,z:bz,w:9+(j%2)*6,d:12,top:h+bh,bottom:h});
  }
 }
 for(const m of [skyTerraces,skyRuins,skyGrowth]){m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();skyCity.add(m);}
@@ -3273,11 +3273,11 @@ function playerSafeMove(x,z,nx,nz){
  const feet=climbFloor+jumpHeight;if(feet<skyMazeY-140)return collisionSafeMove(x,z,nx,nz);
  if(Math.abs(nx)>2000||Math.abs(nz)>2000)return true;
  const n=Math.max(1,Math.ceil(Math.hypot(nx-x,nz-z)/.4));
- for(const b of skySolids()){if(Math.abs(b.x-x)>b.w/2+Math.abs(nx-x)+1||Math.abs(b.z-z)>b.d/2+Math.abs(nz-z)+1)continue;if(climbRamps.some(p=>p.skyMaze&&Math.abs(p.bx-p.ax)<.01&&Math.abs(nx-p.ax)<p.width-.5&&nz>=Math.min(p.az,p.bz)-.5&&nz<=Math.max(p.az,p.bz)+.5&&Math.abs(feet-(p.ah+(p.bh-p.ah)*Math.max(0,Math.min(1,(nz-p.az)/(p.bz-p.az)))))<2&&b.y+b.h/2<=feet+1.1))continue;const initial=skyBodyDepth(b,x,z,feet);for(let k=1;k<=n;k++){if(skyBodyDepth(b,x+(nx-x)*k/n,z+(nz-z)*k/n,feet)>initial+.001)return false;}}
+ for(const b of skySolids()){if(Math.abs(b.x-x)>b.w/2+Math.abs(nx-x)+1||Math.abs(b.z-z)>b.d/2+Math.abs(nz-z)+1)continue;if(climbRamps.some(p=>p.skyMaze&&(()=>{const dx=p.bx-p.ax,dz=p.bz-p.az,u=Math.max(0,Math.min(1,((nx-p.ax)*dx+(nz-p.az)*dz)/(dx*dx+dz*dz)));return Math.hypot(nx-p.ax-dx*u,nz-p.az-dz*u)<p.width-.5&&Math.abs(feet-(p.ah+(p.bh-p.ah)*u))<2;})()&&b.y+b.h/2<=feet+1.1))continue;const initial=skyBodyDepth(b,x,z,feet);for(let k=1;k<=n;k++){if(skyBodyDepth(b,x+(nx-x)*k/n,z+(nz-z)*k/n,feet)>initial+.001)return false;}}
  return true;
 }
 function skyVerticalContact(x,z,oldFeet,newFeet){
- let result=newFeet;if(Math.max(oldFeet,newFeet)<skyMazeY-140)return result;
+ let result=newFeet;if(newFeet>oldFeet&&oldFeet<560&&newFeet>340)for(const b of skyCitySolids){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const bottom=b.bottom-2.1;if(oldFeet<=bottom&&newFeet>=bottom)result=Math.min(result,bottom);}if(Math.max(oldFeet,newFeet)<skyMazeY-140)return result;
  for(const b of skySolids()){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const top=b.y+b.h/2,bottom=b.y-b.h/2-2.1;
  if(newFeet<oldFeet&&oldFeet>=top-.08&&newFeet<=top)result=Math.max(result,top);
  if(newFeet>oldFeet&&oldFeet<=bottom+.08&&newFeet>=bottom)result=Math.min(result,bottom);}
@@ -3657,7 +3657,7 @@ function activeBlockers(x,z){
   for(const b of solidStructures)
    if(Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4)hits.push(b);
  if(Math.abs(x)>350||Math.abs(z)>350)hits.push(...streamedBuildingBlockers(x,z,feet));
- if(reservoirWallHit(x,z,feet))hits.push(reservoirWallBlocker);
+ if(feet>340&&feet<560)for(const b of skyCitySolids)if(feet<b.top-.2&&feet+2>b.bottom+.2&&Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4)hits.push(b);if(reservoirWallHit(x,z,feet))hits.push(reservoirWallBlocker);
  return hits;
 }
 function hullDepth(b,x,z){
@@ -4532,6 +4532,7 @@ for(let i=0;i<24;i++){const a=i*2.39996,r=35+Math.sqrt(i)*45;fieldAdd(-1450+Math
 for(let i=0;i<18;i++){const a=i*2.39996,r=55+Math.sqrt(i)*37;fieldAdd(1125+Math.cos(a)*r,489.85,1100+Math.sin(a)*r,true);}
 for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;for(let j=0;j<5;j++){const q=j*1.2566;fieldAdd(155+490*Math.cos(a)+Math.cos(q)*115,.85,-834+490*Math.sin(a)+Math.sin(q)*115,true);}}
 for(let i=0;i<8;i++)fieldAdd(195+(i%4-1.5)*5,1640.85,160+(Math.floor(i/4)-.5)*6,true);
+for(const p of skyIslandLoot){const side=Math.random()<.5?-1:1;for(let j=0;j<2;j++)fieldAdd(p.x+side*p.w*(.38+Math.random()*.07),p.h+.85,p.z+(Math.random()-.5)*p.d*.8,true);}
 for(const c of fieldChunks.values()){const m=new THREE.InstancedMesh(fieldGeo,fieldMat,c.items.length);m.count=0;m.visible=false;scene.add(m);c.mesh=m;}
 const cargoLabel=document.createElement('button');cargoLabel.textContent='素材 0 / 色 0 ｜ SHIELD';Object.assign(cargoLabel.style,{position:'fixed',left:'12px',bottom:'105px',zIndex:'8',background:'#123746dd',color:'#aefaff',border:'1px solid #75d9e6',borderRadius:'8px',padding:'8px'});document.body.appendChild(cargoLabel);
 function fieldHUD(){cargoLabel.textContent='素材 '+fieldCargo.shield+' / 色 '+fieldCargo.paint+' ｜ SHIELD';}
@@ -5292,7 +5293,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V276</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V277</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const diagBody=diagUI.querySelector('#diagBody'),diagReadout=diagUI.querySelector('#diagReadout');
 diagUI.querySelectorAll('#diagBody button').forEach(b=>b.style.cssText='display:block;width:100%;margin-top:6px;background:#30264b;color:white;border:1px solid #8874bb;border-radius:5px;padding:7px;text-align:left;font:11px sans-serif');
