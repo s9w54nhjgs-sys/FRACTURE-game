@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V277 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V278 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -912,7 +912,7 @@ function enemyDebris(x,y,z,heavy=false,dirX=0,dirZ=0,delay=0,catchUp=false,slimy
 }
 const dyingEnemies=[];
 function dissolveEnemy(mesh,dx,dz,slime=false){
- const now=performance.now(),mag=Math.hypot(dx,dz)||1;
+ const now=performance.now(),mag=Math.hypot(dx,dz)||1;awardEnemyCargo(mesh);
  mesh.traverse(obj=>{if(obj.isMesh){obj.material=obj.material.clone();obj.material.transparent=true;obj.material.depthWrite=false}});
  dyingEnemies.push({mesh,born:now,dx:dx/mag,dz:dz/mag,slime});
 }
@@ -1528,7 +1528,7 @@ function finish(success){
  }
  const lived=Math.floor((performance.now()-cellStarted)/1000);
  $('cellRecord').textContent='CELL RECORD\\n撃破数  '+kills+' KILLS\\n総与ダメージ  '+Math.round(cellDamage)+' DMG\\n移動距離  '+Math.round(cellDistance)+' m\\n生存時間  '+Math.floor(lived/60)+'m '+String(lived%60).padStart(2,'0')+'s';
- if(success){bankFieldCargo();const key='fracture_rebirth_v1',d=JSON.parse(localStorage.getItem(key)||'{}');(d.leviathanWarehouse??=[]).push(...pendingLeviCargo);localStorage.setItem(key,JSON.stringify(d));window.fractureFinish?.(true,kills);}pendingLeviCargo.length=0;
+ if(success){bankFieldCargo();const key='fracture_rebirth_v1',d=JSON.parse(localStorage.getItem(key)||'{}');(d.leviathanWarehouse??=[]).push(...pendingLeviCargo);localStorage.setItem(key,JSON.stringify(d));window.fractureFinish?.(true,kills);}pendingLeviCargo.length=0;if(!success){for(const k of Object.keys(fieldCargo))fieldCargo[k]=0;fieldHUD();}
  $('resultTitle').textContent=success?'EXTRACTION SUCCESS':finalCellDeath?'CELL LOST':'CELL TRANSFER';
  $('restart').textContent=finalCellDeath?'新しいCELLで転生':'残機で再出撃';
  $('resultText').textContent=success?'素材 '+loot+' 個回収 / 敵 '+kills+' 体撃破':finalCellDeath?'残機消失。CELLの記録を確定した。':'光学転送完了。残機を1消費して再出撃可能。';
@@ -4513,7 +4513,7 @@ function updateInfectionBrood(t){broodSpatialRebuild(t);
  while(infectionBrood.length>14){const e=infectionBrood.shift();scene.remove(e.mesh);}
 }
 // V256: local chunk-batched collectible resources.
-const fieldCargo={shield:0,paint:0};
+const fieldCargo={shield:0,basic:0,heavy:0,aerial:0,swarm:0,stalker:0,paint:0,aura:0};const fieldPartKeys=['basic','heavy','aerial','swarm','stalker','paint','aura'];const enemyCargoSeen=new WeakSet();
 const fieldGeo=new THREE.OctahedronGeometry(.55);
 const fieldMat=new THREE.MeshBasicMaterial({color:0xffffff});
 const fieldChunks=new Map(),fieldDummy=new THREE.Object3D(),fieldColor=new THREE.Color();
@@ -4535,7 +4535,7 @@ for(let i=0;i<8;i++)fieldAdd(195+(i%4-1.5)*5,1640.85,160+(Math.floor(i/4)-.5)*6,
 for(const p of skyIslandLoot){const side=Math.random()<.5?-1:1;for(let j=0;j<2;j++)fieldAdd(p.x+side*p.w*(.38+Math.random()*.07),p.h+.85,p.z+(Math.random()-.5)*p.d*.8,true);}
 for(const c of fieldChunks.values()){const m=new THREE.InstancedMesh(fieldGeo,fieldMat,c.items.length);m.count=0;m.visible=false;scene.add(m);c.mesh=m;}
 const cargoLabel=document.createElement('button');cargoLabel.textContent='素材 0 / 色 0 ｜ SHIELD';Object.assign(cargoLabel.style,{position:'fixed',left:'12px',bottom:'105px',zIndex:'8',background:'#123746dd',color:'#aefaff',border:'1px solid #75d9e6',borderRadius:'8px',padding:'8px'});document.body.appendChild(cargoLabel);
-function fieldHUD(){cargoLabel.textContent='素材 '+fieldCargo.shield+' / 色 '+fieldCargo.paint+' ｜ SHIELD';}
+function fieldHUD(){cargoLabel.textContent='素材 '+fieldPartKeys.reduce((n,k)=>n+fieldCargo[k],0)+' / SHIELD '+fieldCargo.shield;}function awardEnemyCargo(mesh){if(done||enemyCargoSeen.has(mesh))return;enemyCargoSeen.add(mesh);const type=mesh.userData?.type||specialEnemies.find(u=>u.g===mesh)?.type;if(!type||type==='decoy')return;const k=type==='heavy'?'heavy':type==='aerial'?'aerial':type==='swarm'?'swarm':type==='pursuer'?'stalker':'basic';fieldCargo[k]++;if((type==='ranged'||type==='striker')&&Math.random()<.04)fieldCargo[type==='ranged'?'aura':'paint']++;fieldHUD();}
 const shieldUseButton=document.createElement('button');shieldUseButton.textContent='SHIELD +';Object.assign(shieldUseButton.style,{position:'fixed',left:'12px',bottom:'145px',zIndex:'10001',background:'#123746ed',color:'#aefaff',border:'1px solid #75d9e6',borderRadius:'8px',padding:'10px 14px',touchAction:'none',fontWeight:'bold'});document.body.appendChild(shieldUseButton);
 function useStoredShield(e){e.preventDefault();e.stopPropagation();if(done||window.fractureMenuOpen)return;if(shield>=50){notify('SHIELD FULL');return;}if(fieldCargo.shield<1){notify('NO SHIELD MATERIAL');return;}fieldCargo.shield--;restoreShieldFromCrystal();fieldHUD();}
 shieldUseButton.addEventListener('pointerdown',useStoredShield);shieldUseButton.addEventListener('click',e=>{if(e.detail===0&&!('pointerType' in e))useStoredShield(e);});cargoLabel.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -4544,7 +4544,7 @@ let fieldLast=-1000;
 function updateFieldMaterials(t){cargoLabel.style.display=shieldUseButton.style.display=done||window.fractureMenuOpen?'none':'block';shieldUseButton.style.opacity=fieldCargo.shield>0&&shield<50?'1':'.55';if(done||window.fractureMenuOpen||t-fieldLast<100)return;fieldLast=t;const p=player.position;
  for(const c of fieldChunks.values()){const first=c.items[0],m=c.mesh;if(Math.abs(first.x-p.x)>420||Math.abs(first.z-p.z)>420||Math.abs(first.y-p.y)>300){m.visible=false;continue;}let n=0;for(const a of c.items){if(t<a.ready)continue;if(a.ready){a.ready=0;if(a.rare)a.color=fieldPalette[Math.floor(Math.random()*fieldPalette.length)];}if(Math.hypot(a.x-p.x,a.y-p.y,a.z-p.z)<2.4){fieldCargo[a.rare?'paint':'shield']++;a.ready=t+(a.rare?300000+Math.random()*300000:180000);fieldHUD();pickupCrack(a.rare?'#ffe9a0':'#a8faff');notify(a.rare?'RARE BASIC // PAINT +1':'SHIELD MATERIAL +1');continue;}fieldDummy.position.set(a.x,a.y,a.z);fieldDummy.rotation.set(0,0,0);fieldDummy.scale.setScalar(a.rare?1.4:1);fieldDummy.updateMatrix();m.setMatrixAt(n,fieldDummy.matrix);m.setColorAt(n++,fieldColor.setHex(a.color));}m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;if(n)m.computeBoundingSphere();}
 }
-function bankFieldCargo(){const key='fracture_rebirth_v1',d=JSON.parse(localStorage.getItem(key)||'{}');d.parts??={};d.parts.paint=(d.parts.paint||0)+fieldCargo.paint;d.shieldMaterials=(d.shieldMaterials||0)+fieldCargo.shield;localStorage.setItem(key,JSON.stringify(d));fieldCargo.paint=fieldCargo.shield=0;fieldHUD();}
+function bankFieldCargo(){const key='fracture_rebirth_v1',d=JSON.parse(localStorage.getItem(key)||'{}');d.parts??={};for(const k of fieldPartKeys)d.parts[k]=(Number(d.parts[k])||0)+fieldCargo[k];d.shieldMaterials=(d.shieldMaterials||0)+fieldCargo.shield;localStorage.setItem(key,JSON.stringify(d));for(const k of Object.keys(fieldCargo))fieldCargo[k]=0;fieldHUD();window.dispatchEvent(new Event('fracture-cell-updated'));}
 // Sparse roaming ordinary enemies; capped, spaced out and not linked to the egg ecology.
 const worldPatrols=[];
 for(let i=0;i<15;i++){
@@ -5293,7 +5293,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V277</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V278</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const diagBody=diagUI.querySelector('#diagBody'),diagReadout=diagUI.querySelector('#diagReadout');
 diagUI.querySelectorAll('#diagBody button').forEach(b=>b.style.cssText='display:block;width:100%;margin-top:6px;background:#30264b;color:white;border:1px solid #8874bb;border-radius:5px;padding:7px;text-align:left;font:11px sans-serif');
@@ -5335,4 +5335,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=264"></script><script src="./legacy-cells.js?v=257"></script><script type="module" src="./cell-preview.js?v=2521"></script></body></html>
+</script><script src="./rebirth.js?v=278"></script><script src="./legacy-cells.js?v=278"></script><script type="module" src="./cell-preview.js?v=2521"></script></body></html>
