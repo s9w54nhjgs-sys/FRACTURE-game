@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V282 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V283 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -1468,8 +1468,8 @@ const input={x:0,y:0};let autoRun=false;const joy=$('joy'),knob=$('knob');$('aut
 function setJoy(e){if(autoRun){autoRun=false;$('autoRun').classList.remove('active')}const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),k=Math.min(1,len/48);input.x=dx/len*k;input.y=dy/len*k;knob.style.transform='translate('+input.x*43+'px,'+input.y*43+'px)'}
 joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);setJoy(e)});joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)setJoy(e)});function resetJoy(e){if(e.pointerId!==joyId)return;joyId=null;input.x=input.y=0;knob.style.transform=''}joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
 let lookId=null,lookX=0,lookY=0,freeLook=false,freeYaw=0,freePitch=0,flightHudLast=0;
-let cellWeight='normal',extraShield=0,extraShieldUntil=0,flightHudSince=0,needleActive=false,needleHeld=false,needleDistance=0,needleVX=0,needleVZ=0,needleReady=false,needleSpent=false;
-function refreshCellWeight(){try{const d=JSON.parse(localStorage.getItem('fracture_rebirth_v1')||'{}'),seed=localStorage.getItem('fracture_equipped_cell_seed'),c=(d.cells||[]).find(c=>String(c.seed)===seed);cellWeight=c?.recipe&&Number(c.recipe.aerial||0)+Number(c.recipe.swarm||0)>=.8*Math.max(1,Object.values(c.recipe).reduce((a,b)=>a+(Number(b)||0),0))&&Number(c.recipe.aerial||0)+Number(c.recipe.swarm||0)>0?'ultralight':c?.shape==='heavy'?'heavy':c?.shape==='aerial'||c?.shape==='swarm'?'light':'normal';}catch{cellWeight='normal';}}
+let massIndex=.5;function massCurve(a,b,c){return massIndex<=.5?a+(b-a)*massIndex*2:b+(c-b)*(massIndex-.5)*2;}let cellWeight='normal',extraShield=0,extraShieldUntil=0,flightHudSince=0,needleActive=false,needleHeld=false,needleDistance=0,needleVX=0,needleVZ=0,needleReady=false,needleSpent=false;
+function refreshCellWeight(){try{const d=JSON.parse(localStorage.getItem('fracture_rebirth_v1')||'{}'),seed=localStorage.getItem('fracture_equipped_cell_seed'),c=(d.cells||[]).find(c=>String(c.seed)===seed);const p=c?.recipe;if(p){const keys=['basic','heavy','aerial','swarm','stalker'],weights=[.5,1,0,.1,.65],sum=keys.reduce((n,k)=>n+Math.max(0,Number(p[k])||0),0);massIndex=sum?keys.reduce((n,k,i)=>n+Math.max(0,Number(p[k])||0)*weights[i],0)/sum:.5;}else massIndex=c?.shape==='heavy'?1:c?.shape==='aerial'||c?.shape==='swarm'?0:.5;cellWeight=c?.recipe&&Number(c.recipe.aerial||0)+Number(c.recipe.swarm||0)>=.8*Math.max(1,Object.values(c.recipe).reduce((a,b)=>a+(Number(b)||0),0))&&Number(c.recipe.aerial||0)+Number(c.recipe.swarm||0)>0?'ultralight':c?.shape==='heavy'?'heavy':c?.shape==='aerial'||c?.shape==='swarm'?'light':'normal';}catch{cellWeight='normal';}}
 refreshCellWeight();window.addEventListener('fracture-cell-equipped',refreshCellWeight);
 const extraShell=new THREE.Mesh(new THREE.SphereGeometry(1.65,16,12),new THREE.MeshBasicMaterial({color:0x75eaff,transparent:true,opacity:.17,depthWrite:false}));extraShell.visible=false;player.add(extraShell);
 function absorbExtra(n){if(performance.now()>=extraShieldUntil)extraShield=0;const a=Math.min(extraShield,n);extraShield-=a;return n-a;}
@@ -1482,7 +1482,7 @@ function updateFlightHUD(t){const flying=gliding&&!done&&!window.fractureMenuOpe
 renderer.domElement.addEventListener('pointerdown',e=>{if(lookId===null){lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;renderer.domElement.setPointerCapture(lookId)}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;yaw-=(e.clientX-lookX)*.005;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lookY)*.006,-.7,1.56);lookX=e.clientX;lookY=e.clientY});renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookId)lookId=null});renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerId===lookId)lookId=null});
 const keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')attack()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // V140: the last life shatters; earlier lives phase out like a submarine warp.
-let finalCellDeath=false,deathMotionX=0,deathMotionZ=0,deathMotionY=0;
+let legacyRescue=false;let finalCellDeath=false,deathMotionX=0,deathMotionZ=0,deathMotionY=0;
 const deathParticleGeo=new THREE.TetrahedronGeometry(.115,0);
 const deathParticleMaterials=[0x7dfbff,0xc5f7ff,0x5a9cf5,0xffdba2,0xffffff].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false}));
 const cellWarpRings=[],cellWarpLights=[];
@@ -1527,7 +1527,7 @@ function finish(success){
  done=true;
  window.fractureMatchFinished=true;
  if(!success){
-  finalCellDeath=(window.fractureLivesRemaining?.()??2)<=1;
+  legacyRescue=(window.fractureLivesRemaining?.()??2)<=1&&!!window.fractureHasLegacy?.();finalCellDeath=(window.fractureLivesRemaining?.()??2)<=1&&!legacyRescue;
   cellDeathBurst(finalCellDeath);
   cellLogRevealAt=performance.now()+(finalCellDeath?2000:950);
   deathCameraPosition.copy(camera.position);
@@ -1602,7 +1602,7 @@ legacyButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropaga
 function startDash(){const now=performance.now();if(testFlight){dashUntil=now+390;return;}if(done||dashCharges<=0)return;
  if(beehiveDebuffLevel(now)>=.66&&dashChain>=1&&now<dashChainUntil){notify('BEEHIVE // DOUBLE DASH DISABLED');return;}
  dashChain=now<dashChainUntil?Math.min(2,dashChain+1):1;dashChainUntil=now+850;
- dashCharges--;dashRechargeAt.push(now+(cellWeight==='heavy'?3600:(cellWeight==='light'||cellWeight==='ultralight')?2000:2400));lastDash=now;
+ dashCharges--;dashRechargeAt.push(now+massCurve(2000,2400,3600));lastDash=now;
  dashUntil=now+(dashChain===2?390:300);dashBurstUntil=now+180;
  // Dash blasts droplets off the camera immediately.
  waterLensDashAt=now;waterLensUntil=Math.min(waterLensUntil,now+230);waterLens.style.transform='translateX(18px) scale(1.05)';
@@ -4719,7 +4719,7 @@ let rangedHeld=false,rangedLast=-10000;
 const rangedRay=new THREE.Raycaster(),rangedDir=new THREE.Vector3(),rangedOrigin=new THREE.Vector3();
 function fireRanged(t){
  if(done||window.fractureMenuOpen||!scopeActive)return;
- const light=cellWeight==='light'||cellWeight==='ultralight',heavy=cellWeight==='heavy',interval=light?220:heavy?850:450;
+ const light=cellWeight==='light'||cellWeight==='ultralight',heavy=cellWeight==='heavy',interval=massCurve(220,450,850);
  if(t-rangedLast<interval)return;rangedLast=t;
  if(fieldCargo.shield<1){notify('NO SHIELD AMMO');return;}fieldCargo.shield--;fieldHUD();
  camera.getWorldDirection(rangedDir);rangedOrigin.copy(camera.position);rangedRay.set(rangedOrigin,rangedDir);rangedRay.far=1800;
@@ -4729,7 +4729,7 @@ function fireRanged(t){
  for(const u of specialEnemies)if(u.g.position.distanceTo(rangedOrigin)<1800)consider(u.g,'special',u);
  if(!levi.dead&&player.position.y>skyMazeY-100){skyLeviathan.updateWorldMatrix(true,false);const o=skyLeviathan.worldToLocal(rangedOrigin.clone()),v=skyLeviathan.worldToLocal(rangedOrigin.clone().add(rangedDir)).sub(o);const a=v.x*v.x/2240**2+v.y*v.y/340**2+v.z*v.z/540**2,b=2*(o.x*v.x/2240**2+o.y*v.y/340**2+o.z*v.z/540**2),c=o.x*o.x/2240**2+o.y*o.y/340**2+o.z*o.z/540**2-1,D=b*b-4*a*c;if(D>=0&&a>0){const q=(-b-Math.sqrt(D))/(2*a),w=(-b+Math.sqrt(D))/(2*a),d=q>=0?q:w>=0?w:Infinity;if(d<dist){dist=d;target={kind:'levi'};}}}
  if(!target){notify('SHOT // MISS');return;}
- const damage=(heavy||light?1:1.25)*Math.max(.12,Math.exp(-dist/(light?180:heavy?1100:450)));
+ const damage=massCurve(1,1.25,1)*Math.max(.12,Math.exp(-dist/massCurve(180,450,1100)));
  if(target.kind==='levi'){damageLeviathan(Math.max(1,Math.round(1000*damage)),t);}
  else{const u=target.u,m=target.mesh;u.hp-=Math.max(.1,2*damage);cellDamage+=2*damage;if(target.kind==='normal')u.dormant=false;if(u.hp<=0){dissolveEnemy(m,rangedDir.x,rangedDir.z,target.kind==='special'&&u.type==='pursuer');if(target.kind==='normal')enemies.splice(enemies.indexOf(m),1);else{specialEnemies.splice(specialEnemies.indexOf(u),1);if(u.nest)u.nest.alive=Math.max(0,u.nest.alive-1);}kills++;$('kills').textContent=kills;}}
  notify('SHOT HIT // '+Math.round(dist)+'m');
@@ -5026,16 +5026,16 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  if(jumpCount===0||jumpHeight<=0&&climbFloor===0||glideInterrupted){glideAutoHold=false;}
  const glideFlight=!testFlight&&t>=radioLaunchUntil&&!glideInterrupted&&glideAutoHold&&jumpCount>0&&jumpVelocity<=0&&(climbFloor+jumpHeight)>1.5;
  glideFlightActive=glideFlight;
- const glideDive=THREE.MathUtils.clamp(-pitch/.7,0,1),glideLift=THREE.MathUtils.clamp(pitch/.65,0,1);const glideSpeed=(testFlight?25:glideFlight?32.2*(1+Math.min(1,Math.max(0,(t-glideAccelerateAt)/(cellWeight==='heavy'?9000:(cellWeight==='light'||cellWeight==='ultralight')?4200:6500))))*(1+glideDive*.65-glideLift*.12):6.2)*(t<legacySpeedUntil?1.4:1)*(beehiveDebuffLevel(t)>=.33||t<waterWormAfflictionUntil?.7:1)*(inIndustrialWater(player.position.x,player.position.z)? .9:1);
+ const glideDive=THREE.MathUtils.clamp(-pitch/.7,0,1),glideLift=THREE.MathUtils.clamp(pitch/.65,0,1);const glideSpeed=(testFlight?25:glideFlight?32.2*(1+Math.min(1,Math.max(0,(t-glideAccelerateAt)/massCurve(4200,6500,9000))))*(1+glideDive*.65-glideLift*.12):6.2)*(t<legacySpeedUntil?1.4:1)*(beehiveDebuffLevel(t)>=.33||t<waterWormAfflictionUntil?.7:1)*(inIndustrialWater(player.position.x,player.position.z)? .9:1);
  const edgeSlow=edgeZone(player.position.x,player.position.z)===2&&climbFloor+jumpHeight<1.5?.5:1;const steerX=mag>.05?mx:0,steerY=mag>.05?my:-1;
  const desiredVX=(glideFlight||mag>.05)?(Math.cos(yaw)*steerX+Math.sin(yaw)*steerY)*glideSpeed*edgeSlow:0;
  const desiredVZ=(glideFlight||mag>.05)?(-Math.sin(yaw)*steerX+Math.cos(yaw)*steerY)*glideSpeed*edgeSlow:0;
  // V188: dedicated slide animation; ordinary ground physics never owns the trough.
  if(waterslideProgress<0&&t>slideCooldown&&!testFlight&&reservoirWet(player.position.x,player.position.z,climbFloor+jumpHeight)&&Math.hypot(player.position.x-vortexCenter.x,player.position.z-vortexCenter.z)<19){waterslideProgress=1;slideIntake=3.4;moveVX=moveVZ=0;jumpCount=0;jumpVelocity=0;notify('VORTEX // DEEP SUCTION');}
  if(waterslideProgress>=0&&!testFlight){moveVX=moveVZ=0;landingSkidUntil=0;}
- const skidActive=t<landingSkidUntil&&jumpCount===0&&!climbRamps.some(p=>p.pipeWalk&&Math.abs(player.position.z-p.az)<p.width&&player.position.x>=Math.min(p.ax,p.bx)-3&&player.position.x<=Math.max(p.ax,p.bx)+3);const response=glideFlight?(cellWeight==='heavy'?1.8:(cellWeight==='light'||cellWeight==='ultralight')?4.2:2.8):(skidActive?((inIndustrialWater(player.position.x,player.position.z)?.43:.65)/landingSkidFactor*(mag>.05?((cellWeight==='light'||cellWeight==='ultralight')?5:cellWeight==='heavy'?.55:1):1)):(mag>.05?4.1:2.2));
+ const skidActive=t<landingSkidUntil&&jumpCount===0&&!climbRamps.some(p=>p.pipeWalk&&Math.abs(player.position.z-p.az)<p.width&&player.position.x>=Math.min(p.ax,p.bx)-3&&player.position.x<=Math.max(p.ax,p.bx)+3);const response=glideFlight?massCurve(4.2,2.8,1.8):(skidActive?((inIndustrialWater(player.position.x,player.position.z)?.43:.65)/landingSkidFactor*(mag>.05?((cellWeight==='light'||cellWeight==='ultralight')?5:cellWeight==='heavy'?.55:1):1)):(mag>.05?4.1:2.2));
  const blend=1-Math.exp(-response*dt);
- if(needleActive){moveVX=needleVX;moveVZ=needleVZ;needleDistance+=Math.hypot(moveVX,moveVZ)*dt;if(needleDistance>=1000)releaseNeedle();}else if(skidActive&&mag>.05&&Math.hypot(moveVX,moveVZ)>3){const speed=Math.hypot(moveVX,moveVZ),a=Math.atan2(moveVZ,moveVX),b=Math.atan2(desiredVZ,desiredVX),delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));if(Math.abs(delta)>2.35){const v=Math.max(0,speed-35*dt);moveVX=Math.cos(a)*v;moveVZ=Math.sin(a)*v;}else{const rate=cellWeight==='heavy'?1.1:cellWeight==='normal'?2.5:5.5,ang=a+THREE.MathUtils.clamp(delta,-rate*dt,rate*dt);moveVX=Math.cos(ang)*speed;moveVZ=Math.sin(ang)*speed;}}else{moveVX+=(desiredVX-moveVX)*blend;moveVZ+=(desiredVZ-moveVZ)*blend;}
+ if(needleActive){moveVX=needleVX;moveVZ=needleVZ;needleDistance+=Math.hypot(moveVX,moveVZ)*dt;if(needleDistance>=1000)releaseNeedle();}else if(skidActive&&mag>.05&&Math.hypot(moveVX,moveVZ)>3){const speed=Math.hypot(moveVX,moveVZ),a=Math.atan2(moveVZ,moveVX),b=Math.atan2(desiredVZ,desiredVX),delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));if(Math.abs(delta)>2.35){const v=Math.max(0,speed-35*dt);moveVX=Math.cos(a)*v;moveVZ=Math.sin(a)*v;}else{const rate=massCurve(5.5,2.5,1.1),ang=a+THREE.MathUtils.clamp(delta,-rate*dt,rate*dt);moveVX=Math.cos(ang)*speed;moveVZ=Math.sin(ang)*speed;}}else{moveVX+=(desiredVX-moveVX)*blend;moveVZ+=(desiredVZ-moveVZ)*blend;}
  if(t<radioLaunchUntil&&dt>0){player.position.x+=radioLaunchVX*dt;player.position.z+=radioLaunchVZ*dt;}
  if(dt>0&&waterslideProgress<0&&t>=radioLaunchUntil){const nx=player.position.x+moveVX*dt,nz=player.position.z+moveVZ*dt;
  // A glide hits a wall only if the COMPLETE forward sweep is blocked.
@@ -5298,7 +5298,7 @@ for(const fx of casingFlybyFx){
 }
 cloudSky.position.copy(camera.position);if(done&&cellLogRevealAt){
  camera.position.copy(deathCameraPosition);camera.quaternion.copy(deathCameraQuaternion);
- if(t>=cellLogRevealAt){cellLogRevealAt=0;$('resultTitle').textContent=finalCellDeath?'CELL LOG':'CELL TRANSFER';$('result').classList.add('show');window.fractureFinish?.(false,kills);if(finalCellDeath)finalHomeReturnAt=t+4500;}
+ if(t>=cellLogRevealAt){cellLogRevealAt=0;$('resultTitle').textContent=finalCellDeath?'CELL LOG':'CELL TRANSFER';$('result').classList.add('show');window.fractureFinish?.(false,kills,legacyRescue?{x:player.position.x,y:player.position.y,z:player.position.z}:null);if(legacyRescue){$('resultTitle').textContent='LEGACY SACRIFICE';$('resultText').textContent='LEGACY CELLを喪失。通常CELLで帰還。残機1。';}if(finalCellDeath||legacyRescue)finalHomeReturnAt=t+4500;}
 }
 if(finalHomeReturnAt&&t>=finalHomeReturnAt){finalHomeReturnAt=0;window.fractureReturnHome?.();}
 if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChunkStreaming(t);});
@@ -5332,7 +5332,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V282</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V283</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const diagBody=diagUI.querySelector('#diagBody'),diagReadout=diagUI.querySelector('#diagReadout');
 diagUI.querySelectorAll('#diagBody button').forEach(b=>b.style.cssText='display:block;width:100%;margin-top:6px;background:#30264b;color:white;border:1px solid #8874bb;border-radius:5px;padding:7px;text-align:left;font:11px sans-serif');
@@ -5374,4 +5374,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=278"></script><script src="./legacy-cells.js?v=278"></script><script type="module" src="./cell-preview.js?v=2521"></script></body></html>
+</script><script src="./rebirth.js?v=283"></script><script src="./legacy-cells.js?v=278"></script><script type="module" src="./cell-preview.js?v=2521"></script></body></html>
