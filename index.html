@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V308 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V309 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -1290,8 +1290,10 @@ function updateSpecial(t,dt){if(done)return;
  let alerted=0;for(const u of specialEnemies)if(u.type==='swarm'&&u.alert)alerted++;
  for(const u of specialEnemies){const g=u.g,dx=player.position.x-g.position.x,dz=player.position.z-g.position.z,d=Math.hypot(dx,dz)||.01;
  if(u.type==='swarm'){const pulse=t*.008+u.seed;
+ if(d<180){
  u.body.scale.set(1+Math.sin(pulse)*.48,1+Math.sin(pulse*1.31)*.65,1+Math.cos(pulse*.83)*.57);for(let j=1;j<u.g.children.length;j++){const p=u.g.children[j];p.position.set(Math.cos(pulse*(.7+j*.2)+j)*.7,Math.sin(pulse*(.63+j*.11))*.68,Math.sin(pulse*(.9+j*.12)+j)*.7);p.scale.set(.55+Math.abs(Math.sin(pulse+j))*.9,.3+Math.abs(Math.cos(pulse*.8+j))*.9,.5+Math.abs(Math.sin(pulse*.6+j))*.8);p.rotation.set(pulse*.7+j,pulse*.37,pulse*.52)}
- u.body.rotation.set(Math.sin(pulse*.67)*.45,Math.sin(pulse*.47)*.6,Math.cos(pulse*.81)*.36);
+ u.body.rotation.set(Math.sin(pulse*.67)*.45,Math.sin(pulse*.47)*.6,Math.cos(pulse*.81)*.36);}
+
  if(d<17)u.alert=true;if(!u.alert)continue;
  const speed=3.5+Math.min(1.2,alerted*.1);if(d>1.6){const nx=g.position.x+dx/d*speed*dt,nz=g.position.z+dz/d*speed*dt;if(u.ignoreWalls||!collides(nx,g.position.z))g.position.x=nx;if(u.ignoreWalls||!collides(g.position.x,nz))g.position.z=nz}
  if(d<1.8&&t-u.last>1450&&t>=dashInvulnerableUntil){u.last=t;applySpecialDamage(1.25*(u.infectionJuvenile?.5:1),t)}
@@ -3319,7 +3321,7 @@ function playerSafeMove(x,z,nx,nz){
  return true;
 }
 function skyVerticalContact(x,z,oldFeet,newFeet){
- let result=newFeet;if(newFeet>oldFeet&&oldFeet<560&&newFeet>340)for(const b of skyCitySolids){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const bottom=b.bottom-2.1;if(oldFeet<=bottom&&newFeet>=bottom)result=Math.min(result,bottom);}if(Math.max(oldFeet,newFeet)<skyMazeY-140)return result;
+ let result=newFeet;if(newFeet>oldFeet&&oldFeet<560&&newFeet>340)for(const b of nearbyBoxes309(skyCitySolids,x,z)){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const bottom=b.bottom-2.1;if(oldFeet<=bottom&&newFeet>=bottom)result=Math.min(result,bottom);}if(Math.max(oldFeet,newFeet)<skyMazeY-140)return result;
  for(const b of skySolids()){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const top=b.y+b.h/2,bottom=b.y-b.h/2-2.1;
  if(newFeet<oldFeet&&oldFeet>=top-.08&&newFeet<=top)result=Math.max(result,top);
  if(newFeet>oldFeet&&oldFeet<=bottom+.08&&newFeet>=bottom)result=Math.min(result,bottom);}
@@ -3686,6 +3688,22 @@ function reservoirWallHit(x,z,feet){
  const inMouth=x<elevatedReservoir.x&&Math.abs(z-slideEnd.z)<48&&Math.abs(feet-slideEnd.y)<45;
  return !inMouth&&Math.abs(rad-rr)<2.8;
 }
+// V309: lazy spatial buckets for immutable axis-aligned blockers.
+const blockerGrid309=new WeakMap();
+function nearbyBoxes309(list,x,z){
+ let cache=blockerGrid309.get(list);
+ if(!cache||cache.length!==list.length){
+  const cells=new Map(),wide=[];
+  for(const b of list){
+   const x0=Math.floor((b.x-b.w/2-.5)/32),x1=Math.floor((b.x+b.w/2+.5)/32),z0=Math.floor((b.z-b.d/2-.5)/32),z1=Math.floor((b.z+b.d/2+.5)/32);
+   if((x1-x0+1)*(z1-z0+1)>256){wide.push(b);continue;}
+   for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=i+','+j;let a=cells.get(k);if(!a)cells.set(k,a=[]);a.push(b);}
+  }
+  cache={length:list.length,cells,wide};blockerGrid309.set(list,cache);
+ }
+ const a=cache.cells.get(Math.floor(x/32)+','+Math.floor(z/32))||[];
+ return cache.wide.length?a.concat(cache.wide):a;
+}
 function activeBlockers(x,z){
  const feet=climbFloor+jumpHeight;
  const hits=nearbyHulls(x,z).filter(b=>{
@@ -3696,10 +3714,10 @@ function activeBlockers(x,z){
   return feet<b.top-.2&&feet+2>b.bottom+.2&&hullContains(b,x,z,feet);
  });
  if(feet<2.5&&!(Math.abs(x)<12&&Math.abs(z)<12))
-  for(const b of solidStructures)
+  for(const b of nearbyBoxes309(solidStructures,x,z))
    if(Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4)hits.push(b);
  if(Math.abs(x)>350||Math.abs(z)>350)hits.push(...streamedBuildingBlockers(x,z,feet));
- if(feet>340&&feet<560)for(const b of skyCitySolids)if(feet<b.top-.2&&feet+2>b.bottom+.2&&Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4)hits.push(b);if(reservoirWallHit(x,z,feet))hits.push(reservoirWallBlocker);
+ if(feet>340&&feet<560)for(const b of nearbyBoxes309(skyCitySolids,x,z))if(feet<b.top-.2&&feet+2>b.bottom+.2&&Math.abs(x-b.x)<b.w/2+.4&&Math.abs(z-b.z)<b.d/2+.4)hits.push(b);if(reservoirWallHit(x,z,feet))hits.push(reservoirWallBlocker);
  return hits;
 }
 function hullDepth(b,x,z){
@@ -5385,7 +5403,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V308</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V309</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -5413,15 +5431,16 @@ const measure308=document.createElement('button');measure308.textContent='10秒�
 const read308=document.createElement('div');read308.style.whiteSpace='pre-wrap';diagBody.appendChild(read308);
 const oldReset308=diagUI.querySelector('#diagReset').onclick;diagUI.querySelector('#diagReset').onclick=()=>{oldReset308();for(const [k] of diag308Buttons)set308(k,false);};
 sync308();
-let prev308=0,lastRank308=0;
+let prev308=0,lastRank308=0,rankRequested309=false;
+const rankButton309=document.createElement('button');rankButton309.textContent='描画候補を手動スキャン';rankButton309.onclick=()=>{rankRequested309=true;};diagBody.appendChild(rankButton309);
 function diagBefore308(t){
  const undo=[],hide=o=>{if(o.visible){o.visible=false;undo.push(()=>o.visible=true);}};
  if(diag308.start&&prev308>=diag308.start&&t>prev308){diag308.samples.push(t-prev308);if(t-diag308.start>=10000){const a=diag308.samples.slice().sort((a,b)=>a-b),sum=a.reduce((x,y)=>x+y,0);diag308.result='10秒: '+(1000*a.length/sum).toFixed(1)+' FPS / 最遅 '+(1000/a[a.length-1]).toFixed(1)+' FPS / P95 '+a[Math.ceil(a.length*.95)-1].toFixed(1)+'ms / MAX '+a[a.length-1].toFixed(1)+'ms';diag308.start=0;}}
  prev308=t;
-
+ if(diag308.skip&&!rankRequested309)return ()=>{};
  if(diag308.only){const tank=streamedTerrain.get('4,4')?.group; if(tank){for(const o of scene.children){if(o===tank||o===player||o.isLight||o===camera)continue;let p=tank;while(p&&p!==o)p=p.parent;if(!p)hide(o);}}}
  if(diag308.lights||diag308.alpha||diag308.basic||diag308.texture||diag308.shafts){scene.traverseVisible(o=>{if(diag308.lights&&(o.isPointLight||o.isSpotLight)){hide(o);return;}if(diag308.shafts&&o.userData.tankShaft){hide(o);return;}if(!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];if(diag308.alpha&&mats.some(m=>m.transparent)){hide(o);return;}if(diag308.basic&&o.isMesh){const old=o.material;o.material=Array.isArray(old)?old.map(()=>basic308):basic308;undo.push(()=>o.material=old);}else if(diag308.texture){const old=o.material;const strip=m=>{if(!texture308.has(m)){const c=m.clone();for(const k of Object.keys(c))if(c[k]?.isTexture)c[k]=null;texture308.set(m,c);}return texture308.get(m);};o.material=Array.isArray(old)?old.map(strip):strip(old);undo.push(()=>o.material=old);}});}
- if(fractureDiag.open&&t-lastRank308>2000){lastRank308=t;const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));let lights=0;const counts=new Map();scene.traverseVisible(o=>{if(o.isLight)lights++;if(!(o.isMesh||o.isLine||o.isPoints)||o.frustumCulled&&!fr.intersectsObject(o))return;let root=o;while(root.parent&&root.parent!==scene)root=root.parent;const name=root===streamedTerrain.get('4,4')?.group?'TANK 4,4':root.name||root.type+' #'+root.id;counts.set(name,(counts.get(name)||0)+1);});const dir=camera.getWorldDirection(new THREE.Vector3());diag308.rank='CAM '+camera.position.toArray().map(x=>x.toFixed(0)).join(',')+' DIR '+dir.toArray().map(x=>x.toFixed(2)).join(',')+' / LIGHT '+lights+'\n候補メッシュ数: '+[...counts].sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x.join(':')).join(' / ');}
+ if(fractureDiag.open&&rankRequested309){rankRequested309=false;lastRank308=t;const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));let lights=0;const counts=new Map();scene.traverseVisible(o=>{if(o.isLight)lights++;if(!(o.isMesh||o.isLine||o.isPoints)||o.frustumCulled&&!fr.intersectsObject(o))return;let root=o;while(root.parent&&root.parent!==scene)root=root.parent;const name=root===streamedTerrain.get('4,4')?.group?'TANK 4,4':root.name||root.type+' #'+root.id;counts.set(name,(counts.get(name)||0)+1);});const dir=camera.getWorldDirection(new THREE.Vector3());diag308.rank='CAM '+camera.position.toArray().map(x=>x.toFixed(0)).join(',')+' DIR '+dir.toArray().map(x=>x.toFixed(2)).join(',')+' / LIGHT '+lights+'\n候補メッシュ数: '+[...counts].sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x.join(':')).join(' / ');}
  return ()=>{for(let i=undo.length-1;i>=0;i--)undo[i]();};
 }
 function diagRefreshPanel(){read308.textContent=diag308.result+'\n'+diag308.rank;const m=fractureDiag.metrics,p=window.fracturePerf||{};
