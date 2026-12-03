@@ -15,13 +15,13 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V305 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V306 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 const elevatedReservoir={x:1125,z:1100,cy:334,radius:282,waterY:489};
 const slideStart={x:575,z:125,y:17},slideEnd={x:elevatedReservoir.x-Math.sqrt(282*282-155*155)-8,z:1130,y:490.5};
-let waterslideProgress=-1,waterslideExitUntil=0,slideCooldown=0,portalCooldown=0,slideIntake=0,waterDepth=1.2,waterImpactAt=0,waterImpactDepth=0,slideLandingGrace=0,waterWetLast=false,waterPlungeUntil=0;
+const slideCinemaScene=new THREE.Scene(),slideCinemaCamera=new THREE.PerspectiveCamera(85,1,.1,180);slideCinemaScene.background=new THREE.Color(0x07131b);const slideCinemaTube=new THREE.Mesh(new THREE.CylinderGeometry(12,12,160,20,1,true),new THREE.MeshBasicMaterial({color:0x24343d,side:THREE.BackSide}));slideCinemaTube.rotation.x=Math.PI/2;slideCinemaTube.position.z=-65;slideCinemaScene.add(slideCinemaTube);const slideCinemaRings=new THREE.InstancedMesh(new THREE.TorusGeometry(11.7,.12,4,24),new THREE.MeshBasicMaterial({color:0x65c9df}),20),slideCinemaDummy=new THREE.Object3D();slideCinemaScene.add(slideCinemaRings);slideCinemaRings.frustumCulled=false;let waterslideProgress=-1,waterslideExitUntil=0,slideCooldown=0,portalCooldown=0,slideIntake=0,waterDepth=1.2,waterImpactAt=0,waterImpactDepth=0,slideLandingGrace=0,waterWetLast=false,waterPlungeUntil=0;
 const vortexCenter={x:slideEnd.x+47,z:slideEnd.z,y:elevatedReservoir.waterY};
 const industrialPortalLocation={x:640,z:133,y:2};
 const slideVector=new THREE.Vector3(slideEnd.x-slideStart.x,slideEnd.y-slideStart.y,slideEnd.z-slideStart.z);
@@ -5160,7 +5160,7 @@ if(t<iaiUntil&&dt>0){const step=(iaiPower>1?18:11)*dt;const ix=player.position.x
  // Animation track: move from tank to outlet at dash-like speed, immune to slope collision.
  if(waterslideProgress>=0&&!testFlight){
   if(slideIntake>0){slideIntake=Math.max(0,slideIntake-dt);const u=1-slideIntake/3.4;const spiral=Math.min(1,u/.68),exit=Math.max(0,(u-.68)/.32);const radius=19*(1-spiral)*(1-spiral);const angle=u*Math.PI*7;player.position.x=vortexCenter.x+Math.cos(angle)*radius+(slideEnd.x-vortexCenter.x)*exit*exit;player.position.z=vortexCenter.z+Math.sin(angle)*radius+(slideEnd.z-vortexCenter.z)*exit*exit;climbFloor=vortexCenter.y-1-13*spiral-8*exit;jumpHeight=0;jumpCount=0;jumpVelocity=0;moveVX=moveVZ=0;fallPeak=climbFloor;climbPrevFeet=climbFloor;player.rotation.y=angle;}
-  else{waterslideProgress=Math.max(0,waterslideProgress-dt*42.5/slideLength);
+  else{waterslideProgress=Math.max(0,waterslideProgress-dt/5.5);
    const u=waterslideProgress;player.position.x=slideStart.x+slideVector.x*u;player.position.z=slideStart.z+slideVector.z*u;
    climbFloor=slideStart.y+slideVector.y*u-11;jumpHeight=0;jumpCount=0;jumpVelocity=0;fallPeak=climbFloor;climbPrevFeet=climbFloor;
    if(u===0){waterslideProgress=-1;slideJustFinished=true;slideCooldown=t+3500;waterslideExitUntil=t+2800;slideLandingGrace=t+4000;climbFloor=22;jumpHeight=0;jumpCount=0;jumpVelocity=0;fallPeak=22;climbPrevFeet=22;moveVX=moveVZ=0;notify('INDUSTRIAL RESERVOIR // SAFE ARRIVAL');}
@@ -5211,8 +5211,8 @@ if(rampFloor>0&&feet<rampFloor&&(climbPrevFeet>=rampFloor-2.5||climbRamps.some(p
  const floatingNow=(inIndustrialWater(player.position.x,player.position.z)||t<waterslideExitUntil)&&jumpCount===0;
  const slidingRapids=waterslideProgress>=0&&slideIntake<=0;
  slideFlowTime.value=slidingRapids?t*.005:0; // Flow texture races ahead of the rider only during the slide.
- if(slideRapidMat.userData.active!==slidingRapids){slideRapidMat.userData.active=slidingRapids;for(const bed of slideRapidBeds)bed.material=slidingRapids?slideRapidMat:slideCalmMat;}
- for(const bed of slideRapidBeds){bed.visible=slidingRapids;}
+ // V306: no flowing water shader during cinematic.
+ for(const bed of slideRapidBeds){bed.visible=false;}
  slideWake.visible=slidingRapids;
  if(slidingRapids){
  // A broad, randomized 360-degree cone, narrow at the rider and wide near the camera.
@@ -5354,13 +5354,13 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
  const dx305=cp305.x-1125,dz305=cp305.z-1100;
  const u305=Math.max(0,Math.min(1,((cp305.x-slideStart.x)*slideVector.x+(cp305.y-slideStart.y)*slideVector.y+(cp305.z-slideStart.z)*slideVector.z)/slideVector.lengthSq()));
  const pipe305=u305>.06&&u305<.94&&Math.hypot(cp305.x-slideStart.x-slideVector.x*u305,cp305.y-slideStart.y-slideVector.y*u305,cp305.z-slideStart.z-slideVector.z*u305)<19;
- const tank305=Math.hypot(dx305,dz305)<220&&cp305.y>440&&cp305.y<510;
+ const tank305=Math.hypot(player.position.x-elevatedReservoir.x,player.position.z-elevatedReservoir.z)<226&&player.position.y>450&&player.position.y<510;
  if(pipe305||tank305){
   const hide=o=>{if(o&&o.visible){hidden305.push(o);o.visible=false;}};
   for(const [key,e] of streamedTerrain){const [cx,cz]=key.split(',').map(Number);if(cx===4&&cz===4)continue;if(Math.hypot(cx*250+125-1125,cz*250+125-1100)>400)hide(e.group);}
   hide(architecture);hide(distantSkyline);hide(skyProxy);
  }
- const renderStart=performance.now();try{renderer.render(scene,camera);}finally{for(const o of hidden305)o.visible=true;}
+ const renderStart=performance.now();try{if(waterslideProgress>=0&&slideIntake<=0&&!testFlight){slideCinemaCamera.aspect=camera.aspect;slideCinemaCamera.updateProjectionMatrix();for(let i=0;i<20;i++){slideCinemaDummy.position.set(0,0,-((i*7+t*.065)%140)-2);slideCinemaDummy.updateMatrix();slideCinemaRings.setMatrixAt(i,slideCinemaDummy.matrix);}slideCinemaRings.instanceMatrix.needsUpdate=true;renderer.render(slideCinemaScene,slideCinemaCamera);}else renderer.render(scene,camera);}finally{for(const o of hidden305)o.visible=true;}
  if(fractureDiag.open){const dt=performance.now()-renderStart;fractureDiag.metrics.render=(fractureDiag.metrics.render||0)*.92+dt*.08;}
  if(t-(window.__perfLast||0)>1000){
   window.__perfLast=t;
@@ -5379,7 +5379,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V305</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V306</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const diagBody=diagUI.querySelector('#diagBody'),diagReadout=diagUI.querySelector('#diagReadout');
 diagUI.querySelectorAll('#diagBody button').forEach(b=>b.style.cssText='display:block;width:100%;margin-top:6px;background:#30264b;color:white;border:1px solid #8874bb;border-radius:5px;padding:7px;text-align:left;font:11px sans-serif');
@@ -5394,7 +5394,7 @@ diagUI.querySelector('#diagBackdrop').onclick=()=>{const v=!panoramaGroup.visibl
 diagUI.querySelector('#diagSkyline').onclick=()=>{distantSkyline.visible=!distantSkyline.visible;diagUI.querySelector('#diagSkyline').textContent='遠景建物 '+(distantSkyline.visible?'OFF':'ON');};
 diagUI.querySelector('#diagReset').onclick=()=>{for(const m of backdropObjects)m.visible=false;distantSkyline.visible=true;diagUI.querySelector('#diagBackdrop').textContent='外周壁・海 OFF';diagUI.querySelector('#diagSkyline').textContent='遠景建物 OFF';fractureDiag.hideCrystals=false;fractureDiag.pauseBrood=false;fractureDiag.pauseFlocks=false;fractureDiag.hideDrones=false;for(const m of industrialAerialMeshes)m.visible=m.count>0;ancientCrystal.visible=true;infectionLastUpdate=performance.now();updateIndustrialAerials.prev=performance.now();};
 function diagRefreshPanel(){const m=fractureDiag.metrics,p=window.fracturePerf||{};
- diagReadout.textContent='FPS '+(p.fps??'?')+' | calls '+(p.drawCalls??'?')+' | triangles '+(p.triangles??'?')+' | DPR '+(p.pixelRatio??'?')+' | P95 '+(p.frameP95||0).toFixed(1)+'ms | MAX '+(p.frameMax||0).toFixed(1)+'ms'+'\\nCPU JS averages (ms):\\n'+
+ diagReadout.textContent='XYZ '+[player.position.x,player.position.y,player.position.z].map(v=>Math.round(v)).join(', ')+' / '+(waterslideProgress>=0?'SLIDE':'WORLD')+'\nFPS '+(p.fps??'?')+' | calls '+(p.drawCalls??'?')+' | triangles '+(p.triangles??'?')+' | DPR '+(p.pixelRatio??'?')+' | P95 '+(p.frameP95||0).toFixed(1)+'ms | MAX '+(p.frameMax||0).toFixed(1)+'ms'+'\\nCPU JS averages (ms):\\n'+
  ['radio','flocks','water','brood','navigation','stream','render'].map(k=>k+': '+(m[k]||0).toFixed(2)).join(' | ')+'\\n'+
  'eggs '+infectionBrood.length+' / young '+infectionYoung.length+' / enemies '+specialEnemies.length+'\\n'+
  '結晶 '+(fractureDiag.hideCrystals?'OFF':'ON')+' | BEE '+(fractureDiag.pauseBrood?'PAUSED':'ON')+' | drones '+(fractureDiag.pauseFlocks?'PAUSED':'ON')+'\\n'+
