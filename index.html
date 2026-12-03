@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V302 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V303 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2245,7 +2245,11 @@ const chunkDecor=new Map();
 // Identical seeded building footprints prevent visible geometry swaps.
 const streamedTerrain=new Map();
 const terrainTileGeo=new THREE.PlaneGeometry(CHUNK_SIZE,CHUNK_SIZE);
-const terrainTileMat=new THREE.MeshStandardMaterial({color:0x424d4d,metalness:.2,roughness:.95});
+// V303: shared image textures; world-scaled UVs for outer floor.
+const fractureTextureLoader=new THREE.TextureLoader();
+function fractureSurface(file,repeat=1){const t=fractureTextureLoader.load('./'+file,undefined,undefined,()=>console.warn('Texture unavailable:',file));t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=2;return t;}
+const asphalt303=fractureSurface('asphalt_01.webp'),concrete303=fractureSurface('concrete_01.webp',3),metal303=fractureSurface('gunmetal_01.webp',3);
+const terrainTileMat=new THREE.MeshStandardMaterial({color:0xc4c9cc,map:asphalt303,metalness:.08,roughness:.82});
 // V178: ground stays intact; elevated tank contains the only water.
 const terrainLandmarkGeo=new THREE.BoxGeometry(1,1,1);
 const terrainLandmarkMat=new THREE.MeshStandardMaterial({color:0x33424a,metalness:.4,roughness:.85});
@@ -2317,7 +2321,7 @@ const canalAbyssEndMaterial=new THREE.MeshBasicMaterial({color:0x061923,side:THR
 const outerFloor=new THREE.Group();
 const centerWidth=740,outerSpan=4000,sideWidth=(outerSpan-centerWidth)/2;
 function addOuterFloor(w,d,x,z){
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),terrainTileMat);
+ const geo=new THREE.PlaneGeometry(w,d);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*w+x-w/2)/12,(uv.getY(i)*d-z-d/2)/12);const mesh=new THREE.Mesh(geo,terrainTileMat);
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.075,z);
  outerFloor.add(mesh);
 }
@@ -2416,9 +2420,9 @@ function updateEdge(t){
 // V151 industrial vertical slice: structural scenery and matching climb collision.
 // The original city's bridge, roof, movement and rebirth logic are untouched.
 const industrialSharedPipeGeo=new THREE.CylinderGeometry(1,1,1,9);
-const industrialPipeMat=new THREE.MeshStandardMaterial({color:0x62717a,metalness:.8,roughness:.48});
-const industrialRustMat=new THREE.MeshStandardMaterial({color:0x74564a,metalness:.58,roughness:.78});
-const industrialDarkMat=new THREE.MeshStandardMaterial({color:0x27343a,metalness:.48,roughness:.88});
+const industrialPipeMat=new THREE.MeshStandardMaterial({color:0xc3d0d8,map:metal303,metalness:.62,roughness:.48});
+const industrialRustMat=new THREE.MeshStandardMaterial({color:0xb6a398,map:metal303,metalness:.42,roughness:.78});
+const industrialDarkMat=new THREE.MeshStandardMaterial({color:0x9aa8ae,map:concrete303,metalness:.08,roughness:.88});
 const industrialCylinderGeo=new THREE.CylinderGeometry(1,1,1,10);
 const processPipeUnitGeo=new THREE.CylinderGeometry(1,1,1,7),processTankUnitGeo=new THREE.CylinderGeometry(1,1,1,12),processRoofUnitGeo=new THREE.ConeGeometry(1,1,12);
 const canalWaterSurfaces=[],canalRipples=[];
@@ -2475,7 +2479,7 @@ function createStreamedTerrain(key){
  // V152 vertical slice: 190m submarine construction dock in the test sector.
  if(dockSlice){
   const dx=640,dz=133;
-  const dockConcrete=new THREE.MeshStandardMaterial({color:0x37454c,metalness:.35,roughness:.85});
+  const dockConcrete=new THREE.MeshStandardMaterial({color:0xc0c4c6,map:concrete303,metalness:.05,roughness:.85});
   const hullMat=new THREE.MeshStandardMaterial({color:0x1b3039,metalness:.82,roughness:.36});
   const dockGold=new THREE.MeshStandardMaterial({color:0xc38c4f,metalness:.68,roughness:.48});
   // Basin floor, elevated quay walls, gantry towers and an overhead crane.
@@ -2523,7 +2527,7 @@ function createStreamedTerrain(key){
  if(industrialSector){
   const ox=cx*250,oz=cz*250;
   const waterMat=new THREE.MeshPhysicalMaterial({color:0x5aabb7,metalness:0,roughness:.08,transparent:true,opacity:.23,depthWrite:false,side:THREE.DoubleSide,clearcoat:.9,clearcoatRoughness:.07});
-  const steelMat=new THREE.MeshStandardMaterial({color:0x4c6671,metalness:.78,roughness:.44});
+  const steelMat=new THREE.MeshStandardMaterial({color:0xb4c6ce,map:metal303,metalness:.65,roughness:.44});
   const signalMat=new THREE.MeshStandardMaterial({color:0x65b7cc,emissive:0x174c5b,emissiveIntensity:.7,metalness:.35});
   function structure(x,y,z,w,h,d,mat=steelMat,solid=true){
    const m=box(x,y,z,w,h,d,mat);
@@ -5341,7 +5345,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V302</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V303</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const diagBody=diagUI.querySelector('#diagBody'),diagReadout=diagUI.querySelector('#diagReadout');
 diagUI.querySelectorAll('#diagBody button').forEach(b=>b.style.cssText='display:block;width:100%;margin-top:6px;background:#30264b;color:white;border:1px solid #8874bb;border-radius:5px;padding:7px;text-align:left;font:11px sans-serif');
