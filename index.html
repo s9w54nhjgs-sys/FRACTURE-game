@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V303 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V304 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2249,6 +2249,7 @@ const terrainTileGeo=new THREE.PlaneGeometry(CHUNK_SIZE,CHUNK_SIZE);
 const fractureTextureLoader=new THREE.TextureLoader();
 function fractureSurface(file,repeat=1){const t=fractureTextureLoader.load('./'+file,undefined,undefined,()=>console.warn('Texture unavailable:',file));t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=2;return t;}
 const asphalt303=fractureSurface('asphalt_01.webp'),concrete303=fractureSurface('concrete_01.webp',3),metal303=fractureSurface('gunmetal_01.webp',3);
+asphalt303.wrapS=asphalt303.wrapT=THREE.MirroredRepeatWrapping;asphalt303.needsUpdate=true;
 const terrainTileMat=new THREE.MeshStandardMaterial({color:0xc4c9cc,map:asphalt303,metalness:.08,roughness:.82});
 // V178: ground stays intact; elevated tank contains the only water.
 const terrainLandmarkGeo=new THREE.BoxGeometry(1,1,1);
@@ -5326,7 +5327,17 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
    adaptiveQuality.frames=0;adaptiveQuality.last=t;
   }
  }
- const renderStart=performance.now();renderer.render(scene,camera);
+ // V304: conservative reservoir interior render-only culling; restore all visibility immediately.
+ const hidden304=[];
+ const cp304=camera.position,rx304=cp304.x-1125,rz304=cp304.z-1100,ry304=cp304.y-334;
+ const dir304=camera.getWorldDirection(new THREE.Vector3());
+ const interior304=rx304*rx304+rz304*rz304+ry304*ry304<235*235&&cp304.y<510&&dir304.y<.12;
+ if(interior304){
+  const hide304=o=>{if(o&&o.visible){hidden304.push(o);o.visible=false;}};
+  for(const [key,e] of streamedTerrain){if(key==='4,4')continue;const [cx,cz]=key.split(',').map(Number);if(Math.hypot(cx*250+125-1125,cz*250+125-1100)>650)hide304(e.group);}
+  hide304(architecture);hide304(distantSkyline);hide304(skyProxy);
+ }
+ const renderStart=performance.now();try{renderer.render(scene,camera);}finally{for(const o of hidden304)o.visible=true;}
  if(fractureDiag.open){const dt=performance.now()-renderStart;fractureDiag.metrics.render=(fractureDiag.metrics.render||0)*.92+dt*.08;}
  if(t-(window.__perfLast||0)>1000){
   window.__perfLast=t;
@@ -5345,7 +5356,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V303</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V304</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const diagBody=diagUI.querySelector('#diagBody'),diagReadout=diagUI.querySelector('#diagReadout');
 diagUI.querySelectorAll('#diagBody button').forEach(b=>b.style.cssText='display:block;width:100%;margin-top:6px;background:#30264b;color:white;border:1px solid #8874bb;border-radius:5px;padding:7px;text-align:left;font:11px sans-serif');
