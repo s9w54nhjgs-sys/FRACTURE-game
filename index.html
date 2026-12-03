@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V299 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V300 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -1489,7 +1489,7 @@ function updateFlightHUD(t){$('reticle').style.visibility=(needleActive||gliding
 renderer.domElement.addEventListener('pointerdown',e=>{if(lookId===null){lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;renderer.domElement.setPointerCapture(lookId)}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;yaw-=(e.clientX-lookX)*.005;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lookY)*.006,-.7,1.56);lookX=e.clientX;lookY=e.clientY});renderer.domElement.addEventListener('pointerup',e=>{if(e.pointerId===lookId)lookId=null});renderer.domElement.addEventListener('pointercancel',e=>{if(e.pointerId===lookId)lookId=null});
 const keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')attack()});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // V140: the last life shatters; earlier lives phase out like a submarine warp.
-let legacyRescue=false;let finalCellDeath=false,deathMotionX=0,deathMotionZ=0,deathMotionY=0;
+let legacyRescue=false,legacyDeathPosition=null;let finalCellDeath=false,deathMotionX=0,deathMotionZ=0,deathMotionY=0;
 const deathParticleGeo=new THREE.TetrahedronGeometry(.115,0);
 const deathParticleMaterials=[0x7dfbff,0xc5f7ff,0x5a9cf5,0xffdba2,0xffffff].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,depthWrite:false}));
 const cellWarpRings=[],cellWarpLights=[];
@@ -1535,7 +1535,7 @@ function finish(success){
  window.fractureMatchFinished=true;
  if(!success){
   legacyRescue=(window.fractureLivesRemaining?.()??2)<=1&&!!window.fractureHasLegacy?.();finalCellDeath=(window.fractureLivesRemaining?.()??2)<=1&&!legacyRescue;
-  cellDeathBurst(finalCellDeath);
+  legacyDeathPosition=legacyRescue?{x:player.position.x,y:player.position.y,z:player.position.z}:null;cellDeathBurst(finalCellDeath);
   cellLogRevealAt=performance.now()+(finalCellDeath?2000:950);
   deathCameraPosition.copy(camera.position);
   deathCameraQuaternion.copy(camera.quaternion);
@@ -5307,7 +5307,7 @@ for(const fx of casingFlybyFx){
 }
 cloudSky.position.copy(camera.position);if(done&&cellLogRevealAt){
  camera.position.copy(deathCameraPosition);camera.quaternion.copy(deathCameraQuaternion);
- if(t>=cellLogRevealAt){cellLogRevealAt=0;$('resultTitle').textContent=finalCellDeath?'CELL LOG':'CELL TRANSFER';$('result').classList.add('show');window.fractureFinish?.(false,kills,legacyRescue?{x:player.position.x,y:player.position.y,z:player.position.z}:null);if(legacyRescue){$('resultTitle').textContent='LEGACY SACRIFICE';$('resultText').textContent='LEGACY CELLを喪失。通常CELLで帰還。残機1。';}if(finalCellDeath||legacyRescue)finalHomeReturnAt=t+4500;}
+ if(t>=cellLogRevealAt){cellLogRevealAt=0;$('resultTitle').textContent=finalCellDeath?'CELL LOG':'CELL TRANSFER';$('result').classList.add('show');window.fractureFinish?.(false,kills,legacyDeathPosition);if(legacyRescue){$('restart').textContent='通常CELLで再出撃';$('resultTitle').textContent='LEGACY SACRIFICE';$('resultText').textContent='LEGACY CELLを喪失。通常CELLで帰還。残機1。';}if(finalCellDeath||legacyRescue)finalHomeReturnAt=t+4500;}
 }
 if(finalHomeReturnAt&&t>=finalHomeReturnAt){finalHomeReturnAt=0;window.fractureReturnHome?.();}
 if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChunkStreaming(t);});
@@ -5341,7 +5341,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V299</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V300</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const diagBody=diagUI.querySelector('#diagBody'),diagReadout=diagUI.querySelector('#diagReadout');
 diagUI.querySelectorAll('#diagBody button').forEach(b=>b.style.cssText='display:block;width:100%;margin-top:6px;background:#30264b;color:white;border:1px solid #8874bb;border-radius:5px;padding:7px;text-align:left;font:11px sans-serif');
@@ -5383,4 +5383,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=283"></script><script src="./legacy-cells.js?v=299"></script><script type="module" src="./cell-preview.js?v=2521"></script></body></html>
+</script><script src="./rebirth.js?v=300"></script><script src="./legacy-cells.js?v=299"></script><script type="module" src="./cell-preview.js?v=2521"></script></body></html>
