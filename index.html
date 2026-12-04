@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V322 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V323 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2448,12 +2448,12 @@ function updateEdge(t){
 // The original city's bridge, roof, movement and rebirth logic are untouched.
 // V320: original deterministic seamless material maps, generated once and shared across chunks.
 function buildIndustrialMaps320(kind){
- const n=512, mask=n-1, h=new Float32Array(n*n), rough=new Uint8Array(n*n);
+ const n=kind.startsWith('bio')?256:512, mask=n-1, h=new Float32Array(n*n), rough=new Uint8Array(n*n);
  const canvas=()=>{const c=document.createElement('canvas');c.width=c.height=n;return c;};
  const albedo=canvas(),normal=canvas(),orm=canvas();
  const ac=albedo.getContext('2d'),nc=normal.getContext('2d'),rc=orm.getContext('2d');
  const a=ac.createImageData(n,n),b=nc.createImageData(n,n),c=rc.createImageData(n,n);
- const seed=({rust:17,steel:31,concrete:53,wet:71,oil:89,plate:107,crack:131,rain:149,soot:167,weather:181})[kind]||53;
+ const seed=({rust:17,steel:31,concrete:53,wet:71,oil:89,plate:107,crack:131,rain:149,soot:167,weather:181,bioShell:211,bioFlesh:223,bioVein:239,bioCrystal:251,bioMud:269,bioMoss:281,bioEgg:293,bioChitin:307})[kind]||53;
  function hash(x,y){let v=Math.imul(x+seed,374761393)^Math.imul(y+seed,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295;}
  function noise(x,y,k){const u=x*k/n,v=y*k/n,ix=Math.floor(u),iy=Math.floor(v);let f=u-ix,g=v-iy;f=f*f*(3-2*f);g=g*g*(3-2*g);const p=hash(ix%k,iy%k),q=hash((ix+1)%k,iy%k),r=hash(ix%k,(iy+1)%k),s=hash((ix+1)%k,(iy+1)%k);return (p+(q-p)*f)*(1-g)+(r+(s-r)*f)*g;}
  const clamp=v=>Math.max(0,Math.min(255,Math.round(v)));
@@ -2468,6 +2468,16 @@ function buildIndustrialMaps320(kind){
  const scratch=kind==='plate'?Math.pow(noise(x,0,128),12)*28:0;
  rgb=[v*.94*(1-oxide)+132*oxide+scratch,v*(1-oxide)+76*oxide+scratch,v*1.04*(1-oxide)+43*oxide+scratch];
  h[i]=brush*.13+fine*.04+oxide*.25;rough[i]=clamp((95+mid*55)*(1-oxide)+225*oxide);metal=clamp(220*(1-oxide)+12*oxide);
+ }
+ else if(kind.startsWith('bio')){
+ const ridge=1-Math.abs(Math.sin((x/n*6+low*1.8+mid*.45)*Math.PI)),vein=Math.pow(ridge,14),pore=Math.pow(fine,5),patch=THREE.MathUtils.smoothstep(low,.32,.72);
+ const palette={bioShell:[29,24,36,.48,.18],bioFlesh:[70,35,62,.67,.03],bioVein:[48,29,56,.58,.04],bioCrystal:[85,49,115,.25,.35],bioMud:[43,32,48,.38,0],bioMoss:[48,58,45,.86,0],bioEgg:[137,65,101,.42,0],bioChitin:[61,29,47,.52,.12]}[kind];
+ const [rr,gg,bb,ro,me]=palette;
+ const bands=kind==='bioCrystal'?Math.floor((mid*.6+low*.4)*5)/5:patch;
+ const gain=.65+bands*.65+fine*.22,accent=kind==='bioVein'?vein*46:kind==='bioShell'?vein*9:kind==='bioEgg'?pore*25:vein*5;
+ rgb=[rr*gain+accent,gg*gain+accent*.25,bb*gain+accent*.7];
+ h[i]=mid*.16+fine*.09+(kind==='bioVein'?vein*.3:kind==='bioCrystal'?bands*.35:kind==='bioMud'?patch*.025:vein*.1)-pore*.12;
+ rough[i]=clamp(255*(ro+(fine-.5)*.18));metal=clamp(me*255);
  }
  else if(kind==='wet'||kind==='oil'){
  const patch=THREE.MathUtils.smoothstep(low*.7+mid*.3,.40,.70),oil=kind==='oil'?patch:0;
@@ -2496,6 +2506,13 @@ function buildIndustrialMaps320(kind){
  return {map:tex(albedo,true),normalMap:tex(normal,false),roughnessMap:packed,metalnessMap:packed};
 }
 const industrialMaps320={steel:buildIndustrialMaps320('steel'),rust:buildIndustrialMaps320('rust'),concrete:buildIndustrialMaps320('concrete'),wet:buildIndustrialMaps320('wet'),oil:buildIndustrialMaps320('oil'),plate:buildIndustrialMaps320('plate'),crack:buildIndustrialMaps320('crack'),rain:buildIndustrialMaps320('rain'),soot:buildIndustrialMaps320('soot'),weather:buildIndustrialMaps320('weather')};
+// V323: lazy shared biome textures; no startup generation for unused terrain materials.
+const bioMaps323=new Map();
+function bioMaterial323(kind,opts={}){if(!bioMaps323.has(kind))bioMaps323.set(kind,buildIndustrialMaps320(kind));return new THREE.MeshStandardMaterial({color:0xffffff,...bioMaps323.get(kind),roughness:1,metalness:1,normalScale:new THREE.Vector2(.65,.65),...opts});}
+let infectionMaterials323;
+function getInfectionMaterials323(){return infectionMaterials323||(infectionMaterials323={
+ flesh:bioMaterial323('bioFlesh'),shell:bioMaterial323('bioShell'),vein:bioMaterial323('bioVein'),crystal:bioMaterial323('bioCrystal',{emissive:0x250d3b,emissiveIntensity:.45}),mud:bioMaterial323('bioMud'),moss:bioMaterial323('bioMoss')
+});}
 const wallMaterials322=Object.fromEntries(['crack','rain','soot','weather'].map(k=>[k,new THREE.MeshStandardMaterial({color:0x9aa8ae,...industrialMaps320[k],metalness:0,roughness:1,normalScale:new THREE.Vector2(.65,.65)})]));
 // V321: shared floor and plate materials, no additional geometry or decal passes.
 const industrialWetFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.wet,roughness:1,metalness:0,normalScale:new THREE.Vector2(.35,.35)});
@@ -3046,9 +3063,10 @@ const infectionTerrainBase=new THREE.MeshStandardMaterial({color:0x292438,roughn
 const tier=infectionTier((cx+.5)*250,(cz+.5)*250);
 if(tier){
  const ox=cx*250+125,oz=cz*250+125;
- const flesh=infectionTerrainFlesh;
- const crystal=infectionTerrainCrystal;
- const base=infectionTerrainBase;
+ const bio=getInfectionMaterials323();
+ const flesh=tier===3?bio.shell:bio.flesh;
+ const crystal=bio.crystal;
+ const base=tier===3?bio.mud:bio.vein;
  const seed=(n)=>terrainHash(cx,cz,n);
  const count=tier===1?6:tier===2?9:11;
  // Batch all organic trunks, spikes and mounds into three instanced draw calls per chunk.
@@ -3077,7 +3095,7 @@ if(tier){
  for(const batch of [trunkBatch,spikeBatch,moundBatch]){batch.instanceMatrix.needsUpdate=true;batch.frustumCulled=false;group.add(batch);}
  // V213: Bioluminescent infected moss colonies, instanced per streamed chunk.
  const mossGeo=infectionMossGeo,mossDummy=new THREE.Object3D();
- for(let c=0;c<3;c++){const mat=infectionMossMats[c];
+ for(let c=0;c<3;c++){const mat=c===0?bio.moss:infectionMossMats[c];
   const count=tier===3?7:8+tier*4,patches=new THREE.InstancedMesh(mossGeo,mat,count);
   for(let i=0;i<count;i++){const x=ox+(seed(500+c*110+i*3)-.5)*230,z=oz+(seed(501+c*110+i*3)-.5)*230,rr=1.5+seed(502+c*110+i*3)*3.8;
    mossDummy.position.set(x,.65+rr*.35,z);mossDummy.scale.set(rr,.35+rr*.12,rr*.8);mossDummy.rotation.set(0,i*.57,0);mossDummy.updateMatrix();patches.setMatrixAt(i,mossDummy.matrix);
@@ -4470,7 +4488,7 @@ function updateRadioArray(t){
 const infectionBrood=[],infectionMothers=[],infectionYoung=[];
 // Apple-snail-style granular clutches, independent of the original BRIDGE egg mesh.
 const infectionEggGeo=new THREE.SphereGeometry(.22,5,4);
-const infectionEggMat=new THREE.MeshStandardMaterial({color:0xd16b99,emissive:0x5b193c,emissiveIntensity:.65,roughness:.55});
+const infectionEggMat=bioMaterial323('bioEgg',{emissive:0x5b193c,emissiveIntensity:.35});
 const infectionClutchMat=new THREE.MeshStandardMaterial({color:0x4c2c46,emissive:0x190b20,roughness:.8});
 const spentClutches=[];
 const spentEggMat=new THREE.MeshStandardMaterial({color:0x514451,emissive:0x000000,roughness:1,flatShading:true});
@@ -4485,7 +4503,7 @@ function infectionClutch(x,z){
  }
  beads.instanceMatrix.needsUpdate=true;beads.frustumCulled=false;g.add(beads);g.position.set(x,0,z);return g;
 }
-const infectionBeeGeo=new THREE.SphereGeometry(1,7,5),infectionBeeMat=new THREE.MeshStandardMaterial({color:0x702846,emissive:0x2a0715,roughness:.6});
+const infectionBeeGeo=new THREE.SphereGeometry(1,7,5),infectionBeeMat=bioMaterial323('bioChitin',{emissive:0x2a0715,emissiveIntensity:.4});
 const infectionDebrisGeo=new THREE.TetrahedronGeometry(1,0),infectionDebrisMat=new THREE.MeshBasicMaterial({color:0x665268});
 function infectionInside(x,z){return x<-520&&x>-1930&&z>-1880&&z<950&&infectionTier(x,z)>0;}
 function infectionRandom(){for(let i=0;i<50;i++){const x=-1880+Math.random()*1290,z=-1800+Math.random()*2650;if(infectionInside(x,z))return [x,z];}return [-1450,-900];}
@@ -5490,7 +5508,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V322</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V323</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
