@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V325 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V326 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2348,7 +2348,7 @@ const canalAbyssEndMaterial=new THREE.MeshBasicMaterial({color:0x061923,side:THR
 const outerFloor=new THREE.Group();
 const centerWidth=740,outerSpan=4000,sideWidth=(outerSpan-centerWidth)/2;
 function addOuterFloor(w,d,x,z){
- const geo=new THREE.PlaneGeometry(w,d);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*w+x-w/2)/12,(uv.getY(i)*d-z-d/2)/12);const industrialFloor321=x>500&&x<1750&&Math.abs(z)<500;const mesh=new THREE.Mesh(geo,industrialFloor321?(Math.floor(x/250)%3===0?industrialOilFloor321:industrialWetFloor321):terrainTileMat);
+ const geo=new THREE.PlaneGeometry(w,d);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*w+x-w/2)/12,(uv.getY(i)*d-z-d/2)/12);const industrialFloor321=x>500&&x<1750&&Math.abs(z)<500;const mesh=new THREE.Mesh(geo,industrialFloor321?(Math.floor(x/250)%3===0?industrialOilFloor321:industrialWetFloor321):(x< -1400&&Math.abs(z)>1000?sandMaterial326:terrainTileMat));
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.075,z);
  outerFloor.add(mesh);
 }
@@ -2448,12 +2448,12 @@ function updateEdge(t){
 // The original city's bridge, roof, movement and rebirth logic are untouched.
 // V320: original deterministic seamless material maps, generated once and shared across chunks.
 function buildIndustrialMaps320(kind){
- const n=(kind.startsWith('bio')||kind.startsWith('sky'))?256:512, mask=n-1, h=new Float32Array(n*n), rough=new Uint8Array(n*n);
+ const n=(kind.startsWith('bio')||kind.startsWith('sky')||kind.startsWith('env'))?256:512, mask=n-1, h=new Float32Array(n*n), rough=new Uint8Array(n*n);
  const canvas=()=>{const c=document.createElement('canvas');c.width=c.height=n;return c;};
  const albedo=canvas(),normal=canvas(),orm=canvas();
  const ac=albedo.getContext('2d'),nc=normal.getContext('2d'),rc=orm.getContext('2d');
  const a=ac.createImageData(n,n),b=nc.createImageData(n,n),c=rc.createImageData(n,n);
- const seed=({rust:17,steel:31,concrete:53,wet:71,oil:89,plate:107,crack:131,rain:149,soot:167,weather:181,bioShell:211,bioFlesh:223,bioVein:239,bioCrystal:251,bioMud:269,bioMoss:281,bioEgg:293,bioChitin:307,skyCeramic:311,skyTitanium:313,skyAlloy:317,skyCarbon:331,skyGlass:337,skyPanel:347,skyLight:349,skyMirror:353,skyStone:359,skyHeat:367})[kind]||53;
+ const seed=({rust:17,steel:31,concrete:53,wet:71,oil:89,plate:107,crack:131,rain:149,soot:167,weather:181,bioShell:211,bioFlesh:223,bioVein:239,bioCrystal:251,bioMud:269,bioMoss:281,bioEgg:293,bioChitin:307,skyCeramic:311,skyTitanium:313,skyAlloy:317,skyCarbon:331,skyGlass:337,skyPanel:347,skyLight:349,skyMirror:353,skyStone:359,skyHeat:367,envGravel:373,envSand:379,envSoil:383,envRock:389,envBark:397,envLeaf:401,envGrass:409,envTread:419,envPaint:421,envRubber:431,envSalt:433,envSediment:439,envCeramic:443})[kind]||53;
  function hash(x,y){let v=Math.imul(x+seed,374761393)^Math.imul(y+seed,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295;}
  function noise(x,y,k){const u=x*k/n,v=y*k/n,ix=Math.floor(u),iy=Math.floor(v);let f=u-ix,g=v-iy;f=f*f*(3-2*f);g=g*g*(3-2*g);const p=hash(ix%k,iy%k),q=hash((ix+1)%k,iy%k),r=hash(ix%k,(iy+1)%k),s=hash((ix+1)%k,(iy+1)%k);return (p+(q-p)*f)*(1-g)+(r+(s-r)*f)*g;}
  const clamp=v=>Math.max(0,Math.min(255,Math.round(v)));
@@ -2468,6 +2468,20 @@ function buildIndustrialMaps320(kind){
  const scratch=kind==='plate'?Math.pow(noise(x,0,128),12)*28:0;
  rgb=[v*.94*(1-oxide)+132*oxide+scratch,v*(1-oxide)+76*oxide+scratch,v*1.04*(1-oxide)+43*oxide+scratch];
  h[i]=brush*.13+fine*.04+oxide*.25;rough[i]=clamp((95+mid*55)*(1-oxide)+225*oxide);metal=clamp(220*(1-oxide)+12*oxide);
+ }
+ else if(kind.startsWith('env')){
+ const palette={envGravel:[132,129,122,.94,0],envSand:[166,151,124,.92,0],envSoil:[110,88,66,.96,0],envRock:[145,143,137,.88,0],envBark:[136,115,91,.95,0],envLeaf:[156,178,133,.65,0],envGrass:[141,164,109,.91,0],envTread:[164,171,176,.62,.7],envPaint:[192,196,195,.58,.35],envRubber:[100,103,105,.88,0],envSalt:[181,185,177,.82,.05],envSediment:[132,145,139,.92,0],envCeramic:[202,205,202,.51,0]}[kind];
+ const [rr,gg,bb,ro,me]=palette,u=x/n,v=y/n;
+ const stripe=Math.pow(Math.abs(Math.sin((u*16+low*.7)*Math.PI)),8),rib=Math.pow(Math.abs(Math.sin((v*12+u*4)*Math.PI)),12),patch=THREE.MathUtils.smoothstep(low*.65+mid*.35,.36,.73);
+ let detail=(fine-.5)*.20+(mid-.5)*.20,relief=fine*.12+mid*.08;
+ if(kind==='envGravel'||kind==='envRock'){detail+=(patch-.5)*.36;relief+=patch*.25;}
+ if(kind==='envSand'||kind==='envSediment'){detail+=(rib-.5)*.14;relief+=rib*.08;}
+ if(kind==='envBark'||kind==='envGrass'||kind==='envLeaf'){detail-=stripe*.24;relief-=stripe*.18;}
+ if(kind==='envTread'||kind==='envRubber'){detail+=rib*.23;relief+=rib*.25;}
+ if(kind==='envPaint'){detail-=patch*.35;relief-=patch*.12;}
+ if(kind==='envSalt'){detail+=patch*.25;relief+=patch*.13;}
+ if(kind==='envCeramic'){detail-=Math.pow(stripe,3)*.18;relief-=stripe*.06;}
+ rgb=[rr*(1+detail),gg*(1+detail),bb*(1+detail)];h[i]=relief;rough[i]=clamp(255*(ro+(fine-.5)*.12));metal=clamp(me*255);
  }
  else if(kind.startsWith('sky')){
  const palette={skyCeramic:[211,217,219,.34,0],skyTitanium:[157,172,181,.36,.8],skyAlloy:[49,58,65,.43,.7],skyCarbon:[42,47,52,.48,.12],skyGlass:[94,145,162,.16,.15],skyPanel:[176,185,190,.48,.35],skyLight:[92,181,198,.32,.15],skyMirror:[188,199,205,.12,.95],skyStone:[157,159,151,.83,0],skyHeat:[84,91,98,.68,.55]}[kind];
@@ -2532,6 +2546,11 @@ function skyMaterial324(kind){if(!skyMaterials324.has(kind)){const maps=buildInd
 function applySkyMaps324(mat,kind){const src=skyMaterial324(kind);mat.copy(src);mat.needsUpdate=true;}
 applySkyMaps324(skyStone,'skyStone');
 skyRuins.material=skyMaterial324('skyHeat');
+// V326: reusable environment finishes; preserve original tint and material identity.
+const envMaps326=new Map();
+function envFinish326(mat,kind){if(!envMaps326.has(kind))envMaps326.set(kind,buildIndustrialMaps320(kind));Object.assign(mat,envMaps326.get(kind));mat.normalScale.set(.35,.35);mat.needsUpdate=true;return mat;}
+envFinish326(deckTornMat,'envPaint');envFinish326(recessMat,'envRubber');envFinish326(armorMat,'envTread');envFinish326(ruinMat,'envRock');envFinish326(climbSteel,'envTread');envFinish326(terrainLandmarkMat,'envCeramic');envFinish326(terrainDetailMat,'envGravel');
+const sandMaterial326=envFinish326(new THREE.MeshStandardMaterial({color:0xb3aca0,roughness:1}),'envSand');
 const wallMaterials322=Object.fromEntries(['crack','rain','soot','weather'].map(k=>[k,new THREE.MeshStandardMaterial({color:0x9aa8ae,...industrialMaps320[k],metalness:0,roughness:1,normalScale:new THREE.Vector2(.65,.65)})]));
 // V321: shared floor and plate materials, no additional geometry or decal passes.
 const industrialWetFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.wet,roughness:1,metalness:0,normalScale:new THREE.Vector2(.35,.35)});
@@ -2553,7 +2572,8 @@ function reservoirWet(x,z,feet){const d=Math.hypot(x-elevatedReservoir.x,z-eleva
 function reservoirSupport(x,z){const d=Math.hypot(x-elevatedReservoir.x,z-elevatedReservoir.z);return d<226&&climbFloor+jumpHeight>elevatedReservoir.waterY-75?elevatedReservoir.waterY-1.2:null;}
 const canalDeepMat=new THREE.MeshStandardMaterial({color:0x03131e,roughness:.9,side:THREE.DoubleSide});
 const canalWallMat=new THREE.MeshStandardMaterial({color:0x283b43,metalness:.35,roughness:.8});
-const canalIslandMat=new THREE.MeshStandardMaterial({color:0x596a6c,metalness:.3,roughness:.75});
+const canalIslandMat=envFinish326(new THREE.MeshStandardMaterial({color:0x596a6c,metalness:.3,roughness:.75}),'envSediment');
+envFinish326(canalWallMat,'envSalt');
 const canalRippleMaterial=new THREE.MeshBasicMaterial({color:0x5e99a7,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide});
 // V219: persistent low-poly far silhouettes to mask streamed city pop-in.
 const skyProxyGeo=terrainLandmarkGeo,skyProxyMat=new THREE.MeshBasicMaterial({color:0x303c45,fog:true});
@@ -3483,7 +3503,7 @@ for(let i=0;i<25;i++){const x=-150+(i%5)*75,z=-210+Math.floor(i/5)*70;mazeBox(x,
 mazeFloor(195,160,155,155,skyMazeY+160);
 // V235: rooted columns, broad switchback ramp and two connected upper zones.
 const rootGeo=new THREE.CylinderGeometry(.7,1,1,6),leafGeo=new THREE.IcosahedronGeometry(1,0);
-const rootMat=new THREE.MeshStandardMaterial({color:0x394c32,roughness:1}),leafMat=new THREE.MeshStandardMaterial({color:0x547c43,roughness:1});
+const rootMat=envFinish326(new THREE.MeshStandardMaterial({color:0x394c32,roughness:1}),'envBark'),leafMat=envFinish326(new THREE.MeshStandardMaterial({color:0x547c43,roughness:1}),'envLeaf');
 const roots=[],leaves=[];
 function growColumn(x,z,r,h,seed){
  for(let j=0;j<5;j++){const a=j*1.256+seed*.7;let prev=new THREE.Vector3(x+Math.cos(a)*r*2,skyMazeY+.4,z+Math.sin(a)*r*2);
@@ -3547,10 +3567,11 @@ skyRamp(0,145,sy+160,195,160,sy+160,26);
 {
  const seed=(i)=>{const n=Math.sin(i*127.1+74.7)*43758.5453;return n-Math.floor(n);};
  const bark=new THREE.MeshStandardMaterial({color:0x58483a,roughness:1}),green=new THREE.MeshStandardMaterial({color:0x426c35,roughness:1}),lightGreen=new THREE.MeshStandardMaterial({color:0x71994c,roughness:1}),grassMat=new THREE.MeshStandardMaterial({color:0x577c38,roughness:1}),flowerMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ envFinish326(bark,'envBark');envFinish326(green,'envLeaf');envFinish326(lightGreen,'envLeaf');envFinish326(grassMat,'envGrass');
  const batches=[[],[],[],[],[]],geos=[new THREE.CylinderGeometry(.65,1,1,7),new THREE.IcosahedronGeometry(1,1),new THREE.IcosahedronGeometry(1,0),new THREE.ConeGeometry(1,1,3),new THREE.IcosahedronGeometry(1,0)],mats=[bark,green,lightGreen,grassMat,flowerMat];
  function plant(k,x,y,z,sx,hy,sz,ry=0,rz=0,color=null){batches[k].push({x,y,z,sx,hy,sz,ry,rz,color});}
  function tree(x,z,y,h,i){plant(0,x,y+h*.43,z,h*.075,h*.86,h*.075,i);for(let j=0;j<6;j++){const a=j*1.047+i*.6,r=h*.19;plant(1,x+Math.cos(a)*r,y+h*(.72+seed(i+j)*.18),z+Math.sin(a)*r,h*.25,h*.22,h*.25,a);plant(2,x+Math.cos(a)*r*.8,y+h*.94,z+Math.sin(a)*r*.8,h*.16,h*.15,h*.16,a);}}
- function ground(x,z,y,w,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),new THREE.MeshStandardMaterial({color,roughness:1}));m.position.set(x,y+.04,z);skyMaze.add(m);}
+ function ground(x,z,y,w,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),envFinish326(new THREE.MeshStandardMaterial({color,roughness:1}),'envSoil'));m.position.set(x,y+.04,z);skyMaze.add(m);}
  const oy=sy+160,iy=sy+142;
  ground(195,160,oy,155,155,0x526e36);
  // Evenly spaced trees on the former column ring, plus an inner ring.
@@ -5534,7 +5555,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V325</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V326</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
