@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V328 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V329 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -3115,6 +3115,10 @@ const spikePositions328=infectionSpikeGeo.attributes.position;
 for(let i=0;i<spikePositions328.count;i++){const y=spikePositions328.getY(i),t=y+.5;spikePositions328.setX(i,spikePositions328.getX(i)+t*t*.48);spikePositions328.setZ(i,spikePositions328.getZ(i)+Math.sin(t*Math.PI)*.19);}
 infectionSpikeGeo.computeVertexNormals();infectionSpikeGeo.computeBoundingSphere();
 const infectionMoundGeo=new THREE.ConeGeometry(1,1,7);
+const infectionBulbGeo329=new THREE.IcosahedronGeometry(1,1);
+const bulbPos329=infectionBulbGeo329.attributes.position;
+for(let i=0;i<bulbPos329.count;i++){const x=bulbPos329.getX(i),y=bulbPos329.getY(i),z=bulbPos329.getZ(i),f=1+.16*Math.sin(x*9+y*5)*Math.cos(z*7-y*4);bulbPos329.setXYZ(i,x*f,y*f,z*f);}
+infectionBulbGeo329.computeVertexNormals();infectionBulbGeo329.computeBoundingSphere();
 const infectionMossGeo=new THREE.IcosahedronGeometry(1,0);
 const infectionMossMats=[0x412b3e,0x34463b,0x51343a].map(color=>new THREE.MeshBasicMaterial({color}));
 const infectionTerrainFlesh=new THREE.MeshStandardMaterial({color:0x23192e,roughness:.88,metalness:.08,flatShading:true});
@@ -3136,6 +3140,8 @@ if(tier){
  const trunkBatch=new THREE.InstancedMesh(trunkGeo,flesh,count);
  const spikeBatch=new THREE.InstancedMesh(spikeGeo,crystal,count);
  const moundBatch=new THREE.InstancedMesh(moundGeo,base,count);
+ const bulbCount329=Array.from({length:count},(_,i)=>i).filter(i=>seed(920+i)<(tier===3?.65:.38)).length;
+ const bulbBatch329=new THREE.InstancedMesh(infectionBulbGeo329,flesh,bulbCount329*3);let bulbIndex329=0;
  const d=new THREE.Object3D();
  for(let i=0;i<count;i++){
   const x=ox+(seed(210+i*3)-.5)*190,z=oz+(seed(211+i*3)-.5)*190;
@@ -3146,6 +3152,11 @@ if(tier){
   d.position.set(x+radius*.25,height*.92,z);d.rotation.set((seed(380+i)-.5)*.48,seed(390+i)*Math.PI*2,(seed(350+i)-.5)*.85);
   d.scale.set(radius*(.35+seed(400+i)*.65),height*(.45+seed(420+i)*.55),radius*(.35+seed(440+i)*.55));d.updateMatrix();spikeBatch.setMatrixAt(i,d.matrix);
   spikeBatch.setColorAt(i,new THREE.Color().setHSL(.72+seed(460+i)*.12,.22+seed(480+i)*.32,.42+seed(490+i)*.42));
+  if(seed(920+i)<(tier===3?.65:.38)){
+   d.scale.set(0,0,0);d.updateMatrix();spikeBatch.setMatrixAt(i,d.matrix);
+   for(let j=0;j<3;j++){const a=seed(940+i*3+j)*Math.PI*2,r=radius*(j===0?0:.55),size=radius*(j===0?1.05:.52+seed(980+i*3+j)*.35);
+    d.position.set(x+Math.cos(a)*r,height*(j===0?.84:.69+j*.045),z+Math.sin(a)*r);d.rotation.set(.2,a,.3);d.scale.set(size,size*(.8+seed(1000+i*3+j)*.5),size*.9);d.updateMatrix();bulbBatch329.setMatrixAt(bulbIndex329,d.matrix);bulbBatch329.setColorAt(bulbIndex329++,new THREE.Color().setHSL(.78+seed(1040+i*3+j)*.12,.35,.48+seed(1080+i*3+j)*.35));}
+  }
   const moundH=Math.min(32,height*.28);
   d.position.set(x,moundH*.48,z);d.rotation.set(0,0,0);
   d.scale.set(radius*1.6,moundH,radius*1.6);d.updateMatrix();moundBatch.setMatrixAt(i,d.matrix);
@@ -3155,7 +3166,7 @@ if(tier){
    const p={x,z,h,w:radius*2.3,d:radius*2.1,legacy:true,streamKey:key};climbDecks.push(p);platforms.push(p);
   }
  }
- for(const batch of [trunkBatch,spikeBatch,moundBatch]){batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.frustumCulled=true;group.add(batch);}if(spikeBatch.instanceColor)spikeBatch.instanceColor.needsUpdate=true;
+ for(const batch of [trunkBatch,spikeBatch,moundBatch]){batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.frustumCulled=true;group.add(batch);}if(spikeBatch.instanceColor)spikeBatch.instanceColor.needsUpdate=true;if(bulbCount329){bulbBatch329.instanceMatrix.needsUpdate=true;bulbBatch329.instanceColor.needsUpdate=true;bulbBatch329.computeBoundingSphere();group.add(bulbBatch329);}else bulbBatch329.dispose();
  // V213: Bioluminescent infected moss colonies, instanced per streamed chunk.
  const mossGeo=infectionMossGeo,mossDummy=new THREE.Object3D();
  for(let c=0;c<3;c++){const mat=c===0?bio.moss:infectionMossMats[c];
@@ -3595,15 +3606,15 @@ skyRamp(0,145,sy+160,195,160,sy+160,26);
  const batches=[[],[],[],[],[]],geos=[new THREE.CylinderGeometry(.65,1,1,7),new THREE.IcosahedronGeometry(1,1),new THREE.IcosahedronGeometry(1,0),new THREE.ConeGeometry(1,1,3),new THREE.IcosahedronGeometry(1,0)],mats=[bark,green,lightGreen,grassMat,flowerMat];
  function plant(k,x,y,z,sx,hy,sz,ry=0,rz=0,color=null){batches[k].push({x,y,z,sx,hy,sz,ry,rz,color});}
  function tree(x,z,y,h,i){plant(0,x,y+h*.43,z,h*.075,h*.86,h*.075,i);for(let j=0;j<6;j++){const a=j*1.047+i*.6,r=h*.19;plant(1,x+Math.cos(a)*r,y+h*(.72+seed(i+j)*.18),z+Math.sin(a)*r,h*.25,h*.22,h*.25,a);plant(2,x+Math.cos(a)*r*.8,y+h*.94,z+Math.sin(a)*r*.8,h*.16,h*.15,h*.16,a);}}
- function ground(x,z,y,w,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),envFinish326(new THREE.MeshStandardMaterial({color,roughness:1}),'envSoil'));m.position.set(x,y+.04,z);skyMaze.add(m);}
+ function ground(x,z,y,w,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),new THREE.MeshStandardMaterial({color,roughness:1,emissive:color,emissiveIntensity:.28}));m.position.set(x,y+.07,z);skyMaze.add(m);}
  const oy=sy+160,iy=sy+142;
- ground(195,160,oy,155,155,0x526e36);
+ ground(195,160,oy,155,155,0x91c957);
  // Evenly spaced trees on the former column ring, plus an inner ring.
  for(let i=0;i<8;i++){const a=i*Math.PI/4;tree(195+Math.cos(a)*48,160+Math.sin(a)*48,oy,30,i);}
  for(let i=0;i<12;i++){const a=i*Math.PI/6;tree(195+Math.cos(a)*67,160+Math.sin(a)*67,oy,24,i+10);}
  for(let i=0;i<1300;i++){const x=121+seed(i*3+1)*148,z=86+seed(i*3+2)*148;if(Math.abs(z-160)<7&&x<195)continue;const h=.45+seed(i*3+3)*1.15;plant(3,x,oy+h/2,z,.22,h,.22,i,.22);if(i%5===0)plant(4,x,oy+h,z,.32,.2,.32,i,0,[0xf0db8a,0xf4e8df,0xb18acb,0xe7a1a4][i%4]);}
  // Interior pool sits off the central traversal corridor; no change to floor solver.
- ground(0,-65,iy,170,270,0x3e5934);
+ ground(0,-65,iy,170,270,0x83bd58);
  const poolX=-42,poolZ=-65,poolY=iy+.16;
  const poolMat=new THREE.MeshStandardMaterial({color:0x286c65,metalness:.22,roughness:.2,transparent:true,opacity:.83});
  const pool=new THREE.Mesh(new THREE.CircleGeometry(1,48),poolMat);pool.rotation.x=-Math.PI/2;pool.scale.set(25,43,1);pool.position.set(poolX,poolY,poolZ);skyMaze.add(pool);
@@ -5579,7 +5590,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V328</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V329</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
