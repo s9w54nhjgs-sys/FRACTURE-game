@@ -3,6 +3,36 @@ const panel=document.getElementById('frPanel');if(panel){
 const wrap=document.createElement('section');wrap.className='frCard';wrap.innerHTML='<h2>LEGACY CELL / 3D外装プレビュー</h2><select id="frPreviewSelect" style="width:100%;padding:10px;background:#102736;color:#e9ffff"></select><div id="frPreviewViewport" style="height:290px;width:100%;overflow:hidden;border-radius:12px;background:#07111b"></div><p id="frPreviewInfo" class="frMuted">合成済みCELLを選ぶと形状を確認できます。</p>';panel.insertBefore(wrap,document.getElementById('frNotice'));
 const viewport=wrap.querySelector('#frPreviewViewport'),select=wrap.querySelector('select'),info=wrap.querySelector('#frPreviewInfo');const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111b);const camera=new THREE.PerspectiveCamera(45,1,.1,100);camera.position.set(0,3.2,12);camera.lookAt(0,0,0);const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));viewport.appendChild(renderer.domElement);scene.add(new THREE.AmbientLight(0xb7ecff,1.4));const light=new THREE.PointLight(0x9befff,65);light.position.set(3,4,5);scene.add(light);const rim=new THREE.DirectionalLight(0xffffff,2.6);rim.position.set(-4,2,-5);scene.add(rim);const warm=new THREE.DirectionalLight(0xffd9ad,1.5);warm.position.set(5,-3,2);scene.add(warm);const group=new THREE.Group();scene.add(group);
 function random(seed){let x=(seed||123456789)>>>0;return ()=>{x=(1664525*x+1013904223)>>>0;return x/4294967296}}
+// V325: shared neutral PBR microstructure preserves seeded paint and rarity.
+const cellMaps325=new Map();
+function finish325(mat,kind){
+ if(!cellMaps325.has(kind)){
+ const n=256,mask=n-1, heights=new Float32Array(n*n), canv=()=>{const c=document.createElement('canvas');c.width=c.height=n;return c;};
+ const a=canv(),b=canv(),c=canv(),ac=a.getContext('2d'),bc=b.getContext('2d'),cc=c.getContext('2d'),ai=ac.createImageData(n,n),bi=bc.createImageData(n,n),ci=cc.createImageData(n,n);
+ const seed=['obsidian','armor','iridescent','crystal','circuit','scar','peel','corrosion'].indexOf(kind)+1;
+ const clamp=v=>Math.max(0,Math.min(255,Math.round(v)));
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+ const i=y*n+x,j=i*4,u=x/n*Math.PI*2,v=y/n*Math.PI*2;
+ let q=Math.imul(x+seed,374761393)^Math.imul(y+seed,668265263);q=Math.imul(q^(q>>>13),1274126177);const g=((q^(q>>>16))>>>0)/4294967295;
+ const p=.5+.25*Math.sin(5*u+2*Math.sin(3*v))+.25*Math.cos(7*v+Math.sin(4*u)),line=Math.pow(Math.abs(Math.cos(12*u+2*Math.sin(4*v))),28);
+ let val=220+g*20,rough=220,metal=255,tint=[1,1,1],h=g*.025;
+ if(kind==='obsidian'){val=180+p*60;rough=150;h+=p*.09;}
+ if(kind==='armor'){val=205+p*35;rough=235;h+=line*.07;}
+ if(kind==='iridescent'){tint=[.86+.14*Math.sin(u+v),.86+.14*Math.sin(u+v+2.1),.86+.14*Math.sin(u+v+4.2)];rough=160;}
+ if(kind==='crystal'){val=235+p*20;rough=180;h+=Math.floor(p*6)*.012;}
+ if(kind==='circuit'){val=155+line*100;rough=205;h+=line*.08;}
+ if(kind==='scar'){val=235-line*115;rough=230;h-=line*.22;}
+ if(kind==='peel'){val=240-p*75;rough=190+p*60;metal=255-p*130;h-=p*.16;}
+ if(kind==='corrosion'){val=230-p*90;tint=[1,.96-p*.28,.93-p*.4];rough=200+p*55;metal=255-p*190;h+=p*.2;}
+ heights[i]=h;ai.data.set([...tint.map(t=>clamp(val*t)),255],j);ci.data.set([255,clamp(rough),clamp(metal),255],j);
+ }
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){const j=(y*n+x)*4,dx=heights[y*n+((x+1)&mask)]-heights[y*n+((x-1)&mask)],dy=heights[((y+1)&mask)*n+x]-heights[((y-1)&mask)*n+x],l=Math.hypot(dx,dy,1);bi.data.set([clamp(127.5-dx/l*127.5),clamp(127.5+dy/l*127.5),clamp(127.5+127.5/l),255],j);}
+ ac.putImageData(ai,0,0);bc.putImageData(bi,0,0);cc.putImageData(ci,0,0);
+ const tex=(cv,srgb)=>{const t=new THREE.CanvasTexture(cv);t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
+ const packed=tex(c,false);cellMaps325.set(kind,{map:tex(a,true),normalMap:tex(b,false),roughnessMap:packed,metalnessMap:packed});
+ }
+ Object.assign(mat,cellMaps325.get(kind));mat.normalScale.set(.45,.45);mat.needsUpdate=true;return mat;
+}
 let animatedOrbits=[],heartbeat=null,trialFinish='',forceHeartbeat=false;function show(cell){
 heartbeat=null;
 animatedOrbits=[];
@@ -48,6 +78,8 @@ const chromeFinish=(isUltraPaint||Boolean(trialFinish))&&paintChoice[0].includes
 const metal=glassFinish?new THREE.MeshPhysicalMaterial({color:paintChoice[1],metalness:0,roughness:.08,transmission:.58,thickness:.65,ior:1.45,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide}):new THREE.MeshStandardMaterial({color:(p.paint||trialFinish)?paintChoice[1]:0x838b8d,metalness:(p.paint||trialFinish)?.98:.83,roughness:(p.paint||trialFinish)?(chromeFinish?.055:.23):.43,flatShading:!chromeFinish});
 const dark=new THREE.MeshStandardMaterial({color:0x0b1828,metalness:.8,roughness:.28,flatShading:true});
 const glow=new THREE.MeshStandardMaterial({color:0x5eeeff,emissive:0x12bfe8,emissiveIntensity:2.2,metalness:.35,roughness:.2});
+finish325(metal,glassFinish?'crystal':chromeFinish?'iridescent':paintChoice[0]==='漆黒'?'obsidian':'armor');
+finish325(dark,'obsidian');finish325(glow,'circuit');
 const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);group.add(m);return m};
 // Deterministic base hulls: a CELL is not necessarily spherical.
 const hullTypes=['orb','spire','delta','disc','prism','fork','diamond'];
@@ -276,7 +308,7 @@ if(cell.leviathan){
  for(let j=1;j<sides-1;j++){indices.push(0,j+1,j);const e=(profile.length-1)*sides;indices.push(e,e+j,e+j+1);}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
  const mat=new THREE.MeshStandardMaterial({color,metalness:.95,roughness:.19,emissive:color,emissiveIntensity:.12,side:THREE.DoubleSide});
- const archive=cell.leviathan.archive||{},rust=Math.min(1,(archive.rustHours||0)/168);mat.color.lerp(new THREE.Color(0x82492d),rust*.85);mat.roughness=.19+rust*.7;mat.metalness=.95-rust*.65;const hull=new THREE.InstancedMesh(geo,mat,count),dummy=new THREE.Object3D();hull.name='leviathanOuterHull';hull.userData.leviathanHull=true;
+ const archive=cell.leviathan.archive||{},rust=Math.min(1,(archive.rustHours||0)/168);mat.color.lerp(new THREE.Color(0x82492d),rust*.85);mat.roughness=.19+rust*.7;mat.metalness=.95-rust*.65;finish325(mat,rust>.05?'corrosion':(archive.scars||[]).some(s=>s.level>=3)?'peel':(archive.scars||[]).length?'scar':'iridescent');const hull=new THREE.InstancedMesh(geo,mat,count),dummy=new THREE.Object3D();hull.name='leviathanOuterHull';hull.userData.leviathanHull=true;
  for(let i=0;i<count;i++){const a=i*2*Math.PI/count;dummy.position.set(Math.cos(a)*ring,Math.sin(a)*ring,0);dummy.rotation.set(0,0,a-Math.PI/2);dummy.scale.set(Math.min(1,Math.max(.08,2*Math.PI*ring/count/.64)),1,1);dummy.updateMatrix();hull.setMatrixAt(i,dummy.matrix);}
  hull.instanceMatrix.needsUpdate=true;group.add(hull);const scars=archive.scars||[];for(let j=0;j<Math.min(48,scars.length);j++){const sc=scars[j],a=((sc.seed||j)*.61803398875%1)*Math.PI*2;const g=new THREE.BoxGeometry(.035*sc.level,.045*sc.level,.22*sc.level);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x241916,roughness:.94}));m.position.set(Math.cos(a)*(ring+.36),Math.sin(a)*(ring+.36),.55+(j%5)*.22);m.rotation.set(0,.35,a);group.add(m);}
 }
