@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V327 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V328 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2348,7 +2348,7 @@ const canalAbyssEndMaterial=new THREE.MeshBasicMaterial({color:0x061923,side:THR
 const outerFloor=new THREE.Group();
 const centerWidth=740,outerSpan=4000,sideWidth=(outerSpan-centerWidth)/2;
 function addOuterFloor(w,d,x,z){
- const geo=new THREE.PlaneGeometry(w,d);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*w+x-w/2)/12,(uv.getY(i)*d-z-d/2)/12);const industrialFloor321=x>500&&x<1750&&Math.abs(z)<500;const mesh=new THREE.Mesh(geo,industrialFloor321?(Math.floor(x/250)%3===0?industrialOilFloor321:industrialWetFloor321):(x< -1400&&Math.abs(z)>1000?sandMaterial326:terrainTileMat));
+ const geo=new THREE.PlaneGeometry(w,d);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*w+x-w/2)/12,(uv.getY(i)*d-z-d/2)/12);const industrialFloor321=x>500&&x<1750&&Math.abs(z)<500;const mesh=new THREE.Mesh(geo,industrialFloor321?industrialWetFloor321:(x< -1400&&Math.abs(z)>1000?sandMaterial326:terrainTileMat));
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.075,z);
  outerFloor.add(mesh);
 }
@@ -2550,6 +2550,25 @@ const sandMaterial326=envFinish326(new THREE.MeshStandardMaterial({color:0xb3aca
 const wallMaterials322=Object.fromEntries(['crack','rain','soot','weather'].map(k=>[k,new THREE.MeshStandardMaterial({color:0x9aa8ae,...industrialMaps320[k],metalness:0,roughness:1,normalScale:new THREE.Vector2(.65,.65)})]));
 // V321: shared floor and plate materials, no additional geometry or decal passes.
 const industrialWetFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.wet,roughness:1,metalness:0,normalScale:new THREE.Vector2(.35,.35)});
+// V328: continuous world-scale stains, independent of repeating microtexture.
+industrialWetFloor321.map=asphalt303;industrialWetFloor321.normalMap=null;industrialWetFloor321.roughnessMap=null;industrialWetFloor321.metalnessMap=null;industrialWetFloor321.roughness=.88;
+industrialWetFloor321.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+ float floorHash328(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float floorNoise328(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(floorHash328(i),floorHash328(i+vec2(1,0)),f.x),mix(floorHash328(i+vec2(0,1)),floorHash328(i+vec2(1,1)),f.x),f.y);}
+ float floorStain328(vec2 p){float a=floorNoise328(p*.22),b=floorNoise328(p*.81);return smoothstep(.72,.88,a*.78+b*.22);}
+ `).replace('#include <map_fragment>',`#include <map_fragment>
+ #ifdef USE_MAP
+ float stain328=floorStain328(vMapUv);
+ float tone328=floorNoise328(vMapUv*.065);
+ diffuseColor.rgb*=mix(.78,1.13,tone328)*mix(vec3(1.0),vec3(.36,.32,.27),stain328);
+ #endif
+ `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ #ifdef USE_MAP
+ roughnessFactor=mix(roughnessFactor,.48,floorStain328(vMapUv));
+ #endif
+ `);
+};industrialWetFloor321.customProgramCacheKey=()=>'industrial-floor-328';
 const industrialOilFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.oil,roughness:1,metalness:0,normalScale:new THREE.Vector2(.3,.3)});
 const industrialPlate321=new THREE.MeshStandardMaterial({color:0xb4c6ce,...industrialMaps320.plate,roughness:1,metalness:.85,normalScale:new THREE.Vector2(.5,.5)});
 addOuterFloor(sideWidth,outerSpan,-(centerWidth+sideWidth)/2,0);
@@ -3089,9 +3108,12 @@ if(cx>=2&&cx<=5&&cz>=0&&cz<=5&&Math.hypot((cx+.5)*250-1020,(cz+.5)*250-920)<780)
  }
  wetPatches.instanceMatrix.needsUpdate=true;luminousAlgae.instanceMatrix.needsUpdate=true;group.add(wetPatches,luminousAlgae);
 }
-const infectionFloorGeo=new THREE.CylinderGeometry(175,175,5,12);
+const infectionFloorGeo=new THREE.BoxGeometry(250,5,250);
 const infectionTrunkGeo=new THREE.CylinderGeometry(.32,1,1,6,1);
-const infectionSpikeGeo=new THREE.ConeGeometry(1,1,5);
+const infectionSpikeGeo=new THREE.ConeGeometry(1,1,5,5);
+const spikePositions328=infectionSpikeGeo.attributes.position;
+for(let i=0;i<spikePositions328.count;i++){const y=spikePositions328.getY(i),t=y+.5;spikePositions328.setX(i,spikePositions328.getX(i)+t*t*.48);spikePositions328.setZ(i,spikePositions328.getZ(i)+Math.sin(t*Math.PI)*.19);}
+infectionSpikeGeo.computeVertexNormals();infectionSpikeGeo.computeBoundingSphere();
 const infectionMoundGeo=new THREE.ConeGeometry(1,1,7);
 const infectionMossGeo=new THREE.IcosahedronGeometry(1,0);
 const infectionMossMats=[0x412b3e,0x34463b,0x51343a].map(color=>new THREE.MeshBasicMaterial({color}));
@@ -3121,8 +3143,9 @@ if(tier){
   const height=(tier===1?15:tier===2?48:95)+seed(260+i)*(tier===3?125:40);
   d.position.set(x,height*.47,z);d.rotation.set(0,0,(seed(300+i)-.5)*.32);
   d.scale.set(radius,height,radius);d.updateMatrix();trunkBatch.setMatrixAt(i,d.matrix);
-  d.position.set(x+radius*.25,height*.92,z);d.rotation.set(0,0,(seed(350+i)-.5)*.6);
-  d.scale.set(radius*.72,height*.72,radius*.72);d.updateMatrix();spikeBatch.setMatrixAt(i,d.matrix);
+  d.position.set(x+radius*.25,height*.92,z);d.rotation.set((seed(380+i)-.5)*.48,seed(390+i)*Math.PI*2,(seed(350+i)-.5)*.85);
+  d.scale.set(radius*(.35+seed(400+i)*.65),height*(.45+seed(420+i)*.55),radius*(.35+seed(440+i)*.55));d.updateMatrix();spikeBatch.setMatrixAt(i,d.matrix);
+  spikeBatch.setColorAt(i,new THREE.Color().setHSL(.72+seed(460+i)*.12,.22+seed(480+i)*.32,.42+seed(490+i)*.42));
   const moundH=Math.min(32,height*.28);
   d.position.set(x,moundH*.48,z);d.rotation.set(0,0,0);
   d.scale.set(radius*1.6,moundH,radius*1.6);d.updateMatrix();moundBatch.setMatrixAt(i,d.matrix);
@@ -3132,7 +3155,7 @@ if(tier){
    const p={x,z,h,w:radius*2.3,d:radius*2.1,legacy:true,streamKey:key};climbDecks.push(p);platforms.push(p);
   }
  }
- for(const batch of [trunkBatch,spikeBatch,moundBatch]){batch.instanceMatrix.needsUpdate=true;batch.frustumCulled=false;group.add(batch);}
+ for(const batch of [trunkBatch,spikeBatch,moundBatch]){batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.frustumCulled=true;group.add(batch);}if(spikeBatch.instanceColor)spikeBatch.instanceColor.needsUpdate=true;
  // V213: Bioluminescent infected moss colonies, instanced per streamed chunk.
  const mossGeo=infectionMossGeo,mossDummy=new THREE.Object3D();
  for(let c=0;c<3;c++){const mat=c===0?bio.moss:infectionMossMats[c];
@@ -3144,7 +3167,7 @@ if(tier){
 if(tier===3){
   // Continuous rocky terrain: no skyline buildings in this inner biome.
   const floor=new THREE.Mesh(infectionFloorGeo,base);
-  floor.position.set(ox,-2,oz);group.add(floor);
+  floor.position.set(ox,-2.25,oz);group.add(floor);
   // Monumental central crystal is resident globally, not loaded with terrain chunks.
  }
 }
@@ -3567,8 +3590,8 @@ skyRamp(0,145,sy+160,195,160,sy+160,26);
 // V237: formal exterior grove and sheltered interior jungle.
 {
  const seed=(i)=>{const n=Math.sin(i*127.1+74.7)*43758.5453;return n-Math.floor(n);};
- const bark=new THREE.MeshStandardMaterial({color:0x58483a,roughness:1}),green=new THREE.MeshStandardMaterial({color:0x426c35,roughness:1}),lightGreen=new THREE.MeshStandardMaterial({color:0x71994c,roughness:1}),grassMat=new THREE.MeshStandardMaterial({color:0x577c38,roughness:1}),flowerMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
- envFinish326(bark,'envBark');envFinish326(green,'envLeaf');envFinish326(lightGreen,'envLeaf');envFinish326(grassMat,'envGrass');
+ const bark=new THREE.MeshStandardMaterial({color:0x58483a,roughness:1}),green=new THREE.MeshStandardMaterial({color:0x426c35,roughness:1}),lightGreen=new THREE.MeshStandardMaterial({color:0x71994c,roughness:1}),grassMat=new THREE.MeshStandardMaterial({color:0x9bd75c,roughness:1}),flowerMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+ envFinish326(bark,'envBark');envFinish326(green,'envLeaf');envFinish326(lightGreen,'envLeaf');envFinish326(grassMat,'envGrass');grassMat.map=null;grassMat.normalMap=null;grassMat.roughnessMap=null;grassMat.metalnessMap=null;
  const batches=[[],[],[],[],[]],geos=[new THREE.CylinderGeometry(.65,1,1,7),new THREE.IcosahedronGeometry(1,1),new THREE.IcosahedronGeometry(1,0),new THREE.ConeGeometry(1,1,3),new THREE.IcosahedronGeometry(1,0)],mats=[bark,green,lightGreen,grassMat,flowerMat];
  function plant(k,x,y,z,sx,hy,sz,ry=0,rz=0,color=null){batches[k].push({x,y,z,sx,hy,sz,ry,rz,color});}
  function tree(x,z,y,h,i){plant(0,x,y+h*.43,z,h*.075,h*.86,h*.075,i);for(let j=0;j<6;j++){const a=j*1.047+i*.6,r=h*.19;plant(1,x+Math.cos(a)*r,y+h*(.72+seed(i+j)*.18),z+Math.sin(a)*r,h*.25,h*.22,h*.25,a);plant(2,x+Math.cos(a)*r*.8,y+h*.94,z+Math.sin(a)*r*.8,h*.16,h*.15,h*.16,a);}}
@@ -5556,7 +5579,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V327</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V328</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
