@@ -15,12 +15,13 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V313 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V314 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 const elevatedReservoir={x:1125,z:1100,cy:334,radius:282,waterY:489};
 const slideStart={x:575,z:125,y:17},slideEnd={x:elevatedReservoir.x-Math.sqrt(282*282-155*155)-8,z:1130,y:490.5};
+const tankScene314=new THREE.Scene();tankScene314.background=new THREE.Color(0x9baeb8);tankScene314.fog=new THREE.FogExp2(0x718c99,.004);tankScene314.matrixWorldAutoUpdate=false;
 const slideCinemaScene=new THREE.Scene(),slideCinemaCamera=new THREE.PerspectiveCamera(85,1,.1,180);slideCinemaScene.background=new THREE.Color(0x07131b);const slideCinemaTube=new THREE.Mesh(new THREE.CylinderGeometry(12,12,160,20,1,true),new THREE.MeshBasicMaterial({color:0x24343d,side:THREE.BackSide}));slideCinemaTube.rotation.x=Math.PI/2;slideCinemaTube.position.z=-65;slideCinemaScene.add(slideCinemaTube);const slideCinemaRings=new THREE.InstancedMesh(new THREE.TorusGeometry(11.7,.12,4,24),new THREE.MeshBasicMaterial({color:0x65c9df}),20),slideCinemaDummy=new THREE.Object3D();slideCinemaScene.add(slideCinemaRings);slideCinemaRings.frustumCulled=false;let slideWarm313=null,slideWarmToken313=0;let waterslideProgress=-1,waterslideExitUntil=0,slideCooldown=0,portalCooldown=0,slideIntake=0,waterDepth=1.2,waterImpactAt=0,waterImpactDepth=0,slideLandingGrace=0,waterWetLast=false,waterPlungeUntil=0;
 const vortexCenter={x:slideEnd.x+47,z:slideEnd.z,y:elevatedReservoir.waterY};
 const industrialPortalLocation={x:640,z:133,y:2};
@@ -71,7 +72,7 @@ const scopeButton=document.getElementById('scopeTest');
 scopeButton.addEventListener('pointerdown',e=>e.stopPropagation());
 scopeButton.addEventListener('click',e=>{e.stopPropagation();scopeActive=!scopeActive;scopeButton.classList.toggle('active',scopeActive);document.getElementById('scopeReticle').classList.toggle('active',scopeActive);scopeButton.textContent=scopeActive?'SCOPE OFF':'SCOPE ×5';});scene.add(camera); // Camera-mounted flyby meshes are included in scene graph.
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-const adaptiveQuality={ratio:Math.min(devicePixelRatio,1.6),last:0,frames:0,enabled:true};
+const adaptiveQuality={ratio:Math.min(devicePixelRatio,1.2),last:0,frames:0,enabled:true};
 renderer.setPixelRatio(adaptiveQuality.ratio);renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);
 // Screen-space underwater color absorption + strong edge vignetting.
 const underwaterVeil=document.createElement('div');underwaterVeil.style.cssText='position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 43%,rgba(1,25,50,.30) 0%,rgba(0,12,34,.70) 45%,rgba(0,3,19,.97) 100%);mix-blend-mode:multiply;transition:opacity .14s linear';document.body.appendChild(underwaterVeil);
@@ -172,7 +173,7 @@ const hiddenGroundDetailMatrix=new THREE.Matrix4().makeScale(0,0,0);
 function streamGroundDetails(t){
  if(t-lastGroundDetailStream<240)return;
  lastGroundDetailStream=t;
- const p=camera.position;
+ const p=waterslideProgress>=0&&slideIntake<=0&&!testFlight?{x:slideStart.x,y:23.35,z:slideStart.z}:camera.position;
  for(const stream of groundDetailStreams){
   let changed=false;
   for(let i=0;i<stream.count;i++){
@@ -2616,7 +2617,7 @@ function createStreamedTerrain(key){
    for(let h=80;h<570;h+=45){const rr=Math.sqrt(Math.max(0,R*R-(h-cy)*(h-cy)));for(let k=0;k<24;k++){const a=k*Math.PI/12;colliders.push({x:tx+Math.cos(a)*rr,z:tz+Math.sin(a)*rr,w:11,d:11,top:h+20,bottom:h-20,decorativeShell:true});}}
    // A single water surface, INSIDE the tank, not on the ground.
    const waterY=cy+155,waterR=Math.sqrt(R*R-155*155)+3;
-   const tankWater=new THREE.Mesh(new THREE.CircleGeometry(waterR,96),new THREE.MeshBasicMaterial({color:0x3b99a8,transparent:false,opacity:1,depthWrite:true,side:THREE.DoubleSide,forceSinglePass:true}));
+   const tankWater=new THREE.Mesh(new THREE.CircleGeometry(waterR,96),new THREE.MeshBasicMaterial({color:0x3b99a8,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}));
    // Vertex-level funnel, stitched directly into the reservoir water plane.
    const funnelPos=tankWater.geometry.attributes.position;for(let vi=0;vi<funnelPos.count;vi++){const wx=tx+funnelPos.getX(vi),wz=tz-funnelPos.getY(vi),d=Math.hypot(wx-vortexCenter.x,wz-vortexCenter.z);const f=Math.max(0,1-d/35);funnelPos.setZ(vi,-16*f*f*(3-2*f));}funnelPos.needsUpdate=true;tankWater.geometry.computeVertexNormals();
    // Vertical depth gradient, not stacked horizontal panes. Interior ribs fade into darkness.
@@ -2635,7 +2636,7 @@ function createStreamedTerrain(key){
    const vortex=new THREE.Group();vortex.position.set(vortexCenter.x,waterY+.18,vortexCenter.z);group.add(vortex);
    const swirlGeo=new THREE.BufferGeometry();const swirlPts=[];for(let arm=0;arm<5;arm++){for(let k=0;k<100;k++){const u=k/99,ang=u*Math.PI*5+arm*Math.PI*2/5,rad=1.1+u*18;swirlPts.push(Math.cos(ang)*rad,-(1-u)*3,Math.sin(ang)*rad);}}swirlGeo.setAttribute('position',new THREE.Float32BufferAttribute(swirlPts,3));for(let arm=0;arm<5;arm++){const strip=new THREE.Line(swirlGeo,new THREE.LineBasicMaterial({color:0x9bffff,transparent:true,opacity:.65}));strip.geometry=swirlGeo.clone();strip.geometry.setDrawRange(arm*100,100);vortex.add(strip);}
    // Raised foam spray and rotating vortex particles (local to the funnel).
-   const sprayCount=110,sprayGeo=new THREE.TetrahedronGeometry(.42,0),sprayMat=new THREE.MeshBasicMaterial({color:0xc0f9ff,transparent:true,opacity:.78,depthWrite:false});const spray=new THREE.InstancedMesh(sprayGeo,sprayMat,sprayCount);spray.instanceMatrix.setUsage(THREE.DynamicDrawUsage);spray.frustumCulled=false;vortex.add(spray);vortex.userData.spray=spray;vortex.userData.sprayDummy=new THREE.Object3D();
+   const sprayCount=64,sprayGeo=new THREE.TetrahedronGeometry(.42,0),sprayMat=new THREE.MeshBasicMaterial({color:0xc0f9ff,transparent:true,opacity:.78,depthWrite:false});const spray=new THREE.InstancedMesh(sprayGeo,sprayMat,sprayCount);spray.instanceMatrix.setUsage(THREE.DynamicDrawUsage);spray.frustumCulled=false;vortex.add(spray);vortex.userData.spray=spray;vortex.userData.sprayDummy=new THREE.Object3D();
    const vortexMat=new THREE.MeshBasicMaterial({color:0x79ecf4,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide});
    for(let i=0;i<4;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(6+i*3.8,.36,6,48),vortexMat);ring.rotation.x=-Math.PI/2;ring.position.y=-i*.18;vortex.add(ring);}
    const vortexCore=new THREE.Mesh(new THREE.ConeGeometry(7,9,32,1,true),new THREE.MeshBasicMaterial({color:0x0b354a,transparent:true,opacity:.68,side:THREE.DoubleSide,depthWrite:false}));vortexCore.rotation.x=Math.PI;vortexCore.position.y=-4;vortex.add(vortexCore);
@@ -2660,7 +2661,7 @@ function createStreamedTerrain(key){
    const elbowKnee=new THREE.Vector3(slideEnd.x+26,slideEnd.y,slideEnd.z);
    const elbowMouth=new THREE.Vector3(slideEnd.x+58,slideEnd.y,slideEnd.z);
    const elbowTubeMat=new THREE.MeshStandardMaterial({color:0x839ba4,metalness:.68,roughness:.46,side:THREE.DoubleSide});
-   const makeElbow=(a,b)=>{const d=new THREE.Vector3().subVectors(b,a),mesh=new THREE.Mesh(new THREE.CylinderGeometry(15.3,15.3,d.length()+1,32,1,true,-Math.PI/2,Math.PI),elbowTubeMat);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());group.add(mesh);};
+   const makeElbow=(a,b)=>{const d=new THREE.Vector3().subVectors(b,a),mesh=new THREE.Mesh(new THREE.CylinderGeometry(15.3,15.3,d.length(),32,1,true,-Math.PI/2,Math.PI),elbowTubeMat);mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());group.add(mesh);};
    makeElbow(elbowMouth,elbowKnee);makeElbow(elbowKnee,new THREE.Vector3(slideEnd.x-12,slideEnd.y-12,slideEnd.z-12));
    // Exit intake at the water surface: half-round aperture, separate from the upper entry.
    // The L-elbow stays visible but no longer activates the waterslide.
@@ -5364,10 +5365,10 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
  else{streamGroundDetails(t);updateChunkStreaming(t);}
  if(fractureDiag.hideCrystals)diagApplyCrystalVisibility();
  else if(fractureDiag.open)ancientCrystal.visible=true;
- if(adaptiveQuality.enabled&&!diag308.fixed){adaptiveQuality.frames++;
+ if(adaptiveQuality.enabled&&!diag308.fixed&&!tankInterior312(player.position)&&waterslideProgress<0){adaptiveQuality.frames++;
   if(!adaptiveQuality.last)adaptiveQuality.last=t;
-  if(t-adaptiveQuality.last>4500){const fps=adaptiveQuality.frames*1000/(t-adaptiveQuality.last);
-   const target=fps<53?Math.max(.85,adaptiveQuality.ratio-.1):fps>59?Math.min(Math.min(devicePixelRatio,1.6),adaptiveQuality.ratio+.1):adaptiveQuality.ratio;
+  if(t-adaptiveQuality.last>10000){const fps=adaptiveQuality.frames*1000/(t-adaptiveQuality.last);
+   const target=fps<53?Math.max(.85,adaptiveQuality.ratio-.1):fps>59?Math.min(Math.min(devicePixelRatio,1.2),adaptiveQuality.ratio+.05):adaptiveQuality.ratio;
    if(Math.abs(target-adaptiveQuality.ratio)>.01){adaptiveQuality.ratio=target;renderer.setPixelRatio(target);renderer.setSize(innerWidth,innerHeight);}
    adaptiveQuality.frames=0;adaptiveQuality.last=t;
   }
@@ -5398,9 +5399,11 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
  }
  // V312: isolate tank visuals without stopping simulation or collision.
  const fog312=scene.fog?.density;
- if(tank305&&!pipe305){const tankGroup=canalWaterSurfaces.find(o=>o.userData.tankSurface&&o.parent)?.parent;if(tankGroup&&tankGroup.parent===scene){for(const o of scene.children)if(o!==tankGroup&&o!==player&&o!==cloudSky&&o!==playerBubbles&&!o.isLight)hide307(o);for(const o of tankGroup.children)if(!o.userData.tankInterior312)hide307(o);}else if(tankGroup){const keep=new Set([player,cloudSky,playerBubbles]);for(let o=tankGroup;o;o=o.parent)keep.add(o);for(const o of scene.children)if(!keep.has(o)&&!o.isLight)hide307(o);for(let o=tankGroup;o.parent&&o.parent!==scene;o=o.parent)for(const sibling of o.parent.children)if(sibling!==o)hide307(sibling);for(const o of tankGroup.children)if(!o.userData.tankInterior312)hide307(o);}if(scene.fog)scene.fog.density=.003;}
+ // V314: dedicated render list, no full-world matrix traversal in tank.
+ const tankGroup314=tank305&&!pipe305?canalWaterSurfaces.find(o=>o.userData.tankSurface&&o.parent)?.parent:null;
+
  if(waterslideProgress>=0&&slideIntake<=0&&!testFlight&&slideWarm313?.state==='chunks'){const cx=Math.floor(slideStart.x/CHUNK_SIZE),cz=Math.floor(slideStart.z/CHUNK_SIZE);let ready=true;for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)if(!chunkCache.get((cx+x)+','+(cz+z))?.loaded)ready=false;if(ready){slideWarm313.state='compile';const warm=slideWarm313,token=slideWarmToken313;const warmCam=camera.clone();warmCam.position.set(slideStart.x,25,slideStart.z);warmCam.updateMatrixWorld(true);Promise.resolve().then(()=>renderer.compileAsync?renderer.compileAsync(scene,warmCam):renderer.compile(scene,warmCam)).then(()=>{if(token===slideWarmToken313)warm.state='ready';}).catch(e=>{console.warn('Outlet warmup failed',e);if(token===slideWarmToken313)warm.state='ready';});}} 
- const restore308=diagBefore308(t);const renderStart=performance.now();try{if(diag308.skip){renderer.info.reset();}else if(waterslideProgress>=0&&slideIntake<=0&&!testFlight){slideCinemaCamera.aspect=camera.aspect;slideCinemaCamera.updateProjectionMatrix();for(let i=0;i<20;i++){slideCinemaDummy.position.set(0,0,-((i*7+t*.065)%140)-2);slideCinemaDummy.updateMatrix();slideCinemaRings.setMatrixAt(i,slideCinemaDummy.matrix);}slideCinemaRings.instanceMatrix.needsUpdate=true;renderer.render(slideCinemaScene,slideCinemaCamera);}else renderer.render(scene,camera);}finally{restore308();if(scene.fog&&fog312!==undefined)scene.fog.density=fog312;for(const o of hidden305)o.visible=true;}
+ const restore308=diagBefore308(t);const renderStart=performance.now();try{if(diag308.skip){renderer.info.reset();}else if(waterslideProgress>=0&&slideIntake<=0&&!testFlight){slideCinemaCamera.aspect=camera.aspect;slideCinemaCamera.updateProjectionMatrix();for(let i=0;i<20;i++){slideCinemaDummy.position.set(0,0,-((i*7+t*.065)%140)-2);slideCinemaDummy.updateMatrix();slideCinemaRings.setMatrixAt(i,slideCinemaDummy.matrix);}slideCinemaRings.instanceMatrix.needsUpdate=true;renderer.render(slideCinemaScene,slideCinemaCamera);}else if(tankGroup314){const roots=[...tankGroup314.children.filter(o=>o.userData.tankInterior312&&o.visible),player,playerBubbles,ambientSky,sun].filter(o=>o&&o.visible);tankScene314.children=roots;try{for(const o of roots)o.updateWorldMatrix(true,true);renderer.render(tankScene314,camera);}finally{tankScene314.children=[];}}else renderer.render(scene,camera);}finally{restore308();if(scene.fog&&fog312!==undefined)scene.fog.density=fog312;for(const o of hidden305)o.visible=true;}
  if(fractureDiag.open){const dt=performance.now()-renderStart;fractureDiag.metrics.render=(fractureDiag.metrics.render||0)*.92+dt*.08;}
  if(t-(window.__perfLast||0)>1000){
   window.__perfLast=t;
@@ -5419,7 +5422,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V313</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V314</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
