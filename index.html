@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V320 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V321 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2348,7 +2348,7 @@ const canalAbyssEndMaterial=new THREE.MeshBasicMaterial({color:0x061923,side:THR
 const outerFloor=new THREE.Group();
 const centerWidth=740,outerSpan=4000,sideWidth=(outerSpan-centerWidth)/2;
 function addOuterFloor(w,d,x,z){
- const geo=new THREE.PlaneGeometry(w,d);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*w+x-w/2)/12,(uv.getY(i)*d-z-d/2)/12);const mesh=new THREE.Mesh(geo,terrainTileMat);
+ const geo=new THREE.PlaneGeometry(w,d);const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*w+x-w/2)/12,(uv.getY(i)*d-z-d/2)/12);const industrialFloor321=x>500&&x<1750&&Math.abs(z)<500;const mesh=new THREE.Mesh(geo,industrialFloor321?(Math.floor(x/250)%3===0?industrialOilFloor321:industrialWetFloor321):terrainTileMat);
  mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.075,z);
  outerFloor.add(mesh);
 }
@@ -2453,7 +2453,7 @@ function buildIndustrialMaps320(kind){
  const albedo=canvas(),normal=canvas(),orm=canvas();
  const ac=albedo.getContext('2d'),nc=normal.getContext('2d'),rc=orm.getContext('2d');
  const a=ac.createImageData(n,n),b=nc.createImageData(n,n),c=rc.createImageData(n,n);
- const seed=kind==='rust'?17:kind==='steel'?31:53;
+ const seed=({rust:17,steel:31,concrete:53,wet:71,oil:89,plate:107})[kind]||53;
  function hash(x,y){let v=Math.imul(x+seed,374761393)^Math.imul(y+seed,668265263);v=Math.imul(v^(v>>>13),1274126177);return ((v^(v>>>16))>>>0)/4294967295;}
  function noise(x,y,k){const u=x*k/n,v=y*k/n,ix=Math.floor(u),iy=Math.floor(v);let f=u-ix,g=v-iy;f=f*f*(3-2*f);g=g*g*(3-2*g);const p=hash(ix%k,iy%k),q=hash((ix+1)%k,iy%k),r=hash(ix%k,(iy+1)%k),s=hash((ix+1)%k,(iy+1)%k);return (p+(q-p)*f)*(1-g)+(r+(s-r)*f)*g;}
  const clamp=v=>Math.max(0,Math.min(255,Math.round(v)));
@@ -2462,7 +2462,18 @@ function buildIndustrialMaps320(kind){
   const brush=noise(x,0,128)*.65+noise(x,y,64)*.35;
   let rgb,metal;
   if(kind==='rust'){const oxide=Math.max(0,Math.min(1,(low*.65+mid*.35-.35)*3));const v=105+fine*24+grain*10;rgb=[v+oxide*47,v-oxide*32,v-oxide*55];h[i]=oxide*.55+fine*.18+grain*.05;rough[i]=clamp(130+oxide*105);metal=clamp(185*(1-oxide));}
-  else if(kind==='steel'){const v=126+low*24+brush*30+grain*9;rgb=[v*.94,v,v*1.04];h[i]=brush*.13+fine*.04;rough[i]=clamp(95+mid*55);metal=220;}
+  else if(kind==='steel'||kind==='plate'){
+ const v=126+low*24+brush*30+grain*9;
+ const oxide=THREE.MathUtils.smoothstep(low*.72+mid*.28,kind==='plate'?.48:.65,kind==='plate'?.72:.82);
+ const scratch=kind==='plate'?Math.pow(noise(x,0,128),12)*28:0;
+ rgb=[v*.94*(1-oxide)+132*oxide+scratch,v*(1-oxide)+76*oxide+scratch,v*1.04*(1-oxide)+43*oxide+scratch];
+ h[i]=brush*.13+fine*.04+oxide*.25;rough[i]=clamp((95+mid*55)*(1-oxide)+225*oxide);metal=clamp(220*(1-oxide)+12*oxide);
+ }
+ else if(kind==='wet'||kind==='oil'){
+ const patch=THREE.MathUtils.smoothstep(low*.7+mid*.3,.40,.70),oil=kind==='oil'?patch:0;
+ const v=(78+mid*28+fine*22+grain*14)*(1-.38*patch-.22*oil);
+ rgb=[v*(1+.08*oil),v,v*(1-.12*oil)];h[i]=(fine*.18+grain*.035)*(1-.7*patch);rough[i]=clamp(220-145*patch-28*oil);metal=0;
+ }
   else {const pit=Math.pow(fine,4),v=115+low*38+mid*20+grain*12-pit*30;rgb=[v,v*.99,v*.96];h[i]=mid*.23+fine*.13-pit*.3;rough[i]=clamp(190+fine*50);metal=0;}
   a.data.set([clamp(rgb[0]),clamp(rgb[1]),clamp(rgb[2]),255],j);
   c.data.set([255,rough[i],metal,255],j);
@@ -2473,7 +2484,11 @@ function buildIndustrialMaps320(kind){
  const packed=tex(orm,false);
  return {map:tex(albedo,true),normalMap:tex(normal,false),roughnessMap:packed,metalnessMap:packed};
 }
-const industrialMaps320={steel:buildIndustrialMaps320('steel'),rust:buildIndustrialMaps320('rust'),concrete:buildIndustrialMaps320('concrete')};
+const industrialMaps320={steel:buildIndustrialMaps320('steel'),rust:buildIndustrialMaps320('rust'),concrete:buildIndustrialMaps320('concrete'),wet:buildIndustrialMaps320('wet'),oil:buildIndustrialMaps320('oil'),plate:buildIndustrialMaps320('plate')};
+// V321: shared floor and plate materials, no additional geometry or decal passes.
+const industrialWetFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.wet,roughness:1,metalness:0,normalScale:new THREE.Vector2(.35,.35)});
+const industrialOilFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.oil,roughness:1,metalness:0,normalScale:new THREE.Vector2(.3,.3)});
+const industrialPlate321=new THREE.MeshStandardMaterial({color:0xb4c6ce,...industrialMaps320.plate,roughness:1,metalness:.85,normalScale:new THREE.Vector2(.5,.5)});
 const industrialSharedPipeGeo=new THREE.CylinderGeometry(1,1,1,9);
 const industrialPipeMat=new THREE.MeshStandardMaterial({color:0xc3d0d8,...industrialMaps320.steel,metalness:.85,roughness:1,normalScale:new THREE.Vector2(.45,.45)});
 const industrialRustMat=new THREE.MeshStandardMaterial({color:0xb6a398,...industrialMaps320.rust,metalness:.85,roughness:1,normalScale:new THREE.Vector2(.65,.65)});
@@ -2584,7 +2599,7 @@ function createStreamedTerrain(key){
  if(industrialSector){
   const ox=cx*250,oz=cz*250;
   const waterMat=new THREE.MeshPhysicalMaterial({color:0x5aabb7,metalness:0,roughness:.08,transparent:true,opacity:.23,depthWrite:false,side:THREE.DoubleSide,clearcoat:.9,clearcoatRoughness:.07});
-  const steelMat=new THREE.MeshStandardMaterial({color:0xb4c6ce,map:metal303,metalness:.65,roughness:.44});
+  const steelMat=industrialPlate321;
   const signalMat=new THREE.MeshStandardMaterial({color:0x65b7cc,emissive:0x174c5b,emissiveIntensity:.7,metalness:.35});
   function structure(x,y,z,w,h,d,mat=steelMat,solid=true){
    const m=box(x,y,z,w,h,d,mat);
@@ -2893,7 +2908,7 @@ if(industrialSector&&cx>=2&&cx<=6&&cz>=-1&&cz<=1&&!(cx===2&&cz===0)){
  };
  const route=(pts,r)=>{for(let i=1;i<pts.length;i++)tube(pts[i-1],pts[i],r);};
  const tank=(x,z,rad,h)=>{
-  const shell=new THREE.Mesh(processTankUnitGeo,industrialRustMat);shell.scale.set(rad,h,rad);shell.position.set(x,h/2,z);group.add(shell);
+  const shell=new THREE.Mesh(processTankUnitGeo,industrialPipeMat);shell.scale.set(rad,h,rad);shell.position.set(x,h/2,z);group.add(shell);
   colliders.push({x,z,w:rad*1.65,d:rad*1.65,top:h,bottom:0});
   const roof=new THREE.Mesh(processRoofUnitGeo,metal);roof.scale.set(rad+1,5,rad+1);roof.position.set(x,h+2.5,z);group.add(roof);
   // Weld seams are implied by material bands; omit individual torus draw calls on mobile.
@@ -5463,7 +5478,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V320</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V321</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
