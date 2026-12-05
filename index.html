@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V348 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V349 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -3188,7 +3188,7 @@ if(tier){
  // Batch all organic trunks, spikes and mounds into three instanced draw calls per chunk.
  const trunkGeo=infectionTrunkGeo,spikeGeo=infectionSpikeGeo,moundGeo=infectionMoundGeo;
  const trunkBatch=new THREE.InstancedMesh(trunkGeo,flesh,count);
- const spikeBatch=new THREE.InstancedMesh(spikeGeo,crystal,count);
+ const spikeBatch=new THREE.InstancedMesh(spikeGeo,crystal,count);spikeBatch.userData.largeSpikes349=true;
  const moundBatch=new THREE.InstancedMesh(moundGeo,base,count);
  const bulbCount329=Array.from({length:count},(_,i)=>i).filter(i=>seed(920+i)<(tier===3?.65:.38)).length;
  const bulbBatch329=new THREE.InstancedMesh(infectionBulbGeo329,flesh,bulbCount329*3);let bulbIndex329=0;
@@ -3365,12 +3365,12 @@ function updateChunkStreaming(t){
  for(const [key,entry] of streamedTerrain){if(key==='4,4')continue;const [cx,cz]=key.split(',').map(Number);const dx=p.x-(cx+.5)*250,dz=p.z-(cz+.5)*250;const fogFactor=tier3FogBlend(p.x,p.z);
   const chunkTier=entry.infectionLevel||0;
   // Cull only infected terrain chunks. Keep all non-infected world geometry intact.
-  const fogRange=820-(820-195)*fogFactor;
+  const fogRange=820-(820-345)*fogFactor;
   const maxRange=chunkTier>0?fogRange:820;
   entry.group.visible=dx*dx+dz*dz<maxRange*maxRange;
   if(entry.group.visible&&entry.infectionMeshes.length){
    const distance=Math.hypot(dx,dz),factor=distance<135?1:distance<260?.65:.3;
-   for(const mesh of entry.infectionMeshes)mesh.count=Math.max(1,Math.ceil(mesh.instanceMatrix.count*factor));
+   for(const mesh of entry.infectionMeshes)mesh.count=Math.max(1,Math.ceil(mesh.instanceMatrix.count*(mesh.userData.largeSpikes349?1:factor)));
   }
   if(entry.group.visible&&chunkTier>0&&fogFactor>.45){
    const ax=-1450-p.x,az=-900-p.z,dist2=ax*ax+az*az,bx=(cx+.5)*250-p.x,bz=(cz+.5)*250-p.z;
@@ -3643,8 +3643,8 @@ skyRamp(80,85,sy+70,80,-45,sy+106,30);mazeFloor(80,-55,30,20,sy+106);skyRamp(80,
 // Wide, overlapping landing with matching visible top and collision footprint.
 mazeFloor(99,104.5,78,39,sy+70); // leading edge z=85, exactly at ramp endpoint
 mazeFloor(99,-217.5,78,25,sy+142);
-mazeFloor(99,-192.5,28,25,sy+142);
-mazeFloor(0,-65,170,270,sy+142);
+mazeFloor(108,-192.5,10,25,sy+142);
+mazeFloor(-10,-65,150,270,sy+142);
 skyRamp(80,-205,sy+142,0,-205,sy+142,30);
 mazeFloor(0,-211.25,35,32.5,sy+142);
 // Interior sanctuary with roof, open central doorway and ruined colonnade.
@@ -3652,7 +3652,7 @@ for(const x of [-72,72])mazeBox(x,sy+166,-65,8,48,170,1);
 mazeBox(0,sy+194,-65,152,8,170,1);
 for(let i=0;i<6;i++)for(const x of [-45,45])mazeBox(x,sy+164,-135+i*28,8,44,8);
 skyRamp(0,60,sy+142,0,145,sy+160,24);mazeFloor(0,157,55,24,sy+160);
-skyRamp(0,145,sy+160,195,160,sy+160,26);
+skyRamp(0,145,sy+160,117.5,154.038461538,sy+160,26);
 // V237: formal exterior grove and sheltered interior jungle.
 {
  const seed=(i)=>{const n=Math.sin(i*127.1+74.7)*43758.5453;return n-Math.floor(n);};
@@ -5052,7 +5052,8 @@ function updateSkyFauna(t){
  const lower=p.y<skyMazeY+142;silverMesh.visible=silverEyes.visible=lower;wedgeMesh.visible=!lower;skyLeviathan.visible=levi.dead?!leviBurstDone:!lower;
  if(lower){let n=0,e=0;for(const u of silver){if(u.dead)continue;const hostile=skyAggro.has(u),dist=Math.hypot(p.x-u.x,p.z-u.z);
  if(u.mode==='root'){
-  if(hostile&&(!u.dropAt||t>=u.dropAt)){u.mode='fall';u.vy=0;}
+  if(!hostile&&dist<4&&p.y<u.y-1&&p.y>skyMazeY-2){skyAggro.add(u);u.dropAt=t;}
+  if(skyAggro.has(u)&&(!u.dropAt||t>=u.dropAt)){u.mode='fall';u.vy=0;}
   else{u.angle+=dt*.16;u.y=skyMazeY+Math.max(2,Math.min(u.root.h-2,u.y-skyMazeY+Math.sin(t*.0007+u.seed)*dt*2));u.x=u.root.x+Math.cos(u.angle)*u.root.r;u.z=u.root.z+Math.sin(u.angle)*u.root.r;}
  }else if(u.mode==='fall'){u.vy-=35*dt;u.y+=u.vy*dt;if(u.y<=skyMazeY+.34){u.y=skyMazeY+.34;u.mode='ground';u.hp-=1.5;if(u.hp<=0){u.dead=true;skyAggro.delete(u);continue;}}}
  else{
@@ -5675,7 +5676,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V348</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V349</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
