@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V337 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V338 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -3981,22 +3981,22 @@ function glideWallImpact(t,speed){
 // Geometry is batched into 3 instanced meshes and AI updates at 10 Hz.
 const industrialFlocks=[],industrialAerials=[],industrialAerialMeshes=[];
 // Match the submarine's original escort needle geometry exactly.
-const aerialForms=[
- escortMesh.geometry,
- escortMesh.geometry,
- escortMesh.geometry
-];
+const industrialFrame338=escortMesh.geometry.clone();
+const industrialUV338=[],industrialPos338=industrialFrame338.attributes.position;
+for(let i=0;i<industrialPos338.count;i++){industrialUV338.push((industrialPos338.getX(i)+.52)/1.04,(industrialPos338.getY(i)+1.35)/2.7);}
+industrialFrame338.setAttribute('uv',new THREE.Float32BufferAttribute(industrialUV338,2));
+const aerialForms=[industrialFrame338,industrialFrame338,industrialFrame338];
 // Same reflective submarine-escort appearance, only sulfur-yellow recolored.
 const aerialMaterials=[
  escortChrome.clone(),
  escortChrome.clone(),
  escortChrome.clone()
 ];
-for(const mat of aerialMaterials){mat.color.setHex(0x35424b);mat.emissive.setHex(0x14252e);mat.roughness=.38;mat.metalness=.72;}
+for(const mat of aerialMaterials){mat.color.setHex(0x65554c);mat.emissive.setHex(0x180708);mat.roughness=.82;mat.metalness=.65;mat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRust338;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRust338=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRust338;').replace('#include <color_fragment>','#include <color_fragment>\nfloat rust338=smoothstep(.15,.65,sin(vRust338.y*17.0+sin(vRust338.x*31.0))*cos(vRust338.z*39.0+vRust338.y*7.0)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.045,.018),rust338*.85);');};mat.customProgramCacheKey=()=>'industrial-rust-338';}
 const industrialAerialCap=450,industrialDummy=new THREE.Object3D();
 const boidVelocity=new Map(); // persistent per-agent steering; no per-frame mesh allocations
-const industrialEyeGeo=new THREE.SphereGeometry(.36,7,6);
-const industrialEyeMat=new THREE.MeshBasicMaterial({color:0xff1020,toneMapped:false,depthTest:true});
+const industrialEyeGeo=new THREE.SphereGeometry(.18,7,6);
+const industrialEyeMat=new THREE.MeshBasicMaterial({color:0x9b1420,toneMapped:false,depthTest:true});industrialEyeMat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vEye338;').replace('#include <begin_vertex>','#include <begin_vertex>\nvEye338=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vEye338;').replace('#include <color_fragment>','#include <color_fragment>\nfloat vein338=smoothstep(.55,.85,sin(vEye338.x*95.0+sin(vEye338.y*65.0)*2.0)*cos(vEye338.z*72.0));diffuseColor.rgb*=mix(.22,1.0,vein338);');};industrialEyeMat.customProgramCacheKey=()=>'blood-eye-338';
 const industrialEyes=[];
 for(let k=0;k<3;k++){const e=new THREE.InstancedMesh(industrialEyeGeo,industrialEyeMat,industrialAerialCap);e.instanceMatrix.setUsage(THREE.DynamicDrawUsage);e.frustumCulled=false;e.count=0;scene.add(e);industrialEyes.push(e);}
 const industrialEyeDummy=new THREE.Object3D(),industrialTipAxis=new THREE.Vector3(0,1,0),industrialTipDirection=new THREE.Vector3();
@@ -4468,7 +4468,7 @@ function updateIndustrialAerials(t){
  for(let k=0;k<3;k++){
   const m=industrialAerialMeshes[k];m.count=counts[k];m.visible=counts[k]>0&&!fractureDiag.hideDrones;
   if(counts[k]){m.instanceMatrix.needsUpdate=true;industrialEyes[k].instanceMatrix.needsUpdate=true;if(industrialEyes[k].instanceColor)industrialEyes[k].instanceColor.needsUpdate=true;}
-  industrialEyes[k].count=counts[k];industrialEyes[k].visible=counts[k]>0;
+  industrialEyes[k].count=counts[k];industrialEyes[k].visible=counts[k]>0&&!fractureDiag.hideDrones;
  }
 }
 const radioLarvaeDummy=new THREE.Object3D(),radioLarvae=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.22,1.1,3,5),new THREE.MeshStandardMaterial({color:0x5b203b,emissive:0x210714,roughness:.7}),720);radioLarvae.instanceMatrix.setUsage(THREE.DynamicDrawUsage);radioLarvae.frustumCulled=false;radioLarvae.visible=false;scene.add(radioLarvae);
@@ -5473,7 +5473,7 @@ if(rampFloor>0&&feet<rampFloor&&(climbPrevFeet>=rampFloor-2.5||climbRamps.some(p
  if(!testFlight&&t>portalCooldown&&waterslideProgress<0&&Math.hypot(player.position.x-industrialPortalLocation.x,player.position.z-industrialPortalLocation.z)<9&&climbFloor<15){resetTravel(1125,613,1100);portalCooldown=t+3000;notify('TANK CROWN // STEP OFF TO DIVE');}
 
  if(scene.fog){const nearSecret=Math.hypot(player.position.x-elevatedReservoir.x,player.position.z-elevatedReservoir.z)<226&&player.position.y>450&&player.position.y<510;const fogBlend=tier3FogBlend(player.position.x,player.position.z);tier3FogState.blend=fogBlend;
- const industrialBlend319=THREE.MathUtils.smoothstep(player.position.x,430,550)*(1-THREE.MathUtils.smoothstep(player.position.x,1480,1650))*(1-THREE.MathUtils.smoothstep(Math.abs(player.position.z),350,500))*(1-THREE.MathUtils.smoothstep(player.position.y,220,420));
+ const industrialBlend319=THREE.MathUtils.smoothstep(player.position.x,430,550)*(1-THREE.MathUtils.smoothstep(player.position.x,1850,2050))*(1-THREE.MathUtils.smoothstep(Math.abs(player.position.z),350,500))*(1-THREE.MathUtils.smoothstep(player.position.y,220,420));
  const originalFog=t<radioEventUntil[1]&&player.position.x>410&&player.position.x<1990&&player.position.z>-350&&player.position.z<800?.026:nearSecret?reservoirFogDensity:(player.position.x>430&&player.position.x<1600&&Math.abs(player.position.z)<470?.013:normalFogDensity);
  // The inner biome stays readable nearby but hides far-LOD transitions in dense haze.
  const outerKind=edgeZone(player.position.x,player.position.z);const desiredFog=Math.max(originalFog, .030*industrialBlend319,.037*fogBlend,outerKind?.085:0);
@@ -5584,7 +5584,7 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
   const outlet315=Math.hypot(player.position.x-slideStart.x,player.position.z-slideStart.z)<160&&player.position.y<65; if(outlet315)scene.fog.density=Math.max(scene.fog.density,.009);const fogLimit310=Math.max(180,Math.sqrt(-Math.log(.002))/scene.fog.density)+35;
   for(const [key,e] of streamedTerrain){if(key==='4,4'||!e.group.visible||!e.visualBounds||e.visualBounds.isEmpty())continue;
    if(e.visualBounds.distanceToPoint(camera.position)>fogLimit310)hide307(e.group);
-   else if(!tank305&&player.position.x>430&&player.position.x<1650&&Math.abs(player.position.z)<500&&player.position.y<420&&scene.fog.density>.020){
+   else if(!tank305&&player.position.x>430&&player.position.x<2050&&Math.abs(player.position.z)<500&&player.position.y<420&&scene.fog.density>.020){
     // FogExp2 uses view-space depth, not radial distance. Test the nearest box corner along the camera axis.
     const f=scene.fog.density,limit=Math.sqrt(-Math.log(.002))/f+12;
     const dir=camera.getWorldDirection(fogDirection319);
@@ -5620,7 +5620,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V337</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V338</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
