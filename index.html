@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V349 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V350 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -4546,47 +4546,21 @@ function updateRadioArray(t){
  }
  // Low-overhead ten-ship formation, close enough to cast a visible silhouette.
  // Bombs are pooled instanced geometry: one draw call rather than hundreds of meshes.
- const bombActive=radioBombStart>0&&t>=radioBombStart&&t<radioBombardUntil,elapsed=Math.max(0,t-radioBombStart),approaching=elapsed<10000,ascending=elapsed>=65000,carpetActive=bombActive&&!approaching&&!ascending;
- if(bombActive){
-  if(radioCarriers.length===0){
-   const armor=new THREE.MeshStandardMaterial({color:0x141a20,metalness:.52,roughness:.77,flatShading:true,side:THREE.DoubleSide});
-   const rib=new THREE.MeshStandardMaterial({color:0x303840,metalness:.5,roughness:.72,flatShading:true});
-   const eye=new THREE.MeshBasicMaterial({color:0x7b2628});
-   for(let i=0;i<10;i++){
-    const g=new THREE.Group(),hull=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),armor);hull.scale.set(55,21,130);g.add(hull);
-    const belly=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),rib);belly.scale.set(38,25,78);belly.position.y=-17;g.add(belly);
-    for(const side of [-1,1]){
-     const wing=new THREE.Mesh(new THREE.ConeGeometry(1,1,5),armor);wing.scale.set(76,15,126);wing.rotation.x=Math.PI/2;wing.rotation.z=side*.12;wing.position.set(side*78,4,12);g.add(wing);
-     for(let k=0;k<5;k++){const blade=new THREE.Mesh(new THREE.ConeGeometry(8+k*1.1,38+k*7,5),rib);blade.position.set(side*(40+k*22),10,-75+k*29);blade.rotation.z=side*.6;g.add(blade);}
-     for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.BoxGeometry(9,14,17),rib);p.position.set(side*(34+k*16),-20,45-k*35);g.add(p);}
-    }
-    for(let k=0;k<7;k++){const spine=new THREE.Mesh(new THREE.ConeGeometry(8,40+k*3,5),armor);spine.position.set(0,25,-95+k*31);spine.rotation.z=k%2?.15:-.15;g.add(spine);}
-    for(let k=0;k<3;k++){const orb=new THREE.Mesh(new THREE.SphereGeometry(4,7,5),eye);orb.position.set((k-1)*23,-29,92);g.add(orb);}
-    scene.add(g);radioCarriers.push(g);
-   }
-  }
-  // Ten randomly selected perimeter approach headings. The 10-ship, 5-lane formation
-  // covers an approximately 1km x 2km strip (~1/8 of the 4km x 4km map).
-  const approach=Math.min(1,elapsed/10000),retreat=ascending?Math.min(1,(elapsed-65000)/4000):0;
-  const rise=retreat*retreat*(3-2*retreat),perpX=-radioFleetDZ,perpZ=radioFleetDX;
-  const travel=approaching?500*approach:500+Math.min(1,(elapsed-10000)/55000)*(radioFleetCrossDistance+1250);
-  for(let i=0;i<10;i++){
-   const row=Math.floor(i/5),col=i%5,ship=radioCarriers[i];
-   ship.visible=true;
-   const lane=(col-2)*205+row*55,offset=travel+row*105;
-   ship.position.set(radioFleetStartX+radioFleetDX*offset+perpX*lane,410+row*45+rise*1900,radioFleetStartZ+radioFleetDZ*offset+perpZ*lane);
-   ship.scale.setScalar(1-rise*.92);
-   ship.rotation.y=Math.atan2(radioFleetDX,radioFleetDZ);
-  }
-  if(carpetActive&&t-radioBombTick>100){radioBombTick=t;for(let i=0;i<10;i++){const ship=radioCarriers[i];for(let j=0;j<2;j++){if(radioBombs.length>=240)break;radioBombs.push({x:ship.position.x+(Math.random()-.5)*70,z:ship.position.z+(Math.random()-.5)*75,y:ship.position.y-20,vy:180+Math.random()*75,hit:false});}}}
- }else for(const ship of radioCarriers)ship.visible=false;
+ const bombActive=radioBombStart>0&&t>=radioBombStart&&t<radioBombardUntil;
+ if(bombActive&&t>=radioBombTick&&radioBombTick<radioBombStart+13000){
+  const angle=Math.random()*Math.PI*2,rad=80+Math.random()*220;
+  const x=Math.max(-1850,Math.min(1850,radioBombAnchorX+Math.cos(angle)*rad)),z=Math.max(-1850,Math.min(1850,radioBombAnchorZ+Math.sin(angle)*rad));
+  radioBombs.push({x,z,y:420,vy:420,hit:false});radioBombTick+=1000;
+  notify('LEVIATHAN // ORBITAL STRIKE');
+ }
+ for(const ship of radioCarriers)ship.visible=false;
  const dtBomb=Math.min(.05,Math.max(0,(t-(updateRadioArray.prev||t))/1000));
  let n=0;const bombDummy=radioBombDummy;
  for(let i=radioBombs.length-1;i>=0;i--){
   const b=radioBombs[i],oldY=b.y;b.y-=b.vy*dtBomb;
   const playerY=climbFloor+jumpHeight+1.4,dist=Math.hypot(player.position.x-b.x,player.position.z-b.z);
   if(!b.hit&&dist<9&&oldY>=playerY&&b.y<=playerY&&t>dashInvulnerableUntil){b.hit=true;applyBeeDamage(22,t);}
-  if(b.y<-5){if(dist<120)impact(b.x,2,b.z);radioBombs.splice(i,1);continue;}
+  if(b.y<-5){if(dist<350)impact(b.x,2,b.z);if(!b.hit&&dist<24&&playerY<25&&t>dashInvulnerableUntil)applyBeeDamage(22,t);radioBombs.splice(i,1);continue;}
   bombDummy.position.set(b.x,b.y,b.z);bombDummy.rotation.set(0,0,Math.PI);bombDummy.scale.set(1,1,1);bombDummy.updateMatrix();radioBombMesh.setMatrixAt(n++,bombDummy.matrix);
  }
  radioBombMesh.count=n;radioBombMesh.visible=n>0;if(n)radioBombMesh.instanceMatrix.needsUpdate=true;
@@ -5049,7 +5023,7 @@ function updateSkyFauna(t){
  const dt=Math.min(.1,(t-(skyFaunaPrev||t))/1000);skyFaunaPrev=t;
  const p=player.position,active=p.y>skyMazeY-100&&!done;skyTestShot.style.display=scopeActive&&!done&&!window.fractureMenuOpen?'block':'none';skyFauna.visible=active;leviHud.style.display=active&&levi.aggro&&!levi.dead?'block':'none';if(!active)return;
  if(levi.core&&!leviRare&&p.distanceTo(levi.core.position)<2.8&&window.fractureAwardLeviathan){window.fractureAwardLeviathan();scene.remove(levi.core);levi.core.geometry.dispose();levi.core.material.dispose();levi.core=null;notify('LEVIATHAN CORE / 残機 +1');}
- const lower=p.y<skyMazeY+142;silverMesh.visible=silverEyes.visible=lower;wedgeMesh.visible=!lower;skyLeviathan.visible=levi.dead?!leviBurstDone:!lower;
+ const lower=p.y<skyMazeY+142;silverMesh.visible=silverEyes.visible=lower;wedgeMesh.visible=!lower;skyLeviathan.visible=levi.dead?!leviBurstDone:!lower||p.y>skyMazeY+130;
  if(lower){let n=0,e=0;for(const u of silver){if(u.dead)continue;const hostile=skyAggro.has(u),dist=Math.hypot(p.x-u.x,p.z-u.z);
  if(u.mode==='root'){
   if(!hostile&&dist<4&&p.y<u.y-1&&p.y>skyMazeY-2){skyAggro.add(u);u.dropAt=t;}
@@ -5097,7 +5071,7 @@ function updateSkyFauna(t){
  }else{
   const a=Math.atan2(pos.z-160,pos.x-195)+.65,goal=new THREE.Vector3(195+Math.cos(a)*1450,skyMazeY+460,160+Math.sin(a)*1450);steer(goal,.075);levi.speed=36;
  }
- pos.addScaledVector(levi.dir,levi.speed*dt);if(lower&&!levi.aggro){const last=leviTrail[leviTrail.length-1],step=last.p.distanceTo(pos);if(step>=12){leviDistance+=step;leviTrail.push({d:leviDistance,p:pos.clone(),dir:levi.dir.clone(),bank:levi.bank});while(leviTrail.length>2&&leviTrail[1].d<leviDistance-4650)leviTrail.shift();}}else poseLeviathan(t,turn,dt);
+ pos.addScaledVector(levi.dir,levi.speed*dt);if(lower&&p.y<=skyMazeY+130&&!levi.aggro){const last=leviTrail[leviTrail.length-1],step=last.p.distanceTo(pos);if(step>=12){leviDistance+=step;leviTrail.push({d:leviDistance,p:pos.clone(),dir:levi.dir.clone(),bank:levi.bank});while(leviTrail.length>2&&leviTrail[1].d<leviDistance-4650)leviTrail.shift();}}else poseLeviathan(t,turn,dt);
  if(levi.aggro)leviHud.textContent='LEVIATHAN  '+levi.hp+' / 10000';
 }
 let framePrev=0,frameSamples=[];function update(t){requestAnimationFrame(update);if(framePrev&&t-framePrev<1000)frameSamples.push(t-framePrev);framePrev=t;if(skyMaze.userData.waterfallTime&&player.position.y>skyMazeY+100)skyMaze.userData.waterfallTime.value=t*.001;if(blastRunning){renderBlast(t);return;}updateSkyVegetation(t);updateSkySplash348(t);updateSkyFauna(t);updateLeviDeath(t);updateLegacyGuide(t);updateFieldMaterials(t);updateBlastAccess();
@@ -5676,7 +5650,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V349</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V350</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
