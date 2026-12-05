@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V342 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V343 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -1308,6 +1308,10 @@ function watcherPart(radius,length,x,y,z,angle=0){const geo=new THREE.CylinderGe
 watcherPart(.14,3.7,0,2.8,0);watcherPart(.11,2.3,-.34,1.04,0,-.14);watcherPart(.11,2.3,.34,1.04,0,.14);watcherPart(.09,2.4,-.48,3.08,0,-.2);watcherPart(.09,2.4,.48,3.08,0,.2);
 watcherPart(.19,.65,0,5,0);const eyeWhite=new THREE.MeshBasicMaterial({color:0xf4fbff,depthTest:true,toneMapped:false}),eyeRed=new THREE.MeshBasicMaterial({color:0xff1d24,depthTest:true,toneMapped:false});
 const watcherEyes=[];for(const [x,y] of [[-.12,5.08],[.12,5.08],[0,4.9]]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.052,7,5),eyeWhite);eye.position.set(x,y-4.72,-.18);watcherHead341.add(eye);watcherEyes.push(eye)}
+// V343: painted apparition, no polygon silhouette.
+const watcherCanvas343=document.createElement('canvas');watcherCanvas343.width=256;watcherCanvas343.height=768;const wc343=watcherCanvas343.getContext('2d');
+function paintWatcher343(){const c=wc343;c.clearRect(0,0,256,768);c.save();c.shadowColor='#08090a';c.shadowBlur=12;const g=c.createLinearGradient(85,0,175,0);g.addColorStop(0,'#050607');g.addColorStop(.43,'#252729');g.addColorStop(.62,'#111214');g.addColorStop(1,'#030405');c.fillStyle=g;c.beginPath();c.moveTo(128,20);c.bezierCurveTo(89,15,87,80,111,116);c.bezierCurveTo(116,144,76,158,68,192);c.bezierCurveTo(48,270,39,400,26,548);c.bezierCurveTo(39,570,54,463,65,410);c.lineTo(99,260);c.bezierCurveTo(91,377,95,421,103,460);c.lineTo(83,738);c.quadraticCurveTo(91,755,101,735);c.lineTo(128,486);c.lineTo(153,738);c.quadraticCurveTo(168,753,172,735);c.lineTo(153,455);c.bezierCurveTo(166,390,158,310,154,259);c.lineTo(193,444);c.quadraticCurveTo(215,577,229,549);c.bezierCurveTo(210,385,204,235,181,186);c.quadraticCurveTo(164,156,145,119);c.bezierCurveTo(170,72,164,24,128,20);c.fill();c.clip();c.shadowBlur=0;let seed=343;for(let i=0;i<18000;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=seed%256;seed=(Math.imul(seed,1664525)+1013904223)>>>0;const y=seed%768;c.fillStyle=i%3?'rgba(130,135,138,.045)':'rgba(0,0,0,.16)';c.fillRect(x,y,1+i%2,2+i%8);}c.restore();}
+paintWatcher343();const watcherTex343=new THREE.CanvasTexture(watcherCanvas343);watcherTex343.colorSpace=THREE.SRGBColorSpace;const watcherSprite343=new THREE.Sprite(new THREE.SpriteMaterial({map:watcherTex343,transparent:true,depthWrite:false,fog:true}));watcherSprite343.position.y=2.7;watcherSprite343.scale.set(1.8,5.5,1);for(const o of watcher.children)if(o!==watcherHead341)o.visible=false;for(const o of watcherHead341.children)if(!watcherEyes.includes(o))o.visible=false;watcher.add(watcherSprite343);
 watcher.visible=false;scene.add(watcher);let watcherMode='waiting',watcherStart=0,watcherNext=22000,watcherCharge=0,watcherGazeMs=0,watcherLastWarp=0,watcherKillAt=0;
 function updateSpecial(t,dt){if(done)return;
  // Each nest has 30 live slots. Fallen offspring free their slots.
@@ -1468,7 +1472,7 @@ function updateSpecial(t,dt){if(done)return;
  }}
  // One apparition in the entire world. Appears behind the player's facing direction.
  if(watcherMode==='waiting'&&t>watcherNext){const a=yaw+(Math.random()-.5)*.6;watcher.position.set(player.position.x+Math.sin(a)*15,0,player.position.z+Math.cos(a)*15);watcher.lookAt(player.position.x,3,player.position.z);watcher.rotateY(Math.PI);watcher.visible=true;watcherMode='watch';watcherStart=0}
- if(watcherMode==='watch'){watcherHead341.rotation.z=.22*Math.sin(t*.0008)*Math.pow(.5+.5*Math.sin(t*.00031),3);watcherHead341.rotation.x=.07*Math.sin(t*.0011);watcher.lookAt(player.position.x,3,player.position.z);watcher.rotateY(Math.PI);const dx=watcher.position.x-player.position.x,dz=watcher.position.z-player.position.z,angle=Math.atan2(-dx,-dz),diff=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));const gazeForward=camera.getWorldDirection(new THREE.Vector3());
+ if(watcherMode==='watch'){watcherHead341.rotation.z=.22*Math.sin(t*.0008)*Math.pow(.5+.5*Math.sin(t*.00031),3);watcherHead341.rotation.x=.07*Math.sin(t*.0011);watcherSprite343.material.rotation=.035*Math.sin(t*.0008);watcher.lookAt(player.position.x,3,player.position.z);watcher.rotateY(Math.PI);const dx=watcher.position.x-player.position.x,dz=watcher.position.z-player.position.z,angle=Math.atan2(-dx,-dz),diff=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));const gazeForward=camera.getWorldDirection(new THREE.Vector3());
  const looking=[3.1,5.0].some(h=>{
   const point=new THREE.Vector3(watcher.position.x,h,watcher.position.z);
   const toward=point.sub(camera.position),distance=toward.length();
@@ -3996,6 +4000,8 @@ const industrialFrame338=escortMesh.geometry.clone();
 const industrialUV338=[],industrialPos338=industrialFrame338.attributes.position;
 for(let i=0;i<industrialPos338.count;i++){industrialUV338.push((industrialPos338.getX(i)+.52)/1.04,(industrialPos338.getY(i)+1.35)/2.7);}
 industrialFrame338.setAttribute('uv',new THREE.Float32BufferAttribute(industrialUV338,2));
+// Smooth shared vertex normals while retaining the angular outline.
+{const p=industrialFrame338.attributes.position,n=industrialFrame338.attributes.normal,groups=new Map();for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>Math.round(v*10000)).join(',');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i);}for(const ids of groups.values()){const v=new THREE.Vector3();for(const i of ids)v.add(new THREE.Vector3(n.getX(i),n.getY(i),n.getZ(i)));v.normalize();for(const i of ids){const q=new THREE.Vector3(n.getX(i),n.getY(i),n.getZ(i)).lerp(v,.72).normalize();n.setXYZ(i,q.x,q.y,q.z);}}n.needsUpdate=true;}
 const aerialForms=[industrialFrame338,industrialFrame338,industrialFrame338];
 // Same reflective submarine-escort appearance, only sulfur-yellow recolored.
 const aerialMaterials=[
@@ -4003,7 +4009,7 @@ const aerialMaterials=[
  escortChrome.clone(),
  escortChrome.clone()
 ];
-for(const mat of aerialMaterials){mat.color.setHex(0x65554c);mat.emissive.setHex(0x180708);mat.roughness=.82;mat.metalness=.65;mat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRust338;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRust338=position;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRust338;').replace('#include <color_fragment>','#include <color_fragment>\nfloat rust338=smoothstep(.15,.65,sin(vRust338.y*17.0+sin(vRust338.x*31.0))*cos(vRust338.z*39.0+vRust338.y*7.0)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.045,.018),rust338*.85);');};mat.customProgramCacheKey=()=>'industrial-rust-338';}
+for(const mat of aerialMaterials){const maps=industrialMaps320.rust;mat.color.setHex(0x99918a);mat.emissive.setHex(0x100504);mat.roughness=.95;mat.metalness=.8;mat.flatShading=false;mat.map=maps.map;mat.normalMap=maps.normalMap;mat.normalScale.set(1.35,1.35);mat.roughnessMap=maps.roughnessMap;mat.metalnessMap=maps.metalnessMap;mat.needsUpdate=true;}
 const industrialAerialCap=450,industrialDummy=new THREE.Object3D();
 const boidVelocity=new Map(); // persistent per-agent steering; no per-frame mesh allocations
 const industrialEyeGeo=new THREE.SphereGeometry(.18,7,6);
@@ -5638,7 +5644,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V342</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V343</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
