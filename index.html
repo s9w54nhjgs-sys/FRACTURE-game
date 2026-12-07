@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V364 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V365 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2724,7 +2724,7 @@ function createStreamedTerrain(key){
   sail.position.set(-14,12,0);sail.scale.set(22,16,8);submarine.add(sail);
   const tower=new THREE.Mesh(industrialCylinderGeo,wallMaterials322.weather);
   tower.position.set(-14,24,0);tower.scale.set(1.2,12,1.2);submarine.add(tower);
-  submarine.position.set(dx,13,dz);group.add(submarine);
+  const detail=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),industrialDarkMat,40),dummy=new THREE.Object3D();for(let i=0;i<40;i++){const a=(i%8)*Math.PI/4;dummy.position.set(-60+Math.floor(i/8)*30,Math.cos(a)*10.9,Math.sin(a)*10.9);dummy.rotation.set(a,0,0);dummy.scale.set(.28,.22,7.8);dummy.updateMatrix();detail.setMatrixAt(i,dummy.matrix);}detail.instanceMatrix.needsUpdate=true;submarine.add(detail);submarine.position.set(dx,13,dz);group.add(submarine);
   // Drydock floor access and high-level traversal; no invisible floating steps.
   for(const side of [-1,1]){
    const z=dz+side*43;
@@ -2817,7 +2817,7 @@ function createStreamedTerrain(key){
    // Do not draw a second coplanar shell: it caused GPU z-fighting.
    // The water and distant lower shell already provide depth cues.
    // Soft shafts through the torn crown; lightweight transparent cones.
-   // V364: feathered daylight ribbons aligned to the broken crown; no extra lights.
+   // V365: feathered daylight ribbons aligned to the broken crown; no extra lights.
    const rayCanvas=document.createElement('canvas');rayCanvas.width=128;rayCanvas.height=256;const rc=rayCanvas.getContext('2d'),im=rc.createImageData(128,256);
    for(let y=0;y<256;y++)for(let x=0;x<128;x++){const u=x/127,v=y/255,k=(y*128+x)*4;im.data[k]=255;im.data[k+1]=248;im.data[k+2]=226;im.data[k+3]=Math.round(255*Math.pow(Math.sin(Math.PI*u),2.4)*Math.min(1,v*14)*Math.pow(1-v,1.3));}rc.putImageData(im,0,0);
    const rayTex=new THREE.CanvasTexture(rayCanvas);const shaftMat=new THREE.MeshBasicMaterial({map:rayTex,color:0xfff3dc,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,blending:THREE.AdditiveBlending});
@@ -5666,7 +5666,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V364</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V365</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
