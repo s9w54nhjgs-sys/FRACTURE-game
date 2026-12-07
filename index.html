@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V351 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V352 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -93,7 +93,7 @@ const cloudSky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),new THREE.Sha
  float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);}
  void main(){vec3 d=normalize(skyDir);float n=noise(d*5.)*.52+noise(d*12.)*.31+noise(d*29.)*.17;float cloud=smoothstep(.34,.72,n);float horizon=clamp(d.y*.16+.7,0.,1.);vec3 base=mix(vec3(.57,.63,.67),vec3(.69,.74,.77),horizon);vec3 dark=vec3(.29,.35,.4);vec3 color=mix(base,dark,cloud*.78);color+=vec3(.08,.085,.08)*pow(max(dot(d,normalize(vec3(-.4,.8,.25))),0.),9.)*(1.-cloud);gl_FragColor=vec4(color,1.);}`
 }));cloudSky.frustumCulled=false;cloudSky.renderOrder=-1000;scene.add(cloudSky);
-const ambientSky=new THREE.HemisphereLight(0xbccbd5,0x242c33,1.65);scene.add(ambientSky);const sun=new THREE.DirectionalLight(0xffe9d5,2.35);sun.position.set(-35,65,18);scene.add(sun);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const ambientSky=new THREE.HemisphereLight(0xb5c9df,0x303039,1.65);scene.add(ambientSky);const sun=new THREE.DirectionalLight(0xffe3c5,2.35);sun.position.set(-35,65,18);scene.add(sun);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
 function noiseTexture(){const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d'),im=ctx.createImageData(256,256);for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4,grain=Math.random()*32-16,streak=(x%64<2||y%96<2)?-20:0,v=Math.max(25,Math.min(220,137+grain+streak));im.data[i]=v;im.data[i+1]=v+3;im.data[i+2]=v+4;im.data[i+3]=255}ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t}const concreteTex=noiseTexture(),concreteMat=new THREE.MeshStandardMaterial({color:0x88969b,metalness:.78,roughness:.39}),darkConcrete=new THREE.MeshStandardMaterial({color:0x3c4b52,metalness:.72,roughness:.47});// FRACTURED ARMOR DECK — dark gunmetal plates, copper-scarred seams, collapsed edges.
 function deckTexture(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
@@ -2508,11 +2508,11 @@ function buildIndustrialMaps320(kind){
  rough[i]=clamp(105+oxide*115+flake*20);metal=clamp(225*(1-oxide));
  }
   else if(kind==='steel'||kind==='plate'){
- const v=126+low*24+brush*30+grain*9;
+ const v=112+low*42+brush*38+grain*12;
  const oxide=THREE.MathUtils.smoothstep(low*.72+mid*.28,kind==='plate'?.48:.65,kind==='plate'?.72:.82);
- const scratch=kind==='plate'?Math.pow(noise(x,0,128),12)*28:0;
+ const scratch=Math.pow(noise(x,0,128),12)*(kind==='plate'?48:24);
  rgb=[v*.94*(1-oxide)+132*oxide+scratch,v*(1-oxide)+76*oxide+scratch,v*1.04*(1-oxide)+43*oxide+scratch];
- h[i]=brush*.13+fine*.04+oxide*.25;rough[i]=clamp((95+mid*55)*(1-oxide)+225*oxide);metal=clamp(220*(1-oxide)+12*oxide);
+ h[i]=brush*.19+fine*.07+oxide*.32;rough[i]=clamp((95+mid*55)*(1-oxide)+225*oxide);metal=clamp(220*(1-oxide)+12*oxide);
  }
  else if(kind.startsWith('env')){
  const palette={envGravel:[132,129,122,.94,0],envSand:[166,151,124,.92,0],envSoil:[110,88,66,.96,0],envRock:[145,143,137,.88,0],envBark:[136,115,91,.95,0],envLeaf:[156,178,133,.65,0],envGrass:[141,164,109,.91,0],envTread:[164,171,176,.62,.7],envPaint:[192,196,195,.58,.35],envRubber:[100,103,105,.88,0],envSalt:[181,185,177,.82,.05],envSediment:[132,145,139,.92,0],envCeramic:[202,205,202,.51,0]}[kind];
@@ -2558,7 +2558,7 @@ function buildIndustrialMaps320(kind){
  rgb=[v*(1+.08*oil),v,v*(1-.12*oil)];h[i]=(fine*.18+grain*.035)*(1-.7*patch);rough[i]=clamp(220-145*patch-28*oil);metal=0;
  }
   else {
- const pit=Math.pow(fine,4);let v=115+low*38+mid*20+grain*12-pit*30,damage=0;
+ const pit=Math.pow(fine,4);let v=105+low*52+mid*25+grain*15-pit*42,damage=0;
  if(kind==='crack'){
   // Periodic cellular edge distance, warped by low-frequency noise.
   const u=x*5/n+(mid-.5)*.65,w=y*5/n+(low-.5)*.65,ix=Math.floor(u),iy=Math.floor(w);let d1=1e9,d2=1e9;
@@ -2611,14 +2611,14 @@ industrialWetFloor321.onBeforeCompile=shader=>{
  #ifdef USE_MAP
  float stain328=floorStain328(vMapUv);
  float tone328=floorNoise328(vMapUv*.065);
- diffuseColor.rgb*=mix(.78,1.13,tone328)*mix(vec3(1.0),vec3(.36,.32,.27),stain328);
+ diffuseColor.rgb*=mix(.70,1.19,tone328)*mix(vec3(1.0),vec3(.30,.29,.25),stain328);
  #endif
  `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  #ifdef USE_MAP
- roughnessFactor=mix(roughnessFactor,.48,floorStain328(vMapUv));
+ roughnessFactor=mix(roughnessFactor,.32,stain328);
  #endif
  `);
-};industrialWetFloor321.customProgramCacheKey=()=>'industrial-floor-328';
+};industrialWetFloor321.customProgramCacheKey=()=>'industrial-floor-352';
 const industrialOilFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.oil,roughness:1,metalness:0,normalScale:new THREE.Vector2(.3,.3)});
 const industrialPlate321=new THREE.MeshStandardMaterial({color:0xb4c6ce,...industrialMaps320.plate,roughness:1,metalness:.85,normalScale:new THREE.Vector2(.5,.5)});
 addOuterFloor(sideWidth,outerSpan,-(centerWidth+sideWidth)/2,0);
@@ -5652,7 +5652,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V351</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V352</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
