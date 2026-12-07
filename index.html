@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V366 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V367 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -37,6 +37,11 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x222d33);scene.f
 // Mirror the tank across the submarine dock: dock(640,133), tank(1125,1100), observatory(155,-834).
 // World-space array is persistent: no chunk streaming/pop-in or sector gate can hide it.
 const radioArrayCenter={x:155,z:-834};
+function geyser367(height,width,color){
+ const n=64,g=new THREE.BufferGeometry(),p=new Float32Array(n*3);g.setAttribute('position',new THREE.BufferAttribute(p,3));
+ const c=document.createElement('canvas');c.width=c.height=32;const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(16,16,0,16,16,16);grad.addColorStop(0,'rgba(255,255,255,1)');grad.addColorStop(.45,'rgba(255,255,255,.85)');grad.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,32,32);
+ const o=new THREE.Points(g,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),color,size:width*.65,transparent:true,opacity:.85,depthWrite:false,fog:true}));o.frustumCulled=false;let last=-1;o.onBeforeRender=()=>{const t=performance.now()*.001;if(t-last<.033)return;last=t;for(let i=0;i<n;i++){const u=(t*1.4+i/n)%1,a=i*2.39996,spread=width*(.08+u*u*.75)*(.35+(i%7)/10);p[i*3]=Math.cos(a)*spread;p[i*3+1]=height*(4*u*(1-u));p[i*3+2]=Math.sin(a)*spread;}g.attributes.position.needsUpdate=true;};return o;
+}
 const radioArray=new THREE.Group();scene.add(radioArray);let radioWaterBeeLast=0;const radioWalkways=[],radioGasPads=[],radioCarriers=[];let radioPadCooldown=0,radioBeeSwarmActive=false,radioBombTick=0,radioPadLast=-1,radioBombStart=0,radioBombAnchorX=0,radioBombAnchorZ=0,radioFleetDirection=1,radioFleetDX=1,radioFleetDZ=0,radioFleetStartX=0,radioFleetStartZ=0,radioFleetCrossDistance=0,radioFleetRoute=0;const radioPrisms=[],radioBeams=[],radioBombs=[],radioTankBees=[];let radioEvents=[false,false,false,false,false],radioEventUntil=[0,0,0,0,0],radioLaunchUntil=0,radioLaunchVX=0,radioLaunchVZ=0,radioLifeBonus=0,radioCoreCooldown=0,radioBombardUntil=0,radioBombardLast=0,radioRevealUntil=0;
 const radioSteel=new THREE.MeshStandardMaterial({color:0x8799a5,metalness:.74,roughness:.42,side:THREE.DoubleSide});
 const radioDark=new THREE.MeshStandardMaterial({color:0x364956,metalness:.69,roughness:.58,side:THREE.DoubleSide});
@@ -61,7 +66,7 @@ for(let i=0;i<5;i++){
  const prism=new THREE.Mesh(new THREE.OctahedronGeometry(15,0),new THREE.MeshBasicMaterial({color:0x94faff}));prism.position.set(0,83,0);cradle.add(prism);prism.add(new THREE.PointLight(0x6cddff,8,160));radioPrisms.push(prism);
  const padX=ax+Math.cos(angle)*230,padZ=az+Math.sin(angle)*230,pad=new THREE.Group();pad.position.set(padX,0,padZ);scene.add(pad);
  const tank=new THREE.Mesh(new THREE.CylinderGeometry(12,13,6,16),radioDark);tank.position.y=-1;pad.add(tank);const ring=new THREE.Mesh(new THREE.TorusGeometry(12,1.5,7,24),radioSteel);ring.rotation.x=Math.PI/2;ring.position.y=1;pad.add(ring);
- const plume=new THREE.Mesh(new THREE.CylinderGeometry(2,9,155,12,1,true),new THREE.MeshBasicMaterial({color:0x91e9ff,transparent:true,opacity:.18,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));plume.position.y=78;pad.add(plume);radioGasPads.push({x:padX,z:padZ,plume,index:i});
+ const plume=geyser367(155,9,0xc9e8e9);plume.position.y=0;pad.add(plume);radioGasPads.push({x:padX,z:padZ,plume,index:i});
  const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.5,3,1,8),new THREE.MeshBasicMaterial({color:0x5edaff,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(beam);radioBeams.push(beam);
 }
 
@@ -2817,7 +2822,7 @@ function createStreamedTerrain(key){
    // Do not draw a second coplanar shell: it caused GPU z-fighting.
    // The water and distant lower shell already provide depth cues.
    // Soft shafts through the torn crown; lightweight transparent cones.
-   // V366: feathered daylight ribbons aligned to the broken crown; no extra lights.
+   // V367: feathered daylight ribbons aligned to the broken crown; no extra lights.
    const rayCanvas=document.createElement('canvas');rayCanvas.width=128;rayCanvas.height=256;const rc=rayCanvas.getContext('2d'),im=rc.createImageData(128,256);
    for(let y=0;y<256;y++)for(let x=0;x<128;x++){const u=x/127,v=y/255,k=(y*128+x)*4;im.data[k]=255;im.data[k+1]=248;im.data[k+2]=226;im.data[k+3]=Math.round(255*Math.pow(Math.sin(Math.PI*u),2.4)*Math.min(1,v*14)*Math.pow(1-v,1.3));}rc.putImageData(im,0,0);
    const rayTex=new THREE.CanvasTexture(rayCanvas);const shaftMat=new THREE.MeshBasicMaterial({map:rayTex,color:0xfff3dc,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,blending:THREE.AdditiveBlending});
@@ -3091,8 +3096,8 @@ if(industrialSector&&cx>=2&&cx<=6&&cz>=-1&&cz<=1&&!(cx===2&&cz===0)){
  route([[productX+22,8,productZ],[ox+111,8,productZ],[ox+111,8,oz+108]],3.2);
  // Periodic low-pressure steam vent: decorative, with a solid pedestal.
  if((cx+cz)%2===0){const x=ox+93,z=oz-80;solid(x,3,z,12,6,12);
-  const steamCanvas=document.createElement('canvas');steamCanvas.width=32;steamCanvas.height=64;const sc=steamCanvas.getContext('2d'),si=sc.createImageData(32,64);for(let y=0;y<64;y++)for(let x=0;x<32;x++){const u=x/31,v=y/63,k=(y*32+x)*4;si.data[k]=220;si.data[k+1]=235;si.data[k+2]=232;si.data[k+3]=Math.round(150*Math.pow(Math.sin(u*Math.PI),3)*Math.sin(v*Math.PI)*(.6+.4*Math.sin(x*.7+y*.35)**2));}sc.putImageData(si,0,0);const steam=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(steamCanvas),transparent:true,opacity:.7,depthWrite:false,fog:true}));steam.scale.set(9,26,1);
-  steam.position.set(x,19,z);group.add(steam);steam.userData.geyser=true;
+  const steam=geyser367(26,5,0xc6d8d5);
+  steam.position.set(x,6,z);group.add(steam);steam.userData.geyser=true;
  }
 }
 // V211: water-treatment works near the giant reservoir; kept outside the spherical hull.
@@ -4558,7 +4563,7 @@ function updateRadioArray(t){
   }
  }
  // Five ground gas pads cycle every 5.2s, 1.7s high-pressure burst.
- for(const pad of radioGasPads){const cycle=(t*.001+pad.index*.57)%5.2,active=cycle<1.7;pad.plume.visible=active;pad.plume.material.opacity=active?.12+.1*Math.sin(t*.024)**2:0;
+ for(const pad of radioGasPads){const cycle=(t*.001+pad.index*.57)%5.2,active=cycle<1.7;pad.plume.visible=active;pad.plume.material.opacity=active?.85:0;
   if(active&&t>radioPadCooldown&&Math.hypot(player.position.x-pad.x,player.position.z-pad.z)<16&&climbFloor+jumpHeight>-5&&climbFloor+jumpHeight<170){
    radioPadCooldown=t+2100;radioPadLast=pad.index;const feet=climbFloor+jumpHeight;climbFloor=0;jumpHeight=Math.max(2,feet);jumpCount=1;jumpVelocity=145;fallPeak=jumpHeight;glideInterrupted=false;notify('GAS GEYSER // AIRBORNE BOOST');
   }
@@ -5665,7 +5670,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V366</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V367</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
