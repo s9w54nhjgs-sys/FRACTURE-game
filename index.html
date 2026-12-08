@@ -5494,21 +5494,21 @@ function updateRaceGuide399(r,p,g,t){
  if(changed||(!plan&&t-(r.planAt400||0)>800)||(plan&&t-(r.planAt400||0)>650&&(raceDist400(a,r.planPos400)>65||r.planChunks400!==streamedTerrain.size))){
   r.planIndex400=r.index;r.planAt400=t;r.planPos400=a;r.planChunks400=streamedTerrain.size;r.plan400=plan=racePlan400(a,g);r.guideAt400=0;
  }
- if(!plan){raceWriteLine400([]);raceRings399.count=0;return;}
+ if(!plan){r.nav400=null;raceWriteLine400([]);raceRings399.count=0;return;}
  const path=plan.path;let best=0,dist=Infinity;
  for(let i=0;i<path.length-1;i++){const x=path[i],y=path[i+1],v=y.map((n,k)=>n-x[k]),dd=v.reduce((n,q)=>n+q*q,0),u=dd?Math.max(0,Math.min(1,v.reduce((n,q,k)=>n+q*(a[k]-x[k]),0)/dd)):0,d=raceDist400(a,x.map((n,k)=>n+v[k]*u));if(d<dist){dist=d;best=i;}}
  // Pick only a reachable forward waypoint. No line is ever drawn straight through a wall.
  let next=best+1;while(next<path.length&&!raceFirstBlock400(a,path[next],plan.boxes)&&next+1<path.length&&!raceFirstBlock400(a,path[next+1],plan.boxes))next++;
- if(raceFirstBlock400(a,path[next],plan.boxes)){if(t-(r.planAt400||0)>500){r.plan400=null;r.planAt400=0;}raceWriteLine400([]);}
+ r.nav400=path[next];if(raceFirstBlock400(a,path[next],plan.boxes)){if(t-(r.planAt400||0)>500){r.plan400=null;r.planAt400=0;}raceWriteLine400([]);}
  else raceWriteLine400([a,...path.slice(next)]);
  raceRay399.material.opacity=.57+.10*Math.sin(t*.003);
  if(r.guideAt400&&t-r.guideAt400<180&&r.guideBest400===best)return;r.guideAt400=t;r.guideBest400=best;
  const spacing=g[3]<=55?8:12;let n=0;
  for(let i=best;i<path.length-1&&n<raceRingMax399-1;i++){
   const x=path[i],y=path[i+1],len=raceDist400(x,y);if(len<.1)continue;raceDir399.set(y[0]-x[0],y[1]-x[1],y[2]-x[2]).normalize();raceDummy399.quaternion.setFromUnitVectors(raceAxis399,raceDir399);
-  for(let d=spacing;d<len-1&&n<raceRingMax399-1;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780||!raceFree400(q,plan.boxes))continue;raceDummy399.position.set(...q);raceDummy399.scale.setScalar(3.8);raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(0x69c7d6));}
+  for(let d=spacing;d<len-1&&n<raceRingMax399-1;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780||!raceFree400(q,plan.boxes))continue;raceDummy399.position.set(...q);raceDummy399.scale.setScalar(Math.min(3.8,Math.max(1,q[1]-.5)));raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(0x69c7d6));}
  }
- const q=plan.goal;if(raceFree400(q,plan.boxes)){raceDummy399.position.set(...q);raceDummy399.scale.setScalar(4.8);raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(0xd1fffa));}
+ const q=plan.goal;if(raceFree400(q,plan.boxes)){raceDummy399.position.set(...q);raceDummy399.scale.setScalar(Math.min(4.8,Math.max(1,q[1]-.5)));raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(0xd1fffa));}
  raceRings399.count=n;raceRings399.instanceMatrix.needsUpdate=true;if(raceRings399.instanceColor)raceRings399.instanceColor.needsUpdate=true;
 }
 const raceHUD398=document.createElement('div');raceHUD398.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 45px);transform:translateX(-50%);z-index:13;pointer-events:none;text-align:center;white-space:pre-line;font:700 12px monospace;background:#0b222bd9;border:1px solid #73d9db;color:#c7ffff;border-radius:7px;padding:7px 13px;display:none;max-width:70vw';document.body.appendChild(raceHUD398);
@@ -5518,7 +5518,7 @@ function raceFinish398(ok,reason=''){const r=race398;if(!r||r.finished)return;r.
 function raceUpdate398(t){
  const r=race398;if(!r||r.finished||done||window.fractureMenuOpen)return;const p=player.position,sec=(t-r.start)/1000;if(sec>900){raceFinish398(false,'TIME LIMIT');return;}const g=r.c.gates[r.index];if(!g){raceFinish398(true);return;}
  const [x,y,z,rad,dy,label,action]=g;const dist=Math.hypot(p.x-x,p.z-z);updateRaceGuide399(r,p,g,t);
- if(t-r.lastHud>=100){r.lastHud=t;const a=Math.atan2(-(x-p.x),-(z-p.z))-yaw,arrows=['↑','↗','→','↘','↓','↙','←','↖'];const arrow=arrows[((Math.round(-a/(Math.PI/4))%8)+8)%8];raceHUD398.textContent=r.c.name+' / '+sec.toFixed(1)+'s\nCP '+(r.index+1)+'/'+r.c.gates.length+' '+label+'\n'+arrow+' '+Math.round(dist)+'m / 高度差 '+Math.round(y-p.y)+'m'+(action==='blast'?' / 爆風転送を押す':'');}
+ if(t-r.lastHud>=100){r.lastHud=t;const nav=r.nav400||[x,y,z],a=Math.atan2(-(nav[0]-p.x),-(nav[2]-p.z))-yaw,arrows=['↑','↗','→','↘','↓','↙','←','↖'];const arrow=arrows[((Math.round(-a/(Math.PI/4))%8)+8)%8];raceHUD398.textContent=r.c.name+' / '+sec.toFixed(1)+'s\nCP '+(r.index+1)+'/'+r.c.gates.length+' '+label+'\n'+(r.nav400?arrow+' '+Math.round(Math.hypot(nav[0]-p.x,nav[2]-p.z))+'m / 高度差 '+Math.round(nav[1]-p.y)+'m':'経路再探索中')+(action==='blast'?' / 爆風転送を押す':'');}
  let hit=dist<=rad&&Math.abs(p.y-y)<=dy;
  // Segment check prevents skipping checkpoints at IAI speed; teleports never count as a sweep.
  const dx=p.x-r.prev.x,dz=p.z-r.prev.z,dd=dx*dx+dz*dz;if(!hit&&dd>0&&dd<160*160){const u=Math.max(0,Math.min(1,((x-r.prev.x)*dx+(z-r.prev.z)*dz)/dd));hit=Math.hypot(r.prev.x+dx*u-x,r.prev.z+dz*u-z)<=rad&&Math.abs(r.prev.y+(p.y-r.prev.y)*u-y)<=dy;}
@@ -6187,4 +6187,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=398"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=399"></script></body></html>
+</script><script src="./rebirth.js?v=398"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=400"></script></body></html>
