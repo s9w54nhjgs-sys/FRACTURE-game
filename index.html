@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V412 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V413 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -5691,12 +5691,32 @@ function raceGrid405(start,gate){
  return {forward,right,slots:Array.from({length:12},(_,i)=>[start[0]+right[0]*(i-5)*3.2,start[1],start[2]+right[2]*(i-5)*3.2])};
 }
 // V409: allocate grid before touching the navigation planner.
+// V413: individual pace profiles, not a fixed player-centred formation.
+const raceProfiles413={
+ 0:[1.13,210,150],1:[.74,105,285],2:[.91,145,165],3:[1.04,185,170],4:[.83,125,240],
+ 6:[.66,90,350],7:[.96,155,140],8:[1.18,255,175],9:[.79,115,265],10:[.88,140,195],11:[1.08,225,190]
+};
+function racePace413(b,reference,actual,dt,t,down){
+ const [ratio,cruise,lagMax]=raceProfiles413[b.slot409];
+ const wave=Math.sin(t*.00042+b.id*2.1),burst=b.elite?Math.max(0,wave)*.10:wave*.065;
+ b.dive407=Math.max(0,Math.min(b.elite?145:30,(b.dive407||0)+(down>.22?(b.elite?95:18)*down:-68)*dt));
+ const pace=Math.max(10,Math.min(cruise+b.dive407,reference*(ratio+burst)+b.dive407*.48));
+ // Integrate actual speed differences. No forced catch-up when the player pulls away.
+ const lo=-lagMax,hi=b.elite?180:35;
+ b.gap413=Math.max(lo,Math.min(hi,(b.gap413||0)+(pace-actual)*dt));
+ return {pace,gap:b.gap413};
+}
+function raceTrailGoal413(trail,p,lag){
+ let q=[p.x,p.y,p.z],remaining=lag;
+ for(let i=trail.length-1;i>=0;i--){const a=trail[i],d=raceDist400(q,a);if(d<.01)continue;if(d>=remaining){const u=remaining/d;return [q[0]+(a[0]-q[0])*u,q[1]+(a[1]-q[1])*u,q[2]+(a[2]-q[2])*u];}remaining-=d;q=a;}
+ return q;
+}
 function raceBotSpawn404(r){
  const grid=r.grid405=raceGrid405(r.c.start,r.c.gates[0]),bots=[];
  for(let i=0;i<12;i++){
   if(i===5)continue;
   const q=grid.slots[i],elite=[0,3,8,11].includes(i),speed=elite?({0:82,3:90,8:98,11:106}[i]):35+((i*5)%7)*3.8;
-  bots.push({id:i+1,slot409:i,pos:new THREE.Vector3(q[0],q[1],q[2]),next:0,cp:0,wait:0,finish:null,dnf:false,elite,speed,velocity407:32,dive407:0,gap407:elite?([45,90,130,170][[0,3,8,11].indexOf(i)]):(-125+(i%7)*32),dir:new THREE.Vector3(grid.forward[0],0,grid.forward[2]),launch405:null,transit405:null});
+  bots.push({id:i+1,slot409:i,pos:new THREE.Vector3(q[0],q[1],q[2]),next:0,cp:0,wait:0,finish:null,dnf:false,elite,speed,velocity407:32,dive407:0,gap413:0,gap407:elite?([45,90,130,170][[0,3,8,11].indexOf(i)]):(-125+(i%7)*32),dir:new THREE.Vector3(grid.forward[0],0,grid.forward[2]),launch405:null,transit405:null});
  }
  r.bots404=bots;r.spawn409=bots.length;r.spawnError409='';r.launchReady409=false;
  return bots.length===11;
@@ -5851,20 +5871,22 @@ function raceBotTick404(r,t){
  const raw=moving?Math.min(520,distance/Math.max(.001,dt)):Math.min(520,Math.hypot(moveVX,moveVZ,jumpVelocity));
  r.followSpeed410=(r.followSpeed410??32)+(raw-(r.followSpeed410??32))*Math.min(1,dt*4);
  const speed=r.followSpeed410,down=moving?Math.max(0,-delta[1]/Math.max(.001,distance)):0;
+ // Long smoothing prevents instantaneous matching of player boosts or braking.
+ r.paceRef413=(r.paceRef413??32)+(Math.max(18,Math.min(150,speed))-(r.paceRef413??32))*(1-Math.exp(-.25*dt));
  const boxes=raceFollowBoxes410(r,t,p),trail=r.followTrail410??(r.followTrail410=[]);
  if(transfer>=0||distance>160)trail.length=0;
- if(!trail.length||raceDist400(trail[trail.length-1],[p.x,p.y,p.z])>5){trail.push([p.x,p.y,p.z]);if(trail.length>55)trail.shift();}
+ if(!trail.length||raceDist400(trail[trail.length-1],[p.x,p.y,p.z])>5){trail.push([p.x,p.y,p.z]);if(trail.length>140)trail.shift();}
  for(const b of r.bots404){
   if(b.dnf||b.finish!==null)continue;
   const a=[b.pos.x,b.pos.y,b.pos.z],slot=b.slot409-5,sign=Math.sign(slot),lane=Math.abs(slot),gap=Math.hypot(b.pos.x-p.x,b.pos.y-p.y,b.pos.z-p.z);
   if(dt>0&&moving&&t>=(b.contactUntil411||0)){const contact=raceContact411(prev,[p.x,p.y,p.z],a);if(contact){const rel=Math.hypot(delta[0]/dt-b.dir.x*(b.velocity407||0),delta[1]/dt-b.dir.y*(b.velocity407||0),delta[2]/dt-b.dir.z*(b.velocity407||0));raceBump411(r,b,a,contact,t,rel,boxes);}}
   if(b.recoil411&&t<b.recoilUntil411){const v=b.recoil411,z=[a[0]+v[0]*dt,a[1]+v[1]*dt,a[2]+v[2]*dt];if(raceFree400(z,boxes)&&!raceFirstBlock400(a,z,boxes,true)){b.pos.set(...z);const decay=Math.exp(-3.5*dt);b.recoil411=v.map(x=>x*decay);raceBotGate410(r,b,a,z,t);}else{b.recoil411=null;b.recover410=t+350;b.wasBlocked410=true;}continue;}
   b.recoil411=null;
-  b.dive407=Math.max(0,Math.min(b.elite?160:25,(b.dive407||0)+(down>.22?(b.elite?110:22)*down:-75)*dt));
-  const wave=Math.sin(t*.0008+b.id*1.7),surge=b.elite?24+lane*6+wave*24+b.dive407*.4:-9-lane*4+wave*14;
-  const side=sign*(7+lane*3.8+Math.min(15,speed*.035))*(.84+wave*.16);
-  const ahead=surge*Math.min(1,.35+speed/90),lift=(b.id%3-1)*2.6;
-  let goal=[p.x+f.x*ahead-f.z*side,p.y+lift,p.z+f.z*ahead+f.x*side];
+  const pacing=racePace413(b,r.paceRef413,speed,dt,t,down);
+  const wave=Math.sin(t*.00065+b.id*1.7),ahead=pacing.gap;
+  const side=sign*(3+lane*3.2+Math.min(12,speed*.025))*(.8+wave*.2),lift=(b.id%3-1)*2.6;
+  const anchor=ahead<0?raceTrailGoal413(trail,p,-ahead):[p.x+f.x*ahead,p.y,p.z+f.z*ahead];
+  let goal=[anchor[0]-f.z*side,anchor[1]+lift,anchor[2]+f.x*side];
   if(b.recover410>t){b.velocity407=0;continue;}
   // Contract in narrow spaces; fall back to recent actual player trail.
   const clear=q=>raceFree400(q,boxes)&&!raceFirstBlock400(a,q,boxes,true);
@@ -5873,8 +5895,9 @@ function raceBotTick404(r,t){
    b.escape410=null;
    if(!clear(goal)){
     const candidates=[];
-    for(const k of [.65,.3,0])candidates.push([p.x+f.x*ahead*k-f.z*side*k,p.y+lift*k,p.z+f.z*ahead*k+f.x*side*k]);
-    for(let j=trail.length-1;j>=0;j-=3)candidates.push(trail[j]);
+    for(const k of [.65,.3,0])candidates.push([anchor[0]-f.z*side*k,anchor[1]+lift*k,anchor[2]+f.x*side*k]);
+    // Prefer the trail near this rival's own target, not the player's current position.
+    const nearby=trail.filter(q=>raceDist400(q,anchor)<85).sort((a,b)=>raceDist400(a,anchor)-raceDist400(b,anchor));for(const q of nearby.slice(0,10))candidates.push(q);
     const q=candidates.find(v=>raceDist400(a,v)>2&&clear(v));
     if(q)goal=q;
     else{
@@ -5890,8 +5913,8 @@ function raceBotTick404(r,t){
   const d=raceBotDir404.set(...goal).sub(b.pos),len=d.length();
   if(len<.2){b.velocity407=0;continue;}d.divideScalar(len);
   const along=(b.pos.x-p.x)*f.x+(b.pos.z-p.z)*f.z;
-  const target=Math.min(b.elite?680:600,Math.max(0,speed+(ahead-along)*2+Math.max(0,gap-45)*2.1+b.dive407*.42));
-  const desired=Math.min(target,len*7+12),acc=b.elite?240:180,v=b.velocity407||0;
+  const target=Math.max(0,pacing.pace+Math.min(b.elite?16:9,Math.max(0,ahead-along)*.10));
+  const desired=Math.min(target,len*3+4),acc=b.elite?110:70,v=b.velocity407||0;
   b.velocity407=v+Math.max(-350*dt,Math.min(acc*dt,desired-v));
   const step=Math.min(len,b.velocity407*dt),z=[a[0]+d.x*step,a[1]+d.y*step,a[2]+d.z*step];
   if(!raceFree400(z,boxes)||raceFirstBlock400(a,z,boxes,true)){b.velocity407=0;b.recover410=t+400;b.wasBlocked410=true;b.escape410=null;continue;}
@@ -6526,7 +6549,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V412</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V413</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -6595,4 +6618,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=404"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=412"></script></body></html>
+</script><script src="./rebirth.js?v=404"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=413"></script></body></html>
