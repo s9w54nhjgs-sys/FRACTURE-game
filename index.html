@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V413 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V414 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -3939,7 +3939,7 @@ function updateBlastAccess(){
  if(ready&&race398&&!race398.blastAuto405){race398.blastAuto405=true;blastFinished=false;blastButton.click();if(!blastRunning)race398.blastAuto405=false;}
 }
 blastButton.addEventListener('click',()=>{
- if(done||blastRunning||climbFloor+jumpHeight>=skyMazeY-140||race398&&(race398.phase404!=='running'||race398.c.gates[race398.index]?.[6]!=='blast'))return;blastRunning=true;blastButton.style.display='none';blastStart=performance.now();blastOrigin=player.position.clone();blastFog=scene.fog;blastFov=camera.fov;blastSavedSky=scene.background;blastArrived=false;
+ if(done||blastRunning||climbFloor+jumpHeight>=skyMazeY-140||race398&&(race398.phase404!=='running'||race398.c.gates[race398.index]?.[6]!=='blast'))return;blastRunning=true;blastButton.style.display='none';blastStart=performance.now();blastOrigin=player.position.clone();if(race398)raceTransferCapture414(race398,race398.index,[blastOrigin.x,blastOrigin.y,blastOrigin.z]);blastFog=scene.fog;blastFov=camera.fov;blastSavedSky=scene.background;blastArrived=false;
  // Reuse the real airborne vessel geometry and navigation lights, without moving the live vessel.
  blastVessel=blackVessel.clone(true);const mats=new Map();
  blastVessel.traverse(o=>{if(!o.isMesh)return;const src=o.material;if(!mats.has(src)){const m=src.clone();m.fog=true;mats.set(src,m);}o.material=mats.get(src);});
@@ -5815,12 +5815,60 @@ function raceBotGate410(r,b,a,z,t){
  if(g[6]){if(r.index<=b.cp)return;return;} // scripted transfer handled separately
  b.cp++;if(b.cp>=r.c.gates.length)b.finish=(t-r.start)/1000;
 }
-function raceBotTransfer410(r,b,stage,dest,t){
- // Course portals only. Do not give credit for a missed earlier checkpoint.
+// V414: snapshot the pre-portal order, then release rivals at staggered times.
+function raceTransferOrder414(bots,stage,gate,origin){
+ const dist=p=>Math.hypot(p[0]-gate[0],(p[1]-gate[1])*.65,p[2]-gate[2]);
+ const playerDist=dist(origin),rows=bots.filter(b=>!b.dnf&&b.finish===null).map(b=>{
+  const d=dist([b.pos.x,b.pos.y,b.pos.z]),v=Math.max(30,b.velocity407||32);
+  const lead=b.cp>stage||b.cp===stage&&!b.transit405&&d<playerDist;
+  const eta=lead?-Math.max(.25,(playerDist-d)/v):Math.max(.45,(d-playerDist)/v)+Math.max(0,stage-b.cp)*.6;
+  return {id:b.id,lead,eta,cp:b.cp};
+ }).sort((a,b)=>Number(b.lead)-Number(a.lead)||b.cp-a.cp||a.eta-b.eta||a.id-b.id);
+ let prev=-8,behind=0;
+ const leaders=rows.filter(x=>x.lead);for(let i=0;i<leaders.length;i++){const row=leaders[i],ceiling=-.15-(leaders.length-1-i)*.25;row.delay=Math.min(ceiling,Math.max(prev+.25,Math.max(-4.5,row.eta)));prev=row.delay;}
+ for(const row of rows.filter(x=>!x.lead)){row.delay=Math.max(behind+.55,Math.min(8,row.eta));behind=row.delay;}
+ return rows;
+}
+function raceTransferCapture414(r,stage,origin){
+ if(!r||r.finished||r.transfer414?.stage===stage)return;
+ const gate=r.c.gates[stage];if(!gate?.[6])return;
+ r.transfer414={stage,order:raceTransferOrder414(r.bots404,stage,gate,origin)};
+}
+function raceBotTransfer410(r,b,stage,dest,t,delay=0){
  if(b.cp===stage)b.cp++;
- const side=(b.slot409-5)*2.4,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
- const p=[dest[0]-fz*side,dest[1]+1.5+(b.slot409%3)*1.3,dest[2]+fx*side];
- b.pos.set(...p);b.velocity407=24;b.dive407=0;b.recover410=0;b.escape410=null;b.transit405=null;b.wasBlocked410=false;
+ const next=r.c.gates[stage+1]||dest,dx=next[0]-dest[0],dz=next[2]-dest[2],len=Math.hypot(dx,dz)||1,fx=dx/len,fz=dz/len;
+ const side=(b.slot409-5)*2.4,head=Math.min(55,Math.max(0,-delay)*20);
+ const boxes=raceFollowBoxes410(r,t,{x:dest[0],y:dest[1],z:dest[2]});
+ let p=dest.slice();
+ for(const k of [1,.65,.3,0]){
+  const q=[dest[0]-fz*side*k+fx*head*k,dest[1]+(1.5+(b.slot409%3)*1.3)*k,dest[2]+fx*side*k+fz*head*k];
+  if(raceFree400(q,boxes)&&!raceFirstBlock400(dest,q,boxes,true)){p=q;break;}
+ }
+ b.pos.set(...p);b.dir.set(fx,0,fz);b.velocity407=Math.max(24,Math.min(100,b.velocity407||32));
+ b.dive407=0;b.recover410=0;b.escape410=null;b.wasBlocked410=false;b.recoil411=null;b.recoilUntil411=0;b.contactUntil411=t+650;
+ // Preserve the gap sign across a portal rather than starting a fresh pack.
+ b.gap413=delay<0?Math.max(0,Math.min(180,-delay*22)):Math.min(0,Math.max(-350,-delay*28));
+}
+function raceTransferSchedule414(r,stage,dest,t,origin){
+ const snap=r.transfer414?.stage===stage?r.transfer414:{stage,order:raceTransferOrder414(r.bots404,stage,r.c.gates[stage],origin)};
+ r.transfer414=null;
+ for(const row of snap.order){
+  const b=r.bots404.find(b=>b.id===row.id);if(!b||b.finish!==null||b.dnf)continue;
+  const queue=b.portalQueue414??(b.portalQueue414=[]),last=queue[queue.length-1];
+  // If a second portal is reached very quickly, preserve this rival's transfer order.
+  const due=Math.max(t+Math.max(0,row.delay*1000),last?last.due+550:-Infinity);
+  queue.push({stage,dest:dest.slice(),delay:row.delay,due,lead:row.lead});b.transit405=queue[0];
+ }
+ r.contactGrace411=t+650;
+}
+function raceTransferTick414(r,t){
+ for(const b of r.bots404){
+  const queue=b.portalQueue414;if(!queue?.length)continue;
+  while(queue.length&&queue[0].due<=t){
+   const q=queue[0];raceBotTransfer410(r,b,q.stage,q.dest,t,q.delay);queue.shift();
+  }
+  b.transit405=queue[0]||null;
+ }
 }
 // V411: swept contact against the player; no damage or attack input required.
 function raceContact411(a,z,q,radius=2.35){
@@ -5863,8 +5911,9 @@ function raceBotTick404(r,t){
  }
  if(r.slideStage410!==undefined&&waterslideProgress<0&&p.y<100){transfer=r.slideStage410;dest=[575,23.35,125];r.slideStage410=undefined;}
  r.followStage410=r.index;r.followPrev410=[p.x,p.y,p.z];
- if(transfer>=0&&dest){r.contactGrace411=t+900;for(const b of r.bots404)if(b.finish===null){raceBotTransfer410(r,b,transfer,dest,t);b.recoil411=null;b.recoilUntil411=0;}}
+ if(transfer>=0&&dest)raceTransferSchedule414(r,transfer,dest,t,prev);
  if(blastRunning||waterslideProgress>=0){raceBotPaint404(r);return;}
+ raceTransferTick414(r,t);
  const horizontal=Math.hypot(delta[0],delta[2]),moving=dt>0&&distance<160;
  const vx=moving&&horizontal>.015?delta[0]/horizontal:-Math.sin(yaw),vz=moving&&horizontal>.015?delta[2]/horizontal:-Math.cos(yaw);
  const f=r.followDir410||(r.followDir410=new THREE.Vector3(vx,0,vz));f.lerp(new THREE.Vector3(vx,0,vz),Math.min(1,dt*4));if(f.lengthSq()<.001)f.set(vx,0,vz);f.normalize();
@@ -5877,7 +5926,7 @@ function raceBotTick404(r,t){
  if(transfer>=0||distance>160)trail.length=0;
  if(!trail.length||raceDist400(trail[trail.length-1],[p.x,p.y,p.z])>5){trail.push([p.x,p.y,p.z]);if(trail.length>140)trail.shift();}
  for(const b of r.bots404){
-  if(b.dnf||b.finish!==null)continue;
+  if(b.dnf||b.finish!==null||b.transit405)continue;
   const a=[b.pos.x,b.pos.y,b.pos.z],slot=b.slot409-5,sign=Math.sign(slot),lane=Math.abs(slot),gap=Math.hypot(b.pos.x-p.x,b.pos.y-p.y,b.pos.z-p.z);
   if(dt>0&&moving&&t>=(b.contactUntil411||0)){const contact=raceContact411(prev,[p.x,p.y,p.z],a);if(contact){const rel=Math.hypot(delta[0]/dt-b.dir.x*(b.velocity407||0),delta[1]/dt-b.dir.y*(b.velocity407||0),delta[2]/dt-b.dir.z*(b.velocity407||0));raceBump411(r,b,a,contact,t,rel,boxes);}}
   if(b.recoil411&&t<b.recoilUntil411){const v=b.recoil411,z=[a[0]+v[0]*dt,a[1]+v[1]*dt,a[2]+v[2]*dt];if(raceFree400(z,boxes)&&!raceFirstBlock400(a,z,boxes,true)){b.pos.set(...z);const decay=Math.exp(-3.5*dt);b.recoil411=v.map(x=>x*decay);raceBotGate410(r,b,a,z,t);}else{b.recoil411=null;b.recover410=t+350;b.wasBlocked410=true;}continue;}
@@ -5924,7 +5973,7 @@ function raceBotTick404(r,t){
  }
  raceBotPaint404(r);
 }
-function raceRank404(r){const g=r.c.gates[r.index];const d=g?Math.hypot(player.position.x-g[0],player.position.y-g[1],player.position.z-g[2]):0;return 1+(r.bots404||[]).filter(b=>b.finish!==null||!b.dnf&&(b.cp>r.index||b.cp===r.index&&g&&Math.hypot(b.pos.x-g[0],b.pos.y-g[1],b.pos.z-g[2])<d)).length;}
+function raceRank404(r){const g=r.c.gates[r.index];const d=g?Math.hypot(player.position.x-g[0],player.position.y-g[1],player.position.z-g[2]):0;return 1+(r.bots404||[]).filter(b=>{if(b.finish!==null)return true;if(b.dnf)return false;if(b.transit405)return !!b.transit405.lead&&b.transit405.stage===r.index-1&&b.cp>=b.transit405.stage;return b.cp>r.index||b.cp===r.index&&g&&Math.hypot(b.pos.x-g[0],b.pos.y-g[1],b.pos.z-g[2])<d;}).length;}
 function raceLobby404(t){
  const r=race398;if(!r||r.phase404==='running'||r.finished){raceSkip412.style.display='none';return false;}
  raceSkip412.style.display='block';
@@ -5946,14 +5995,14 @@ $('resultTitle').textContent=ok?'RACE FINISH':'RACE FAILED';$('resultText').text
 function raceUpdate398(t){
  const r=race398;if(!r||r.phase404!=='running'||r.finished||done||window.fractureMenuOpen)return;const p=player.position,sec=(t-r.start)/1000;if(sec>900){raceFinish398(false,'TIME LIMIT');return;}const g=r.c.gates[r.index];if(!g){raceFinish398(true);return;}
  const [x,y,z,rad,dy,label,action]=g;const dist=Math.hypot(p.x-x,p.z-z);updateRaceGuide399(r,p,g,t);
- if(t-r.lastHud>=100){r.lastHud=t;const nav=r.nav400||[x,y,z],a=Math.atan2(-(nav[0]-p.x),-(nav[2]-p.z))-yaw,arrows=['↑','↗','→','↘','↓','↙','←','↖'];const arrow=arrows[((Math.round(-a/(Math.PI/4))%8)+8)%8];raceHUD398.textContent=r.c.name+' / '+sec.toFixed(1)+'s / '+raceRank404(r)+'/12\nBOT '+(r.bots404.filter(b=>b.finish===null&&!b.dnf).length)+' / 11 · NEAR '+(r.near408??0)+'\nCP '+(r.index+1)+'/'+r.c.gates.length+' '+label+'\n'+(r.nav400?arrow+' '+Math.round(Math.hypot(nav[0]-p.x,nav[2]-p.z))+'m / 高度差 '+Math.round(nav[1]-p.y)+'m':'安全経路を探索中 / 方向 '+arrow)+(r.local401?' / 迂回案内':'')+(action==='blast'?' / 爆風転送 AUTO':'');}
+ if(t-r.lastHud>=100){r.lastHud=t;const nav=r.nav400||[x,y,z],a=Math.atan2(-(nav[0]-p.x),-(nav[2]-p.z))-yaw,arrows=['↑','↗','→','↘','↓','↙','←','↖'];const arrow=arrows[((Math.round(-a/(Math.PI/4))%8)+8)%8];raceHUD398.textContent=r.c.name+' / '+sec.toFixed(1)+'s / '+raceRank404(r)+'/12\nBOT '+(r.bots404.filter(b=>b.finish===null&&!b.dnf).length)+' / 11 · NEAR '+(r.near408??0)+(r.bots404.some(b=>b.transit405)?' · TRANSIT '+r.bots404.filter(b=>b.transit405).length:'')+'\nCP '+(r.index+1)+'/'+r.c.gates.length+' '+label+'\n'+(r.nav400?arrow+' '+Math.round(Math.hypot(nav[0]-p.x,nav[2]-p.z))+'m / 高度差 '+Math.round(nav[1]-p.y)+'m':'安全経路を探索中 / 方向 '+arrow)+(r.local401?' / 迂回案内':'')+(action==='blast'?' / 爆風転送 AUTO':'');}
  let hit=dist<=rad&&Math.abs(p.y-y)<=dy;
  // Segment check prevents skipping checkpoints at IAI speed; teleports never count as a sweep.
  const dx=p.x-r.prev.x,dz=p.z-r.prev.z,dd=dx*dx+dz*dz;if(!hit&&dd>0&&dd<160*160){const u=Math.max(0,Math.min(1,((x-r.prev.x)*dx+(z-r.prev.z)*dz)/dd));hit=Math.hypot(r.prev.x+dx*u-x,r.prev.z+dz*u-z)<=rad&&Math.abs(r.prev.y+(p.y-r.prev.y)*u-y)<=dy;}
  r.prev.copy(p);
  if(action==='blast'){if(blastFinished&&p.y>skyMazeY-10){r.index++;r.segmentStart.copy(p);r.prev.copy(p);notify('RACE // BLAST CHECKPOINT');}return;}
  if(action==='slide')hit=waterslideProgress>=0;
- if(!hit)return;r.index++;r.segmentStart.copy(p);notify('RACE // CP '+r.index+'/'+r.c.gates.length);
+ if(!hit)return;if(action==='upper'||action==='slide')raceTransferCapture414(r,r.index,[p.x,p.y,p.z]);r.index++;r.segmentStart.copy(p);notify('RACE // CP '+r.index+'/'+r.c.gates.length);
  if(action==='upper'){raceFlight398(195,1660,160,r.c.gates[r.index]);r.prev.copy(p);r.segmentStart.copy(p);}
  if(r.index>=r.c.gates.length)raceFinish398(true);
 }
@@ -6549,7 +6598,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V413</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V414</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -6618,4 +6667,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=404"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=413"></script></body></html>
+</script><script src="./rebirth.js?v=404"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=414"></script></body></html>
