@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V374 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V375 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -41,7 +41,7 @@ let geyserTexture368=null,geyserColumn368=null;
 function chimneySmoke371(parent,x,y,z,size){
  const root=new THREE.Group();root.position.set(x,y,z);parent.add(root);
  const n=5,phase=(Math.abs(x*13+z*7)%100)/100;
- for(let i=0;i<n;i++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:geyserTexture368,color:i%2?0x42484b:0x73797b,transparent:true,depthWrite:false,opacity:.7}));root.add(o);let last=-1;o.onBeforeRender=()=>{const t=performance.now()*.001;if(t-last<.05)return;last=t;const u=(t*.16+i/n+phase)%1;o.position.set(size*u*u*3.8+Math.sin(u*8+phase)*size*u,size*(.4+u*9),size*u*.7);o.scale.setScalar(size*3*(1.5+u*5.8));o.material.opacity=(.98-.38*u)*Math.min(1,u*12,(1-u)*7);};o.position.set(0,size*(i+1),0);o.scale.setScalar(size*2);}
+ for(let i=0;i<n;i++){const o=new THREE.Sprite(new THREE.SpriteMaterial({map:geyserTexture368,color:i%2?0x42484b:0x73797b,transparent:true,depthWrite:false,alphaTest:.035,opacity:.7}));root.add(o);let last=-1;o.onBeforeRender=()=>{const t=performance.now()*.001;if(t-last<.05)return;last=t;const u=(t*.16+i/n+phase)%1;o.position.set(size*u*u*3.8+Math.sin(u*8+phase)*size*u,size*(.4+u*9),size*u*.7);o.scale.setScalar(size*3*(1.5+u*5.8));o.material.opacity=(.98-.38*u)*Math.min(1,u*12,(1-u)*7);};o.position.set(0,size*(i+1),0);o.scale.setScalar(size*2);}
  return root;
 }
 function geyser367(height,width,color){
@@ -2831,7 +2831,7 @@ function createStreamedTerrain(key){
    // Do not draw a second coplanar shell: it caused GPU z-fighting.
    // The water and distant lower shell already provide depth cues.
    // Soft shafts through the torn crown; lightweight transparent cones.
-   // V374: feathered daylight ribbons aligned to the broken crown; no extra lights.
+   // V375: feathered daylight ribbons aligned to the broken crown; no extra lights.
    const rayCanvas=document.createElement('canvas');rayCanvas.width=128;rayCanvas.height=256;const rc=rayCanvas.getContext('2d'),im=rc.createImageData(128,256);
    for(let y=0;y<256;y++)for(let x=0;x<128;x++){const u=x/127,v=y/255,k=(y*128+x)*4;im.data[k]=255;im.data[k+1]=248;im.data[k+2]=226;im.data[k+3]=Math.round(255*Math.pow(Math.sin(Math.PI*u),2.4)*Math.min(1,v*14)*Math.pow(1-v,1.3));}rc.putImageData(im,0,0);
    const rayTex=new THREE.CanvasTexture(rayCanvas);const shaftMat=new THREE.MeshBasicMaterial({map:rayTex,color:0xfff3dc,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,blending:THREE.AdditiveBlending});
@@ -5107,9 +5107,9 @@ function updateAir373(t){
  if(t-airAt373<33)return;const dt=Math.min(.1,(t-airAt373)/1000);airAt373=t;const p=player.position,zone=p.y>skyMazeY+142&&p.y<skyMazeY+260&&Math.hypot(p.x,p.z+65)<450?3:p.y<600&&infectionTier(p.x,p.z)>0?2:p.y<600&&p.x>410&&p.x<1990&&p.z>-350&&p.z<800?1:0;
  if(done){if(air373)air373.visible=false;airBlend374=0;airPrev374=null;return;}const target=zone?1:0;airBlend374+=Math.max(-dt/2,Math.min(dt/3,target-airBlend374));if(!zone&&airBlend374<=0){if(air373)air373.visible=false;airPrev374=null;return;}
  if(!air373){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(120*3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(120*3),3));const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='white';x.beginPath();x.ellipse(16,16,12,6,.6,0,Math.PI*2);x.fill();air373=new THREE.Points(g,new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),vertexColors:true,size:.18,transparent:true,opacity:.8,depthWrite:false,alphaTest:.08}));air373.frustumCulled=false;scene.add(air373);}
- air373.visible=true;const g=air373.geometry,a=g.attributes.position,b=g.attributes.color;if(zone&&zone!==airZone373){airZone373=zone;air373.material.size=zone===3?.32:zone===2?.19:.12;const colors=zone===3?[0x748d36,0xd7c1c8,0xe5d9ad]:zone===2?[0x8b4eaa,0xc29cdd,0x54336c]:[0x9e6441,0xc69b6c,0x624333];for(let i=0;i<120;i++){const c=new THREE.Color(colors[i%3]);b.setXYZ(i,c.r,c.g,c.b);}b.needsUpdate=true;}
+ air373.visible=true;const g=air373.geometry,a=g.attributes.position,b=g.attributes.color;if(zone&&zone!==airZone373){airZone373=zone;air373.material.size=zone===3?.32:zone===2?.19:.12;const colors=zone===3?[0xa3bc58,0xf1d8e0,0xffedc5]:zone===2?[0xb47cda,0xe0b8ff,0x8a55aa]:[0xc58c60,0xe7bc8d,0xa16d48];for(let i=0;i<120;i++){const c=new THREE.Color(colors[i%3]);b.setXYZ(i,c.r,c.g,c.b);}b.needsUpdate=true;}
  const airborne=jumpCount>0||Math.abs(jumpVelocity)>2, density=airborne?60:120;
- const count=Math.round(density*airBlend374);g.setDrawRange(0,count);air373.material.opacity=.8*Math.min(1,airBlend374*2);
+ const count=Math.round(density*airBlend374);g.setDrawRange(0,count);air373.material.opacity=.95*Math.min(1,airBlend374*2);
  if(airPrev374){const dx=p.x-airPrev374.x,dy=p.y-airPrev374.y,dz=p.z-airPrev374.z;if(Math.hypot(dx,dy,dz)<150){airX374-=dx*(airborne?1.3:.8);airZ374-=dz*(airborne?1.3:.8);airY374-=dy;}}
  airPrev374={x:p.x,y:p.y,z:p.z};airX374=(airX374+dt*(airborne?3:.65))%34;airZ374=(airZ374+dt*.45)%34;airY374=(airY374+dt*(airZone373===3?-.8:.35))%18;
  const wrap=(v,n)=>((v%n+n)%n)-n*.5;
@@ -5691,7 +5691,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V374</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V375</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
