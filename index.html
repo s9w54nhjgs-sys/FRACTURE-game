@@ -5420,6 +5420,8 @@ function updateRaceGuide399(r,p,g,t){
  // 8 m in tight corridors, 15 m for long runs. Only render the nearby forward window.
  const spacing=rad<=45?8:15,along=Math.max(0,Math.min(len,(p.x-a.x)*raceDir399.x+(p.y-a.y)*raceDir399.y+(p.z-a.z)*raceDir399.z));
  let n=0;const first=Math.max(1,Math.floor((along-12)/spacing)),radius=Math.min(10,Math.max(3,rad*.16));
+ // Rings are stationary within each segment; update the instance buffer only as the viewing window advances.
+ if(r.guideIndex399===r.index&&r.guideFirst399===first&&t-(r.guideAt399||0)<250)return;r.guideIndex399=r.index;r.guideFirst399=first;r.guideAt399=t;
  for(let j=first;j*spacing<len-3&&n<raceRingMax399-1;j++){
   const u=j*spacing;raceDummy399.position.set(a.x+raceDir399.x*u,a.y+raceDir399.y*u,a.z+raceDir399.z*u);
   if(raceDummy399.position.distanceToSquared(p)>900*900)continue;
