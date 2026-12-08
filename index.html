@@ -5614,7 +5614,7 @@ function raceBotTrace406(r,p){
 function raceBotTracePath406(r,b,g,boxes){
  const trace=r.trace406?.[b.i];if(!trace?.length)return null;
  // Join an already flown route only through a clear connector. Never jump over a solid.
- for(let i=trace.length-1;i>=0;i--){
+ for(let i=trace.length-1,tries=0;i>=0&&tries++<70;i-=Math.max(1,Math.floor(trace.length/70))){
   const q=trace[i];if(!raceFree400(q,boxes)||raceFirstBlock400(b.p,q,boxes,true)||raceDist400(b.p,q)<3)continue;
   const path=[b.p,q];let last=q;
   for(let j=i+1;j<trace.length;j++){const v=trace[j];if(!raceFree400(v,boxes)||raceFirstBlock400(last,v,boxes))break;if(raceDist400(last,v)>=3){path.push(v);last=v;}}
@@ -5678,7 +5678,7 @@ function raceBotSpawn404(r){
    if(raceFree400(p,boxes)&&!raceFirstBlock400(q,p,boxes,true)&&!raceFirstBlock400(p,first,boxes)){launch=p;break;}
   }
   if(!launch){const merge=[r.c.start[0],r.c.start[1],r.c.start[2]];if(!raceFirstBlock400(q,merge,boxes,true))launch=merge;}
-  const elite=[0,3,8,11].includes(i),speed=elite?({0:82,3:90,8:98,11:106}[i]):35+((i*7)%7)*3.8+(i%3)*5+i*.6;
+  const elite=[0,3,8,11].includes(i),speed=elite?({0:82,3:90,8:98,11:106}[i]):35+((i*5)%7)*3.8;
   return [{id:i+1,pos:new THREE.Vector3(...q),next:0,cp:0,wait:0,finish:null,dnf:false,elite,speed,dir:new THREE.Vector3(...grid.forward),launch405:launch,transit405:null}];
  });raceBots404.visible=true;
 }
