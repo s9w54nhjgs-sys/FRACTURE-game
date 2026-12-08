@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V390 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V391 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -1077,6 +1077,40 @@ for(const side of [-1,1]){
 }
 const spike=new THREE.Mesh(new THREE.ConeGeometry(.32,2.1,4),petalMat);spike.rotation.x=-Math.PI/2;spike.position.set(0,0,-.55);spike.scale.set(.15,.05,.15);playerRig.add(spike);scene.add(player);player.position.set(0,1.3,0);
 // Equip the actual workshop mesh, retaining the existing movement and combat rig.
+// V391: stable bilateral glide formation using the existing CELL mechanisms.
+let glideVisual391=0,glidePrev391=0;
+const glideQuat391=new THREE.Quaternion(),glideEuler391=new THREE.Euler(),glideDir391=new THREE.Vector3(),glideUp391=new THREE.Vector3(0,1,0);
+function prepareGlide391(parts){
+ const movable=parts.filter(o=>o.userData.cellSpike||o.userData.cellArmor||o.userData.hover);
+ const sides=[[],[]];
+ const data=o=>o.userData.cellSpike||o.userData.cellArmor||o.userData.hover;
+ movable.sort((a,b)=>data(a).base.x-data(b).base.x);
+ movable.forEach((o,i)=>sides[i<Math.floor(movable.length/2)?0:1].push(o));
+ sides.forEach((list,index)=>{
+  const side=index===0?-1:1;
+  list.sort((a,b)=>Math.abs(data(a).base.x)-Math.abs(data(b).base.x));
+  list.forEach((o,i)=>{
+   const d=data(o),u=(i+.5)/list.length;
+   const size=Math.max(.5,Math.hypot(d.base.x,d.base.y,d.base.z)),reach=Math.min(2.6,size*.62);
+   o.userData.glide391={side,u,x:side*(.65+u*2.65+reach*.42),y:d.base.y*.33+(i%3-1)*.20,z:.12+u*1.55+d.base.z*.32};
+  });
+ });
+}
+function deployGlidePart391(o,g){
+ const p=o.userData.glide391;if(!p||g<=.001)return;
+ const e=THREE.MathUtils.smoothstep(g,p.u*.16,.86+p.u*.10);
+ o.position.x=THREE.MathUtils.lerp(o.position.x,p.x,e);
+ o.position.y=THREE.MathUtils.lerp(o.position.y,p.y,e);
+ o.position.z=THREE.MathUtils.lerp(o.position.z,p.z,e);
+ if(o.userData.cellSpike){
+  glideDir391.set(p.side*(.70+.26*p.u),.09+p.y*.06,.70-.20*p.u).normalize();
+  glideQuat391.setFromUnitVectors(glideUp391,glideDir391);
+ }else{
+  glideEuler391.set(.06,p.side*(.26+p.u*.65),p.side*.12);
+  glideQuat391.setFromEuler(glideEuler391);
+ }
+ o.quaternion.slerp(glideQuat391,e);
+}
 let equippedCellMesh=null,equippedHeart=[],equippedNeedsSync=true,equippedParts=[],cellSpikes=[],cellCasings=[],cellLastEject=0,cellWasExtended=false,cellBreakup=0;const cellTmpDir=new THREE.Vector3(),cellWorldPos=new THREE.Vector3(),cellWorldDir=new THREE.Vector3(),cellWorldQuat=new THREE.Quaternion();
 
 // Temporary casing diagnostic: bright cyan sparks and a short metallic high-pitched ring.
@@ -1198,6 +1232,7 @@ function syncEquippedCell(){
  equippedCellMesh.rotation.set(0,0,0);
  playerRig.add(equippedCellMesh);
  equippedParts=[];cellSpikes=[];equippedCellMesh.traverse(o=>{if(o.userData.cellSpike||o.userData.hover||o.userData.cellOrbitSpeed||o.userData.cellOrbitParticle||o.userData.cellOrbitTrack||o.userData.cellArmor){if(o.userData.cellSpike){cellSpikes.push(o);o.userData.pulseChannels=[];for(let k=0;k<3;k++){const c=o.getObjectByName('cellPulseSegment'+k);if(c)o.userData.pulseChannels.push(c)}if(equippedHeart.length&&o.userData.pulseChannels.length){const tip=new THREE.Mesh(new THREE.SphereGeometry(.055,5,4),new THREE.MeshBasicMaterial({color:0xff2639,transparent:true,opacity:0,depthWrite:false}));tip.position.y=(o.geometry.parameters.height||1)*.5;o.add(tip);o.userData.heartbeatTip=tip}}equippedParts.push(o)}});
+ prepareGlide391(equippedParts);
 }
 const crystals=[];function crystal(x,z){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshStandardMaterial({color:0x8ceaff,roughness:.19,metalness:.18,transparent:true,opacity:.86,flatShading:true}));m.position.set(x,.85,z);scene.add(m);crystals.push(m)}
 [[7,-6],[-9,-7],[13,12],[-17,8],[25,-15],[-23,-19],[39,-22]].forEach(p=>crystal(...p));
@@ -1321,6 +1356,11 @@ for(let i=0;i<3;i++){const w=aerialWallSites[i%aerialWallSites.length],x=w.x+w.w
 const watcher=new THREE.Group();const watcherBlack=new THREE.MeshStandardMaterial({color:0x191817,roughness:.87,metalness:.24,emissive:0x100d0b,emissiveIntensity:.15});const watcherHead341=new THREE.Group();watcherHead341.position.y=4.72;watcher.add(watcherHead341);
 function watcherPart(radius,length,x,y,z,angle=0){const geo=new THREE.CylinderGeometry(radius*.7,radius,length,9,12);const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=1+.19*Math.sin(y*21+x*31)+.11*Math.cos(z*43-y*13);p.setXYZ(i,x*f+.025*Math.sin(y*5),y,z*f);}geo.computeVertexNormals();const m=new THREE.Mesh(geo,watcherBlack);m.position.set(x,y,z);m.rotation.z=angle;if(y>=5){m.position.y-=4.72;watcherHead341.add(m);}else watcher.add(m)}
 watcherPart(.085,.95,0,4.02,0);watcherPart(.047,3.65,-.14,1.83,0,-.035);watcherPart(.047,3.65,.14,1.83,0,.035);watcherPart(.035,3.65,-.23,2.58,0,-.035);watcherPart(.035,3.65,.23,2.58,0,.035);watcherPart(.048,.65,0,4.55,0);watcherPart(.105,.32,0,3.62,0);
+// V391: continuous thin sculptural shoulders, overlapping torso and upper arms.
+for(const side of [-1,1]){
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.018,4.34,0),new THREE.Vector3(side*.075,4.37,0),new THREE.Vector3(side*.128,4.4,0),new THREE.Vector3(side*.17,4.39,0),new THREE.Vector3(side*.18,4.27,0)]);
+ watcher.add(new THREE.Mesh(new THREE.TubeGeometry(curve,12,.041,6,false),watcherBlack));
+}
 watcherPart(.105,.48,0,5,0);const eyeWhite=new THREE.MeshBasicMaterial({color:0xf4fbff,depthTest:true,toneMapped:false}),eyeRed=new THREE.MeshBasicMaterial({color:0xff1d24,depthTest:true,toneMapped:false});
 // V390: faceless WATCHER; keep gaze mechanics independent of visible eyes.
 const watcherEyes=[];
@@ -5207,7 +5247,10 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  const rollScatter=rollActive?Math.pow(Math.sin(Math.PI*rollP),1.3):0;
  const combatScatter=Math.max(chargeLevel*.95,dashMorph*(dashChain===2?1.25:.85),iaiMorph*1.15);
  const scatter=Math.max(rollScatter,combatScatter);
- glideMorph=THREE.MathUtils.lerp(glideMorph,gliding&&jumpVelocity<0&&jumpCount>0?1:0,Math.min(1,0.016*9));playerRig.scale.set(needleActive?.22:1+glideMorph*1.15,needleActive?.22:1-glideMorph*.58,needleActive?3.8:1+glideMorph*.25);
+ const glideFrame391=glidePrev391?Math.max(0,Math.min(.05,(t-glidePrev391)/1000)):1/60;glidePrev391=t;
+ glideMorph=THREE.MathUtils.lerp(glideMorph,gliding&&jumpVelocity<0&&jumpCount>0&&!done?1:0,1-Math.exp(-8*glideFrame391));
+ glideVisual391=needleActive||t<dashUntil||t<iaiUntil||charging||strike>.05?0:glideMorph;
+ playerRig.scale.set(needleActive?.22:1,needleActive?.22:1-glideVisual391*.12,needleActive?3.8:1+glideVisual391*.06);
  playerRig.rotation.z=rollActive&&!verticalDoubleJump?Math.PI*2*rollEase:0;
  playerRig.rotation.x=rollActive&&!verticalDoubleJump?Math.sin(Math.PI*rollP)*.1:0;
  playerRig.rotation.y=rollActive&&verticalDoubleJump?Math.PI*2*rollEase:0;
@@ -5216,6 +5259,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  equippedCellMesh.rotation.y+=(equippedCellMesh.userData.cellAuraSpin?.008+velocity*.018:0);
  equippedCellMesh.rotation.x=Math.sin(t*.0015)*.055-velocity*.12;
  equippedCellMesh.rotation.z=Math.sin(t*.002)*.035+bank*.14;
+ if(glideVisual391>.001){const g=glideVisual391;equippedCellMesh.rotation.y*=1-g;equippedCellMesh.rotation.x*=1-g*.7;equippedCellMesh.rotation.z*=1-g*.65;}
  const legacyHull=equippedCellMesh.getObjectByName('leviathanOuterHull');if(legacyHull){legacyHull.quaternion.copy(equippedCellMesh.quaternion).invert();if(Math.hypot(moveVX,moveVZ)>1){const heading=Math.atan2(-moveVX,-moveVZ)-yaw;legacyHull.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),heading));}}
  equippedCellMesh.scale.setScalar(.43*(1+Math.sin(t*.0023)*.025+morph*.09));
  const phase=(t*.001)%2.15;
@@ -5334,6 +5378,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
    o.position.set(b.x+d.x*release,b.y+d.y*release+Math.sin(t*.0025*hover.speed+hover.phase)*.1,b.z+d.z*release);
    o.rotation.y+=.004+drive*.025;o.rotation.z=Math.sin(t*.002+hover.phase)*.1+extend*.42;
   }
+  deployGlidePart391(o,glideVisual391);
  }
  }
 
@@ -5341,9 +5386,14 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  f.mesh.position.x=f.baseX+f.side*(rollScatter*(verticalDoubleJump?.95:.55)+combatScatter*.9);
  f.mesh.position.y=-.12+rollScatter*(verticalDoubleJump?.85:.2)+combatScatter*.35+(t<dashUntil&&dashChain===2?.25:0);
  f.mesh.position.z=.1-combatScatter*.45-(verticalDoubleJump?rollScatter*.5:0);
- f.mesh.rotation.y=f.side*(.12+rollScatter*.5+combatScatter*.7)
+ f.mesh.rotation.y=f.side*(.12+rollScatter*.5+combatScatter*.7);
+ f.mesh.position.x+=f.side*glideVisual391*(f.baseX*f.side>.9?1.12:.56);
+ f.mesh.position.z+=glideVisual391*(f.baseX*f.side>.9?.72:.35);
+ f.mesh.rotation.y-=f.side*glideVisual391*.55;
 }
- for(const p of petals){const r=.52+vent341(t)*1.5+morph*.45+rollScatter*(verticalDoubleJump?1.4:.75)+combatScatter*1.2;p.m.position.set(Math.cos(p.a)*r,Math.sin(p.a*2)*morph*.12+combatScatter*(Math.cos(p.a*2)*.48)+(verticalDoubleJump?rollScatter*(.6+Math.sin(p.a)*.55):0),Math.sin(p.a)*r-combatScatter*.5);p.m.rotation.y=p.a+morph*.7+scatter*1.2;p.m.rotation.z=morph*.45+scatter*.7}shell.scale.set(1-morph*.32+hitPulse*.18-scatter*.14,1-morph*.32-hitPulse*.32-scatter*.14,1-morph*.32+hitPulse*.12-scatter*.14);core.scale.setScalar(1+morph*.45+chargeLevel*.3+hitPulse*.25+scatter*.14);spike.scale.set(.15+strike*.9*attackPower,.05+strike*1.15*attackPower,.15+strike*.9*attackPower);spike.position.z=-.5-strike*.8-iaiMorph*.9;for(let i=sparks.length-1;i>=0;i--){const s=sparks[i],age=(t-s.born)/(s.life||430);if(age<0)continue;if(s.delayed){s.m.visible=true;s.delayed=false}if(age>=1){scene.remove(s.m);sparks.splice(i,1)}else{const step=Math.min(.05,Math.max(0,(t-(s.prev||s.born))/1000));s.prev=t;s.m.position.x+=s.vx*step;s.m.position.y+=(s.vy-(s.gravity||8)*age)*step;
+ for(const p of petals){const r=.52+vent341(t)*1.5+morph*.45+rollScatter*(verticalDoubleJump?1.4:.75)+combatScatter*1.2;p.m.position.set(Math.cos(p.a)*r,Math.sin(p.a*2)*morph*.12+combatScatter*(Math.cos(p.a*2)*.48)+(verticalDoubleJump?rollScatter*(.6+Math.sin(p.a)*.55):0),Math.sin(p.a)*r-combatScatter*.5);p.m.rotation.y=p.a+morph*.7+scatter*1.2;p.m.rotation.z=morph*.45+scatter*.7;
+ if(glideVisual391>.001){const idx=Math.round(p.a/(Math.PI/2)),side=idx<2?1:-1,outer=idx%2===0,g=glideVisual391;p.m.position.x=THREE.MathUtils.lerp(p.m.position.x,side*(outer?1.32:.72),g);p.m.position.y=THREE.MathUtils.lerp(p.m.position.y,outer?-.12:.13,g);p.m.position.z=THREE.MathUtils.lerp(p.m.position.z,outer?.7:.28,g);p.m.rotation.y=THREE.MathUtils.lerp(p.m.rotation.y,side*.55,g);p.m.rotation.z=THREE.MathUtils.lerp(p.m.rotation.z,side*.25,g);}
+ }shell.scale.set(1-morph*.32+hitPulse*.18-scatter*.14,1-morph*.32-hitPulse*.32-scatter*.14,1-morph*.32+hitPulse*.12-scatter*.14);core.scale.setScalar(1+morph*.45+chargeLevel*.3+hitPulse*.25+scatter*.14);spike.scale.set(.15+strike*.9*attackPower,.05+strike*1.15*attackPower,.15+strike*.9*attackPower);spike.position.z=-.5-strike*.8-iaiMorph*.9;for(let i=sparks.length-1;i>=0;i--){const s=sparks[i],age=(t-s.born)/(s.life||430);if(age<0)continue;if(s.delayed){s.m.visible=true;s.delayed=false}if(age>=1){scene.remove(s.m);sparks.splice(i,1)}else{const step=Math.min(.05,Math.max(0,(t-(s.prev||s.born))/1000));s.prev=t;s.m.position.x+=s.vx*step;s.m.position.y+=(s.vy-(s.gravity||8)*age)*step;
  if(s.m.position.y<.1){
   s.m.position.y=.1;
   if(s.slimy){s.vy=0;s.vx*=Math.exp(-3.6*step);s.vz*=Math.exp(-3.6*step);s.m.scale.x+=step*.55;s.m.scale.z+=step*.55;s.m.scale.y=Math.max(.035,s.m.scale.y*(1-5*step))}
@@ -5710,7 +5760,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V390</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V391</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
