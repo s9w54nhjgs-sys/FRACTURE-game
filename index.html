@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V384 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V385 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2831,7 +2831,7 @@ function createStreamedTerrain(key){
    // Do not draw a second coplanar shell: it caused GPU z-fighting.
    // The water and distant lower shell already provide depth cues.
    // Soft shafts through the torn crown; lightweight transparent cones.
-   // V384: feathered daylight ribbons aligned to the broken crown; no extra lights.
+   // V385: feathered daylight ribbons aligned to the broken crown; no extra lights.
    const rayCanvas=document.createElement('canvas');rayCanvas.width=128;rayCanvas.height=256;const rc=rayCanvas.getContext('2d'),im=rc.createImageData(128,256);
    for(let y=0;y<256;y++)for(let x=0;x<128;x++){const u=x/127,v=y/255,k=(y*128+x)*4;im.data[k]=255;im.data[k+1]=248;im.data[k+2]=226;im.data[k+3]=Math.round(255*Math.pow(Math.sin(Math.PI*u),2.4)*Math.min(1,v*14)*Math.pow(1-v,1.3));}rc.putImageData(im,0,0);
    const rayTex=new THREE.CanvasTexture(rayCanvas);const shaftMat=new THREE.MeshBasicMaterial({map:rayTex,color:0xfff3dc,transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,blending:THREE.AdditiveBlending});
@@ -3619,7 +3619,7 @@ for(let i=0;i<25;i++){const x=-150+(i%5)*75,z=-210+Math.floor(i/5)*70;mazeBox(x,
 
 mazeFloor(195,160,155,155,skyMazeY+160);
 // V235: rooted columns, broad switchback ramp and two connected upper zones.
-// V384: shared cutout foliage atlas and crossed cards.
+// V385: shared cutout foliage atlas and crossed cards.
 function foliage378(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let i=0;i<64;i++){const a=i*2.39996,r=18+Math.sqrt(i/64)*91,px=128+Math.cos(a)*r,py=128+Math.sin(a)*r; x.save();x.translate(px,py);x.rotate(a+.6);const g=x.createLinearGradient(-15,0,15,0);g.addColorStop(0,'#35592b');g.addColorStop(.5,'#a4c66a');g.addColorStop(1,'#507b35');x.fillStyle=g;x.beginPath();x.moveTo(-17,0);x.quadraticCurveTo(0,-9,17,0);x.quadraticCurveTo(0,9,-17,0);x.fill();x.strokeStyle='#c1d58a';x.lineWidth=.65;x.beginPath();x.moveTo(-15,0);x.lineTo(15,0);x.stroke();x.restore();}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 const foliageMap378=foliage378();
 function underLeaf384(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');for(let j=0;j<9;j++){const a=j*2.39996,px=128+Math.cos(a)*28,py=105+Math.sin(a)*24;x.save();x.translate(px,py);x.rotate(a*.6);x.strokeStyle='#55794b';x.lineWidth=2;x.beginPath();x.moveTo(0,-75);x.quadraticCurveTo(18,0,0,100);x.stroke();for(let k=0;k<9;k++){const y=-65+k*17,w=26*Math.sin((k+1)*Math.PI/11);for(const side of [-1,1]){x.fillStyle=k%2?'#315c3d':'#52794a';x.beginPath();x.moveTo(0,y);x.quadraticCurveTo(side*w,y-17,side*w*1.5,y+9);x.quadraticCurveTo(side*w*.6,y+14,0,y);x.fill();}}x.restore();}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
@@ -3725,6 +3725,9 @@ skyRamp(0,145,sy+160,117.5,154.038461538,sy+160,26);
 const shrubs384=[];for(const [x,y,z,w,h,d] of mazeParts[2]){for(let k=0;k<9;k++){const a=k*2.39996,r=k===0?0:w*.34;shrubs384.push({x:x+Math.cos(a)*r,y:y-h*.5+h*(.32+.32*(k%3)/2),z:z+Math.sin(a)*r,sx:w*.48,hy:h*.42,sz:d*.48,ry:a});}}
 const shrubMat384=new THREE.MeshStandardMaterial({map:foliageMap378,color:0xc2d6a0,alphaTest:.48,side:THREE.DoubleSide,roughness:.92,emissive:0x263b13,emissiveIntensity:.2});
 skyBatch(foliageGeo378(),shrubMat384,shrubs384,p=>p,(d,p)=>{d.position.set(p.x,p.y,p.z);d.rotation.set(0,p.ry,0);d.scale.set(p.sx,p.hy,p.sz);},'leaf');
+// V385: moss carpets, separate upper and lower palettes, no transparent blending.
+function mossAtlas385(dark){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');for(let i=0;i<380;i++){const a=i*2.39996,r=Math.sqrt(i/380)*57,px=64+Math.cos(a)*r,py=64+Math.sin(a)*r;const q=(Math.sin(i*17.3)+1)*.5;x.fillStyle=dark?['#253c29','#3c5837','#63834a'][i%3]:['#4a682b','#769c3b','#a0b85b'][i%3];x.beginPath();x.ellipse(px,py,2+q*4,1+q*2,a,0,Math.PI*2);x.fill();}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+for(const lower of [false,true]){const items=[],mat=new THREE.MeshStandardMaterial({map:mossAtlas385(lower),alphaTest:.48,side:THREE.DoubleSide,roughness:lower?.72:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});const geo=new THREE.PlaneGeometry(2,2);geo.rotateX(-Math.PI/2);for(let i=0;i<160;i++){const a=i*2.39996,r=lower?25+(i%19)*2:35+(i%21)*1.8;const x=(lower?0:195)+Math.cos(a)*r,z=(lower?-65:160)+Math.sin(a)*r;if(lower&&(Math.abs(x)<14||((x+42)/29)**2+((z+65)/47)**2<1))continue;items.push({x,y:skyMazeY+(lower?142:160)+.16,z,r:1.1+(i%7)*.38,a});}skyBatch(geo,mat,items,p=>p,(d,p)=>{d.position.set(p.x,p.y,p.z);d.rotation.set(0,p.a,0);d.scale.set(p.r,1,p.r*.75);},'grass');}
 const skyBuckets324=new Map();
 for(let j=0;j<3;j++)for(const p of mazeParts[j]){
  const [x,y,z,w,h,d]=p;if(j===2)continue;let mat=j===0?(h<3?'skyCarbon':h<24?'skyStone':Math.max(w,d)<20?'skyTitanium':'skyCeramic'):(h<12?'skyLight':Math.min(w,d)<10?'skyGlass':h>90?'skyHeat':Math.max(w,d)>100?'skyPanel':Math.abs(x)<100?'skyMirror':'skyAlloy');
@@ -5706,7 +5709,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V384</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V385</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
