@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V393 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V394 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -5216,13 +5216,58 @@ const remnantTest=document.createElement('button');remnantTest.textContent='TEST
 let skyShotAt=-Infinity;
 let rangedHeld=false,rangedLast=-10000;
 const rangedRay=new THREE.Raycaster(),rangedDir=new THREE.Vector3(),rangedOrigin=new THREE.Vector3();
+// V394: passive autonomous acquisition, manual fire, independent of camera steering.
+let coreLock394=null,coreLockCandidate394=null,coreLockSince394=0,coreLockScan394=-Infinity,coreLockHudAt394=0;
+const lockPoint394=new THREE.Vector3(),lockScreen394=new THREE.Vector3(),lockRay394=new THREE.Vector3();
+const lockHud394=document.createElement('div');lockHud394.style.cssText='position:fixed;z-index:9;pointer-events:none;display:none;transform:translate(-50%,-50%);width:48px;height:48px;color:#a8faff;border:1px solid currentColor;border-radius:7px;box-shadow:0 0 9px #5bdef855;text-align:center;font:700 10px monospace';const lockLabel394=document.createElement('div');lockLabel394.style.cssText='position:absolute;top:52px;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 0 5px #08141d';lockHud394.appendChild(lockLabel394);document.body.appendChild(lockHud394);
+function lockValid394(a){return !!(a&&a.m.visible&&a.u.hp>0&&(a.s?specialEnemies.includes(a.u):enemies.includes(a.m)));}
+function lockPointAt394(a){return lockPoint394.copy(a.m.position).add(new THREE.Vector3(0,.25,0));}
+function lockClearRay394(a){
+ const end=lockPointAt394(a),start=camera.position,dist=end.distanceTo(start);
+ if(dist<2)return true;
+ const steps=Math.min(180,Math.ceil(dist/1.1));lockRay394.subVectors(end,start);
+ for(let i=1;i<steps;i++){
+  const f=i/steps,x=start.x+lockRay394.x*f,y=start.y+lockRay394.y*f,z=start.z+lockRay394.z*f;
+  if(nearbyHulls(x,z).some(b=>y>b.bottom&&y<b.top&&hullContains(b,x,z,y-.5)))return false;
+  if(y<3&&nearbyBoxes309(solidStructures,x,z).some(b=>Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2))return false;
+  if((Math.abs(x)>350||Math.abs(z)>350)&&streamedBuildingBlockers(x,z,y-.5).length)return false;
+  if(y>340&&y<560&&nearbyBoxes309(skyCitySolids,x,z).some(b=>y>b.bottom&&y<b.top&&Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2))return false;
+  if(y>=skyMazeY-140&&skySolids().some(b=>Math.abs(y-b.y)<b.h/2&&Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2))return false;
+  if(reservoirWallHit(x,z,y))return false;
+ }
+ return true;
+}
+function lockScreenOK394(a,limit){lockScreen394.copy(lockPointAt394(a)).project(camera);return lockScreen394.z>-1&&lockScreen394.z<1&&Math.abs(lockScreen394.x)<limit&&Math.abs(lockScreen394.y)<limit;}
+function lockActive394(){return !done&&!window.fractureMenuOpen&&!document.hidden&&scopeActive&&!needleActive&&watcherMode!=='killRush'&&watcherMode!=='afkKill'&&coreX393.name==='AUTO LOCK';}
+function updateLock394(t){
+ if(!lockActive394()){coreLock394=coreLockCandidate394=null;coreLockSince394=0;lockHud394.style.display='none';return;}
+ if(t-coreLockScan394>=200){
+  coreLockScan394=t;const range=120*(coreInfo393()?.variant?.range||1);
+  if(!lockValid394(coreLock394)||coreLock394.m.position.distanceTo(player.position)>range*1.12||!lockScreenOK394(coreLock394,1.03)||!lockClearRay394(coreLock394))coreLock394=null;
+  if(!coreLock394){
+   const candidates=[];
+   for(const a of coreTargets393(range)){if(!lockValid394(a)||!lockScreenOK394(a,.78))continue;const score=lockScreen394.x**2+lockScreen394.y**2+a.m.position.distanceTo(player.position)/range*.18;candidates.push({a,score});}
+   candidates.sort((a,b)=>a.score-b.score);const next=candidates.slice(0,3).map(x=>x.a).find(lockClearRay394)||null;
+   if(next?.m!==coreLockCandidate394?.m){coreLockCandidate394=next;coreLockSince394=t;}
+   if(next&&t-coreLockSince394>=350)coreLock394=next;
+  }
+ }
+ const a=coreLock394||coreLockCandidate394;
+ if(!lockValid394(a)||!lockScreenOK394(a,1.03)){lockHud394.style.display='none';return;}
+ lockHud394.style.display='block';lockHud394.style.left=(50+lockScreen394.x*50)+'%';lockHud394.style.top=(50-lockScreen394.y*50)+'%';lockHud394.style.color=coreLock394?'#8effd6':'#ffd58c';
+ if(t-coreLockHudAt394>=100){coreLockHudAt394=t;lockLabel394.textContent=(coreLock394?'LOCKED':'ACQUIRING')+' / '+Math.round(a.m.position.distanceTo(player.position))+'m';}
+}
+function guidedLock394(){
+ const a=coreLock394,range=120*(coreInfo393()?.variant?.range||1);
+ return lockActive394()&&lockValid394(a)&&a.m.position.distanceTo(player.position)<=range*1.12&&lockScreenOK394(a,1.03)&&lockClearRay394(a)?a:null;
+}
 function fireRanged(t){
  if(done||window.fractureMenuOpen||!scopeActive)return;
  const light=cellWeight==='light'||cellWeight==='ultralight',heavy=cellWeight==='heavy',interval=massCurve(220,450,850);
  if(t-rangedLast<interval)return;rangedLast=t;
  if(fieldCargo.shield<1){notify('NO SHIELD AMMO');return;}fieldCargo.shield--;fieldHUD();
- camera.getWorldDirection(rangedDir);rangedOrigin.copy(camera.position);rangedRay.set(rangedOrigin,rangedDir);rangedRay.far=1800;
- let target=null,dist=1800;
+ const guided=guidedLock394();camera.getWorldDirection(rangedDir);rangedOrigin.copy(camera.position);if(guided)rangedDir.subVectors(lockPointAt394(guided),rangedOrigin).normalize();rangedRay.set(rangedOrigin,rangedDir);rangedRay.far=1800;
+ let target=guided?{mesh:guided.m,kind:guided.s?'special':'normal',u:guided.u}:null,dist=guided?lockPointAt394(guided).distanceTo(rangedOrigin):1800;
  function consider(mesh,kind,u){if(!mesh.visible)return;mesh.updateWorldMatrix(true,true);const hits=rangedRay.intersectObject(mesh,true);let d=hits.length?hits[0].distance:Infinity;const center=mesh.getWorldPosition(new THREE.Vector3());center.y+=.5;const along=center.clone().sub(rangedOrigin).dot(rangedDir);if(along>0&&along<dist&&rangedRay.ray.distanceSqToPoint(center)<Math.pow(Math.min(3,1.2+along*.001),2))d=Math.min(d,along);if(d<dist){dist=d;target={mesh,kind,u};}}
  for(const e of enemies)if(e.userData.type!=='decoy'&&e.position.distanceTo(rangedOrigin)<1800)consider(e,'normal',e.userData);
  for(const u of specialEnemies)if(u.g.position.distanceTo(rangedOrigin)<1800)consider(u.g,'special',u);
@@ -5796,6 +5841,7 @@ for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];if(dt>0&&!(t<cor
 // Temporary telescope: zoom camera and stream chunks along the view ray.
 const speedFX=Math.hypot(moveVX,moveVZ,jumpVelocity,t<dashUntil?38:0),speedFXAmount=done||scopeActive?0:Math.min(1,Math.max(0,(speedFX-18)/180));const desiredFov=THREE.MathUtils.lerp(scopeActive?16:78+speedFXAmount*42,128,needleCamEase);const glideFX=gliding&&jumpCount>0&&!done&&!scopeActive?Math.min(1,Math.max(0,(speedFX-12)/95)):0;speedStreaks.style.opacity=String(needleActive?1:Math.max(speedFXAmount*.85,glideFX));glideBlur.style.opacity=String(needleActive?.9:glideFX*.95);updateNeedleHeat(t);updateThermalZones(t);updateFlightWake333(t,speedFX,glideFX);
 if(Math.abs(camera.fov-desiredFov)>.05){camera.fov+=(desiredFov-camera.fov)*(needleCameraBlend>0?.55:.18);camera.updateProjectionMatrix();}
+camera.updateMatrixWorld();updateLock394(t);
 if(scopeActive){const view=new THREE.Vector3();camera.getWorldDirection(view);scopeFocusX=camera.position.x+view.x*520;scopeFocusZ=camera.position.z+view.z*520;}// Camera-local flyby: side clearance stays fixed even during turns.
 for(const shard of casingShards){
  if(!shard.mesh.visible)continue;
@@ -5906,7 +5952,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V393</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V394</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -5975,4 +6021,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=393"></script><script src="./legacy-cells.js?v=302"></script><script type="module" src="./cell-preview.js?v=325"></script></body></html>
+</script><script src="./rebirth.js?v=394"></script><script src="./legacy-cells.js?v=302"></script><script type="module" src="./cell-preview.js?v=325"></script></body></html>
