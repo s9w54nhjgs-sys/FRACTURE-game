@@ -1859,10 +1859,10 @@ function legacySkill(){
  notify('CORE // '+name);
 }
 legacyButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();legacySkill()});
-function startDash(){const now=performance.now();if(now<coreX393.debtUntil||now<coreX393.until&&['ANCHOR','CRYSTALLIZE'].includes(coreX393.mode))return;if(testFlight){dashUntil=now+390;return;}if(done||dashCharges<=0)return;
+function startDash(){const now=performance.now();if(now<coreX393.debtUntil&&dashCharges<=0||now<coreX393.until&&['ANCHOR','CRYSTALLIZE'].includes(coreX393.mode))return;if(testFlight){dashUntil=now+390;return;}if(done||dashCharges<=0)return;
  if(beehiveDebuffLevel(now)>=.66&&dashChain>=1&&now<dashChainUntil){notify('BEEHIVE // DOUBLE DASH DISABLED');return;}
  dashChain=now<dashChainUntil?Math.min(2,dashChain+1):1;dashChainUntil=now+850;
- dashCharges--;dashRechargeAt.push(now+massCurve(2000,2400,3600));lastDash=now;
+ dashCharges--;if(now>=coreX393.debtUntil)dashRechargeAt.push(now+massCurve(2000,2400,3600));lastDash=now;
  dashUntil=now+(dashChain===2?390:300);dashBurstUntil=now+180;
  // Dash blasts droplets off the camera immediately.
  waterLensDashAt=now;waterLensUntil=Math.min(waterLensUntil,now+230);waterLens.style.transform='translateX(18px) scale(1.05)';
@@ -5228,8 +5228,8 @@ function fireRanged(t){
  for(const u of specialEnemies)if(u.g.position.distanceTo(rangedOrigin)<1800)consider(u.g,'special',u);
  if(!levi.dead&&player.position.y>skyMazeY-100){skyLeviathan.updateWorldMatrix(true,false);const o=skyLeviathan.worldToLocal(rangedOrigin.clone()),v=skyLeviathan.worldToLocal(rangedOrigin.clone().add(rangedDir)).sub(o);const a=v.x*v.x/2240**2+v.y*v.y/340**2+v.z*v.z/540**2,b=2*(o.x*v.x/2240**2+o.y*v.y/340**2+o.z*v.z/540**2),c=o.x*o.x/2240**2+o.y*o.y/340**2+o.z*o.z/540**2-1,D=b*b-4*a*c;if(D>=0&&a>0){const q=(-b-Math.sqrt(D))/(2*a),w=(-b+Math.sqrt(D))/(2*a),d=q>=0?q:w>=0?w:Infinity;if(d<dist){dist=d;target={kind:'levi'};}}}
  const beamEnd340=rangedOrigin.clone().addScaledVector(rangedDir,Math.min(dist,1800));streak340(rangedOrigin.clone().addScaledVector(rangedDir,2),beamEnd340,.065,0x9defff,105,t);if(target)impact(beamEnd340.x,beamEnd340.y,beamEnd340.z,0x8beaff);if(!target){notify('SHOT // MISS');return;}
- const damage=coreAttack393(massCurve(1,1.25,1)*Math.max(.12,Math.exp(-dist/massCurve(180,450,1100)))*(t<coreBuffUntil392?1.4:1),t)*(target.mesh===coreX393.mark&&t<coreX393.markUntil?1.6:1);
- if(target.kind==='levi'){damageLeviathan(Math.max(1,Math.round(1000*damage)),t);}
+ const damage=coreAttack393(massCurve(1,1.25,1)*Math.max(.12,Math.exp(-dist/massCurve(180,450,1100)))*(t<coreBuffUntil392?1.4:1),t)*(target.mesh&&target.mesh===coreX393.mark&&t<coreX393.markUntil?1.6:1);
+ if(target.kind==='levi'){if(damage>0)damageLeviathan(Math.max(1,Math.round(1000*damage)),t);}
  else{const u=target.u,m=target.mesh;u.hp-=Math.max(0,2*damage);cellDamage+=2*damage;coreAfterHit393(m,t);if(target.kind==='normal')u.dormant=false;if(u.hp<=0){dissolveEnemy(m,rangedDir.x,rangedDir.z,target.kind==='special'&&u.type==='pursuer');if(target.kind==='normal')enemies.splice(enemies.indexOf(m),1);else{specialEnemies.splice(specialEnemies.indexOf(u),1);if(u.nest)u.nest.alive=Math.max(0,u.nest.alive-1);}kills++;$('kills').textContent=kills;}}
  notify('SHOT HIT // '+Math.round(dist)+'m');
 }
@@ -5561,7 +5561,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  const skidActive=t<landingSkidUntil&&jumpCount===0&&!climbRamps.some(p=>p.pipeWalk&&Math.abs(player.position.z-p.az)<p.width&&player.position.x>=Math.min(p.ax,p.bx)-3&&player.position.x<=Math.max(p.ax,p.bx)+3);const response=glideFlight?massCurve(4.2,2.8,1.8):(skidActive?((inIndustrialWater(player.position.x,player.position.z)?.43:.65)/landingSkidFactor*(mag>.05?((cellWeight==='light'||cellWeight==='ultralight')?5:cellWeight==='heavy'?.55:1):1)):(mag>.05?4.1:2.2));
  const blend=1-Math.exp(-response*dt*(t<coreX393.until&&['FRICTION','INERTIA'].includes(coreX393.mode)?.06:1));
  if(t<impactLock){moveVX=moveVZ=0;}else if(impactHeld&&glideFlight){const v=Math.hypot(moveVX,moveVZ),a=Math.atan2(desiredVZ,desiredVX),b=Math.atan2(moveVZ,moveVX),ang=b+THREE.MathUtils.clamp(Math.atan2(Math.sin(a-b),Math.cos(a-b)),-dt*1.8,dt*1.8);moveVX=Math.cos(ang)*(v+18*Math.sqrt(impactPower())*dt);moveVZ=Math.sin(ang)*(v+18*dt);}else if(needleActive){moveVX=needleVX;moveVZ=needleVZ;needleStep=Math.min(Math.hypot(moveVX,moveVZ)*dt,Math.max(0,needleLimit-needleDistance));}else if(skidActive&&mag>.05&&Math.hypot(moveVX,moveVZ)>3){const speed=Math.hypot(moveVX,moveVZ),a=Math.atan2(moveVZ,moveVX),b=Math.atan2(desiredVZ,desiredVX),delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));if(Math.abs(delta)>2.35){const v=Math.max(0,speed-35*dt);moveVX=Math.cos(a)*v;moveVZ=Math.sin(a)*v;}else{const rate=massCurve(5.5,2.5,1.1),ang=a+THREE.MathUtils.clamp(delta,-rate*dt,rate*dt);moveVX=Math.cos(ang)*speed;moveVZ=Math.sin(ang)*speed;}}else{moveVX+=(desiredVX-moveVX)*blend;moveVZ+=(desiredVZ-moveVZ)*blend;}
- if(t<coreX393.until&&['ANCHOR','CRYSTALLIZE'].includes(coreX393.mode)){moveVX=moveVZ=0;}
+ if(t<coreX393.until&&['ANCHOR','CRYSTALLIZE'].includes(coreX393.mode)){moveVX=moveVZ=0;dashUntil=iaiUntil=0;}
  if(t<radioLaunchUntil&&dt>0){player.position.x+=radioLaunchVX*dt;player.position.z+=radioLaunchVZ*dt;}
  if(dt>0&&waterslideProgress<0&&t>=radioLaunchUntil){const travelDt=needleActive?needleStep/Math.max(.001,Math.hypot(moveVX,moveVZ)):dt;const nx=player.position.x+moveVX*travelDt,nz=player.position.z+moveVZ*travelDt;
  // A glide hits a wall only if the COMPLETE forward sweep is blocked.
