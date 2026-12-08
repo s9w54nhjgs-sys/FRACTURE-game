@@ -1701,7 +1701,7 @@ let coreTime392=0,coreMaterials392=0,coreKills392={},coreTick392=0,coreFlushAt39
 const coreDir392=new THREE.Vector3(),corePoint392=new THREE.Vector3();
 const coreWall392=new THREE.Mesh(new THREE.SphereGeometry(5,16,10),new THREE.MeshBasicMaterial({color:0x8dcaff,transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide,wireframe:true}));coreWall392.visible=false;scene.add(coreWall392);
 const coreSonar392=document.createElement('div');coreSonar392.style.cssText='position:fixed;left:50%;top:20%;transform:translateX(-50%);z-index:8;pointer-events:none;display:none;color:#a8faff;background:#102a3ddd;padding:8px 12px;border:1px solid #7fefff;border-radius:8px;font:700 12px monospace;white-space:pre-line;text-align:center';document.body.appendChild(coreSonar392);
-function coreMarkInput392(e){if(e.isTrusted===false)return;coreLastInput392=performance.now();coreIdle392=0;}
+function coreMarkInput392(e){if(e.isTrusted===false||e.repeat)return;coreLastInput392=performance.now();coreIdle392=0;}
 for(const ev of ['pointerdown','pointerup','keydown','keyup','wheel','touchstart','touchend'])window.addEventListener(ev,coreMarkInput392,{capture:true,passive:true});
 window.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch'||Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>1)coreMarkInput392(e)},{capture:true,passive:true});
 function flushCore392(){if(coreTime392||coreMaterials392||Object.keys(coreKills392).length){const unlocked=window.fractureCoreProgress392?.(coreTime392,coreMaterials392,coreKills392);coreTime392=0;coreMaterials392=0;coreKills392={};if(unlocked&&!done)notify('LEGACY CORE // AWAKENED');}}
@@ -1716,7 +1716,7 @@ function coreIdleWatch392(t){
  if(!active){coreIdle392=0;flushCore392();return;}
  if(!coreMemory392&&jumpCount===0)coreMemory392={x:player.position.x,y:climbFloor,z:player.position.z};
  const dy=Math.atan2(Math.sin(yaw+freeYaw-coreYaw392),Math.cos(yaw+freeYaw-coreYaw392)),dp=pitch+freePitch-corePitch392;
- const operated=t-coreLastInput392<500||Math.hypot(input.x,input.y)>.08||keys.w||keys.a||keys.s||keys.d||charging||jumpHeld||rangedHeld;
+ const operated=t-coreLastInput392<500;
  if(operated||Math.abs(dy)>.025||Math.abs(dp)>.025){coreIdle392=0;coreYaw392=yaw+freeYaw;corePitch392=pitch+freePitch;}else coreIdle392+=elapsed;
  const c=window.fractureCoreInfo392?.();if(c&&!c.unlocked&&!coreIdleKill392&&coreIdle392<60000)coreTime392+=elapsed/1000;
  if(t-coreFlushAt392>=5000){coreFlushAt392=t;flushCore392();}
@@ -5878,4 +5878,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=392"></script><script src="./legacy-cells.js?v=302"></script><script type="module" src="./cell-preview.js?v=325"></script></body></html>
+</script><script src="./rebirth.js?v=392.1"></script><script src="./legacy-cells.js?v=302"></script><script type="module" src="./cell-preview.js?v=325"></script></body></html>
