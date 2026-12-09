@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V425 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V426 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2599,7 +2599,8 @@ function tankMeshDepth422(p,pad=0){
  const c=[1125,334,1100],d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]);if(d<270-pad||d>287+pad||!tankMesh422)return -Infinity;
  const n=p.map((v,i)=>(v-c[i])/d),r=3+pad,a=p.map((v,i)=>v-n[i]*r),b=p.map((v,i)=>v+n[i]*r),t=tankMeshHit422(a,b);return t===null?-Infinity:r-Math.abs((2*t-1)*r);
 }
-function tankJag421(a){return .50+.105*Math.sin(a*7+1.2)+.065*Math.sin(a*13-1.1)+.032*Math.sin(a*23);}
+// V426: cut the crown back almost to the waterline; one profile for render and collision.
+function tankJag421(a){return .90+.025*Math.sin(a*7+1.2)+.016*Math.sin(a*13-1.1)+.008*Math.sin(a*23);}
 function tankOpening420(x,y,z){const dx=x-1125,dz=z-1100,a=(Math.atan2(dz,dx)+Math.PI*2)%(Math.PI*2),r=Math.hypot(dx,y-334,dz)||1,phi=Math.acos(Math.max(-1,Math.min(1,(y-334)/r))),step=Math.PI*2/56,i=Math.floor(a/step),f=a/step-i,jag=tankJag421(i*step)*(1-f)+tankJag421((i+1)*step)*f;return phi<jag+.012||x<1125&&Math.abs(z-slideEnd.z)<48&&Math.abs(y-slideEnd.y)<45;}
 function tankShellPoint420(p,pad=0){if(tankMesh422)return tankMeshDepth422(p,pad)>0;const [x,y,z]=p,d=Math.hypot(x-1125,y-334,z-1100);return Math.abs(d-282)<3+pad&&!tankOpening420(x,y,z);}
 function tankShellSegment420(a,b,pad=0){if(tankMesh422)return tankMeshHit422(a,b)!==null||tankShellPoint420(a,pad)||tankShellPoint420(b,pad);const u=a.map((n,i)=>n-[1125,334,1100][i]),d=b.map((n,i)=>n-a[i]),A=d.reduce((n,v)=>n+v*v,0);if(A<1e-8)return tankShellPoint420(a,pad);if(tankShellPoint420(a,pad)||tankShellPoint420(b,pad))return true;const B=2*u.reduce((n,v,i)=>n+v*d[i],0);for(const R of [282-2-pad,282,282+2+pad]){const C=u.reduce((n,v)=>n+v*v,0)-R*R,D=B*B-4*A*C;if(D<0)continue;for(const t of [(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)])if(t>=0&&t<=1&&!tankOpening420(...a.map((n,i)=>n+d[i]*t)))return true;}return false;}
@@ -3038,7 +3039,8 @@ function createStreamedTerrain(key){
    const tornGeo=new THREE.BufferGeometry();tornGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));tornGeo.setIndex(indices);tornGeo.computeVertexNormals();
    const tankStart312=group.children.length;const shell=new THREE.Mesh(tornGeo,metal);
    shell.position.set(tx,cy,tz);group.add(shell);
-   const lipY=cy+R*Math.cos(.54),lipR=R*Math.sin(.54);
+   const lipY=waterlineSupport426(),lipR=255; // External supports below the open flight path.
+   function waterlineSupport426(){return cy+155-18;}
    // Torn edge has uneven height: do not place a smooth circular lip over the damage.
    for(let i=0;i<56;i++){const a=i*Math.PI*2/56,b=(i+1)*Math.PI*2/56;
     const jag=tankJag421;
@@ -3047,13 +3049,11 @@ function createStreamedTerrain(key){
     const vb=new THREE.Vector3(tx+R*Math.sin(pb)*Math.cos(b),cy+R*Math.cos(pb),tz+R*Math.sin(pb)*Math.sin(b));
     const delta=vb.clone().sub(va),edge=new THREE.Mesh(new THREE.CylinderGeometry(3,3,delta.length(),6),seam);edge.position.copy(va.add(vb).multiplyScalar(.5));edge.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());group.add(edge);
    }
-   for(const phi of [.72,1.05,1.4,1.85,2.25]){
+   for(const phi of [1.05,1.4,1.85,2.25]){
     const rr=R*Math.sin(phi),yy=cy+R*Math.cos(phi);
     const band=new THREE.Mesh(new THREE.TorusGeometry(rr,2.2,7,56),seam);band.rotation.x=Math.PI/2;band.position.set(tx,yy,tz);group.add(band);
    }
-   // Collision approximates the spherical shell with stacked radial segments, not one giant blocking box.
-   // Radial wall collision is handled analytically; rectangular proxies leaked through the curved shell.
-   for(let h=80;h<570;h+=45){const rr=Math.sqrt(Math.max(0,R*R-(h-cy)*(h-cy)));for(let k=0;k<24;k++){const a=k*Math.PI/12;colliders.push({x:tx+Math.cos(a)*rr,z:tz+Math.sin(a)*rr,w:11,d:11,top:h+20,bottom:h-20,decorativeShell:true});}}
+   // V426: no legacy proxy boxes. Collision is built from the final visible shell triangles below.
    // A single water surface, INSIDE the tank, not on the ground.
    const waterY=cy+155,waterR=Math.sqrt(R*R-155*155)+3;
    const tankWater=new THREE.Mesh(new THREE.CircleGeometry(waterR,96),new THREE.MeshBasicMaterial({color:0x3b99a8,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}));
@@ -3072,7 +3072,7 @@ function createStreamedTerrain(key){
    for(let i=0;i<7;i++){const angle=i*2.39996,rad=35+55*(i%3)/2,top=new THREE.Vector3(tx+Math.cos(angle)*rad,cy+R*Math.cos(.50),tz+Math.sin(angle)*rad),len=155+i*9;
     const geo=new THREE.PlaneGeometry(13+i*3,len);geo.translate(0,-len/2,0);for(let j=0;j<2;j++){const shaft=new THREE.Mesh(geo,shaftMat);shaft.position.copy(top);shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),new THREE.Vector3(.23+Math.cos(angle)*.48,-1,.12+Math.sin(angle)*.48).normalize());shaft.rotateY(j*Math.PI/2);shaft.userData.tankShaft=true;group.add(shaft);}}
    const mossMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0,emissive:0x123b08,emissiveIntensity:.38});const moss=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),mossMat,720),md=new THREE.Object3D(),mc=new THREE.Color();
-   for(let i=0;i<720;i++){const cluster=Math.floor(i/36),a=cluster*2.39996+Math.sin(i*19)*.045,phi=.78+(cluster%7)*.105+Math.cos(i*13)*.035;const rr=R-2;md.position.set(tx+rr*Math.sin(phi)*Math.cos(a),cy+rr*Math.cos(phi),tz+rr*Math.sin(phi)*Math.sin(a));md.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-Math.sin(phi)*Math.cos(a),-Math.cos(phi),-Math.sin(phi)*Math.sin(a)));md.scale.set(.65+i%7*.29,.24+i%5*.21,.65+i%6*.31);md.updateMatrix();moss.setMatrixAt(i,md.matrix);mc.setHSL(.22+(i%9)*.016,.76+(i%3)*.10,i%7===0?.68:.12+(i%6)*.075);moss.setColorAt(i,mc);}moss.instanceMatrix.needsUpdate=true;moss.instanceColor.needsUpdate=true;moss.userData.tankShaft=true;group.add(moss);
+   for(let i=0;i<720;i++){const cluster=Math.floor(i/36),a=cluster*2.39996+Math.sin(i*19)*.045,phi=Math.max(tankJag421(a)+.045,.78+(cluster%7)*.105+Math.cos(i*13)*.035);const rr=R-2;md.position.set(tx+rr*Math.sin(phi)*Math.cos(a),cy+rr*Math.cos(phi),tz+rr*Math.sin(phi)*Math.sin(a));md.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-Math.sin(phi)*Math.cos(a),-Math.cos(phi),-Math.sin(phi)*Math.sin(a)));md.scale.set(.65+i%7*.29,.24+i%5*.21,.65+i%6*.31);md.updateMatrix();moss.setMatrixAt(i,md.matrix);mc.setHSL(.22+(i%9)*.016,.76+(i%3)*.10,i%7===0?.68:.12+(i%6)*.075);moss.setColorAt(i,mc);}moss.instanceMatrix.needsUpdate=true;moss.instanceColor.needsUpdate=true;moss.userData.tankShaft=true;group.add(moss);
    tankWater.rotation.x=-Math.PI/2;tankWater.position.set(tx,waterY,tz);group.add(tankWater);
    tankWater.userData.tankSurface=true;tankWater.userData.canalBase=waterY;canalWaterSurfaces.push(tankWater);
    // Secret entrance: a drone-flock-sized breach and an identifiable bright pipeline mouth.
@@ -3094,12 +3094,11 @@ function createStreamedTerrain(key){
    for(let i=0;i<index.count;i+=3){let hole=false;for(let j=0;j<3;j++){const vi=index.getX(i+j),v=new THREE.Vector3(pos.getX(vi),pos.getY(vi),pos.getZ(vi)).normalize();if(v.dot(holeCenter)>.988)hole=true;}if(!hole)kept.push(index.getX(i),index.getX(i+1),index.getX(i+2));}
    tornGeo.setIndex(kept);tornGeo.computeVertexNormals();tankMesh422=tankMeshBuild422(verts,kept,[tx,cy,tz]);
    for(const o of group.children.slice(tankStart312))o.userData.tankInterior312=true;
-   // Tangible access scaffold and ring walkway.
+   // V426: move both support meshes and their colliders outside the water and open crown.
    for(let a=0;a<Math.PI*2;a+=Math.PI/6){
     const x=tx+Math.cos(a)*lipR,z=tz+Math.sin(a)*lipR;
-    structure(x,lipY/2,z,10,lipY,10,seam,true);
-    // Service ledges on supports give real climbable collision surfaces.
-    for(let h=45;h<lipY;h+=45)platform(x,z,h,18,18);
+    structure(x,lipY/2,z,10,lipY,10,seam,true).userData.tankInterior312=true;
+    for(let h=45;h<lipY;h+=45)platform(x,z,h,18,18).userData.tankInterior312=true;
    }
    // Elevated pipe from ground to reservoir rim: 8 climbable/slideable ramp sections.
    const p0=slideStart,p1=slideEnd; // Open U-trough from tank to industrial area.
@@ -4129,11 +4128,12 @@ industryWarpButton.addEventListener('click',()=>{
  for(const coords of [[0,-4],[1,-4],[0,-3],[1,-3]]){const k=coords.join(',');if(!chunkCache.has(k))chunkCache.set(k,{key:k,loaded:true,lastSeen:performance.now(),score:0});createStreamedTerrain(k);}
  notify('DEV WARP: 巨大電波望遠鏡群 / SUB DOCK 対称位置');
 });
-// Two world-space portals: entry in the industrial zone and arrival on the half-restored crown.
+// V426: normal-mode portal arrives on a small exterior landing, never on a deck across the open crown.
 const portalGeo=new THREE.TorusGeometry(12,1.7,10,32);const portalMat=new THREE.MeshBasicMaterial({color:0x8ff7ff});
 const industryPortal=new THREE.Mesh(portalGeo,portalMat);industryPortal.position.set(industrialPortalLocation.x,industrialPortalLocation.y+9,industrialPortalLocation.z);scene.add(industryPortal);
-const crownPortalMesh=new THREE.Mesh(portalGeo,portalMat);crownPortalMesh.position.set(1125,624,1100);scene.add(crownPortalMesh);
-const crownDeck=new THREE.Mesh(new THREE.CylinderGeometry(85,85,3,48,1,false,0,Math.PI),new THREE.MeshStandardMaterial({color:0x5d737e,metalness:.65,roughness:.55,side:THREE.DoubleSide}));crownDeck.position.set(1125,613,1100);scene.add(crownDeck);climbDecks.push({x:1125,z:1100,h:614.5,w:150,d:110});
+const crownArrival426={x:1375,y:520,z:1100};
+const crownPortalMesh=new THREE.Mesh(portalGeo,portalMat);crownPortalMesh.position.set(crownArrival426.x,crownArrival426.y+11,crownArrival426.z);scene.add(crownPortalMesh);
+const crownDeck=new THREE.Mesh(new THREE.BoxGeometry(28,3,24),new THREE.MeshStandardMaterial({color:0x5d737e,metalness:.65,roughness:.55}));crownDeck.position.set(crownArrival426.x,crownArrival426.y-1.5,crownArrival426.z);scene.add(crownDeck);climbDecks.push({x:crownArrival426.x,z:crownArrival426.z,h:crownArrival426.y,w:28,d:24});
 const resetTravel=(x,y,z)=>{testFlightHeight=y;player.position.set(x,y+1.35,z);climbFloor=y;jumpHeight=0;jumpVelocity=0;jumpCount=0;climbPrevFeet=y;fallPeak=y;moveVX=moveVZ=dashX=dashZ=0;landingSkidUntil=0;gliding=false;glideFlightActive=false;glideInterrupted=false;releaseJump();};
  function jumpNow(){if(testFlight)return;if(done||inIndustrialWater(player.position.x,player.position.z)||jumpCount>=(beehiveDebuffLevel(performance.now())>=1?1:2))return;
  // V108: before jumping after a glide landing, anchor to the actual roof
@@ -5588,7 +5588,7 @@ function updateSkim398(t){
 // V398: local race trial. Same map/physics; ordered checkpoints and separate settlement.
 const raceCourses398={
  garden:{name:'SKYGARDEN / RESERVOIR',start:[-265,1510,-245],gold:180,silver:300,gates:[
-  [-265,1490,-105,35,30,'下層・西回廊'],[-265,1490,105,35,30,'下層・南回廊'],[-155,1490,225,40,30,'下層・出口'],[0,1490,225,45,30,'上層転送','upper'],[235,1655,208,42,40,'上層・出発'],[1125,600,1100,48,48,'割れ口・中央ポータル','tank',[1125,548,1100],null,'tankMouth',{n:[0,-1,0],r:48}], [1125,510,1100,38,17,'タンク内部'],[vortexCenter.x,489,vortexCenter.z,36,18,'渦入口','slide'],[575,23,125,40,35,'排出ゲート'],[640,5,133,30,16,'潜航艦下 / FINISH']]},
+  [-265,1490,-105,35,30,'下層・西回廊'],[-265,1490,105,35,30,'下層・南回廊'],[-155,1490,225,40,30,'下層・出口'],[0,1490,225,45,30,'上層転送','upper'],[235,1655,208,42,40,'上層・出発'],[1125,548,1100,64,64,'開口部・中央ポータル','tank',[1125,530,1100],null,'tankMouth',{n:[0,-1,0],r:64}], [1125,510,1100,38,17,'タンク内部'],[vortexCenter.x,489,vortexCenter.z,36,18,'渦入口','slide'],[575,23,125,40,35,'排出ゲート'],[640,5,133,30,16,'潜航艦下 / FINISH']]},
  fracture:{name:'FRACTURE / BRIDGE',start:[-270,1660,-170],gold:210,silver:360,gates:[
   [-750,1050,-480,120,190,'侵食地帯へ降下'],[-1180,520,-730,115,220,'侵食・外縁'],[-1450,160,-665,55,70,'侵食・巨大結晶北側'],[-1120,105,-550,100,100,'侵食・脱出'],[-170,95,-65,65,75,'BRIDGE 西'],[0,100,-245,65,65,'BRIDGE 北'],[170,105,-65,65,65,'BRIDGE 東'],[0,95,65,65,65,'BRIDGE 南'],[0,88,-65,42,24,'爆風転送','blast'],[0,1490,-65,45,35,'下層到着'],[25,1490,-130,24,30,'柱間 01'],[-25,1490,-180,24,30,'柱間 02'],[25,1490,-230,24,30,'柱間 03'],[0,1490,-265,38,35,'下層 / FINISH']]}
  ,
@@ -6312,7 +6312,7 @@ function raceUpdate398(t){
  const a=[r.prev.x,r.prev.y,r.prev.z],b=[p.x,p.y,p.z],near=raceDist400(a,b)<160;
  let hit=g[10]?near&&raceStrictHit422(a,b,g):near?raceSweep425(a,b,g):Math.hypot(p.x-x,p.z-z)<=rad&&Math.abs(p.y-y)<=dy;
  // If the racer already entered the real open crown, do not force them back above it.
- if(action==='tank'&&!hit&&Math.hypot(p.x-1125,p.z-1100)<48&&p.y>=510&&p.y<=600&&tankInterior312(p)&&!tankShellSegment420(b,g[7],.5))hit=true;
+ if(action==='tank'&&!hit&&Math.hypot(p.x-x,p.z-z)<=rad&&p.y>=elevatedReservoir.waterY-2&&p.y<=y&& !tankShellSegment420(b,g[7],.5))hit=true;
  r.prev.copy(p);
  if(action==='blast'){if(blastFinished&&p.y>skyMazeY-10){r.index++;r.segmentStart.copy(p);r.prev.copy(p);notify('RACE // BLAST CHECKPOINT');}return;}
  if(action==='slide')hit=waterslideProgress>=0;
@@ -6765,7 +6765,7 @@ if(rampFloor>0&&feet<rampFloor&&(climbPrevFeet>=rampFloor-2.5||climbRamps.some(p
  if(playerBubbles.visible){for(let i=0;i<bubbleCount;i++){const phase=(t*.00047+i*.61803398875)%1,ang=i*2.399963;const radius=.3+(i%7)*.12;bubbleDummy.position.set(player.position.x+Math.cos(ang)*radius+Math.sin(t*.001+i)*.14,player.position.y+.2+phase*4.2,player.position.z+Math.sin(ang)*radius);bubbleDummy.scale.setScalar(.55+(i%5)*.19);bubbleDummy.updateMatrix();playerBubbles.setMatrixAt(i,bubbleDummy.matrix);}playerBubbles.instanceMatrix.needsUpdate=true;}
  for(let i=splashRings.length-1;i>=0;i--){const ring=splashRings[i],age=t-ring.born;if(age>1150){scene.remove(ring.mesh);ring.mesh.material.dispose();splashRings.splice(i,1);}else if(age>=0){ring.mesh.scale.setScalar(.6+age*.012);ring.mesh.material.opacity=.55*(1-age/1150);}}
  for(const surface of canalWaterSurfaces){if(surface.userData.tankSurface){const near=tankInterior312(player.position),approach=player.position.y>480&&player.position.y<760&&Math.hypot(player.position.x-1125,player.position.z-1100)<360;surface.visible=near||approach;for(const child of surface.parent?.children||[])if(child.userData.tankShaft)child.visible=near;}if(surface.userData.vortex){const nearVortex=tankInterior312(player.position);surface.visible=nearVortex;if(!nearVortex)continue;surface.rotation.y+=dt*2.5;surface.position.y=elevatedReservoir.waterY+.18+Math.sin(t*.003)*.18;const spray=surface.userData.spray,dummy=surface.userData.sprayDummy;if(spray&&!fractureDiag.tankSpray){for(let i=0;i<spray.count;i++){const phase=(i*.61803398875+t*.00048)%1,angle=i*2.399963+t*.003*(.5+phase),radius=2+22*(1-phase);dummy.position.set(Math.cos(angle)*radius,-2+phase*7+Math.sin(t*.008+i)*1.1,Math.sin(angle)*radius);dummy.scale.setScalar(.35+phase*.95);dummy.rotation.set(t*.003+i,t*.005+i*.7,0);dummy.updateMatrix();spray.setMatrixAt(i,dummy.matrix);}spray.instanceMatrix.needsUpdate=true;}}}
- if(!race398&&!testFlight&&t>portalCooldown&&waterslideProgress<0&&Math.hypot(player.position.x-industrialPortalLocation.x,player.position.z-industrialPortalLocation.z)<9&&climbFloor<15){resetTravel(1125,613,1100);portalCooldown=t+3000;notify('TANK CROWN // STEP OFF TO DIVE');}
+ if(!race398&&!testFlight&&t>portalCooldown&&waterslideProgress<0&&Math.hypot(player.position.x-industrialPortalLocation.x,player.position.z-industrialPortalLocation.z)<9&&climbFloor<15){resetTravel(crownArrival426.x,crownArrival426.y,crownArrival426.z);portalCooldown=t+3000;notify('TANK CROWN // EXTERIOR LANDING');}
 
  if(scene.fog){const nearSecret=Math.hypot(player.position.x-elevatedReservoir.x,player.position.z-elevatedReservoir.z)<226&&player.position.y>450&&player.position.y<510;const fogBlend=tier3FogBlend(player.position.x,player.position.z);tier3FogState.blend=fogBlend;
  const industrialBlend319=THREE.MathUtils.smoothstep(player.position.x,430,550)*(1-THREE.MathUtils.smoothstep(player.position.x,1850,2050))*(1-THREE.MathUtils.smoothstep(Math.abs(player.position.z),350,500))*(1-THREE.MathUtils.smoothstep(player.position.y,220,420));
@@ -6924,7 +6924,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V425</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V426</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -6993,4 +6993,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=425"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=426"></script></body></html>
