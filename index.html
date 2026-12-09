@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V426 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V427 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -1593,7 +1593,7 @@ const eye=document.createElement('button');eye.textContent='◉ LOOK';eye.style.
 function stopFreeLook(){freeLook=false;freeYaw=freePitch=0;}eye.onpointerdown=e=>{e.preventDefault();eye.setPointerCapture(e.pointerId);freeLook=true;lookX=e.clientX;lookY=e.clientY;};eye.onpointermove=e=>{if(!freeLook)return;freeYaw-=(e.clientX-lookX)*.005;freePitch=THREE.MathUtils.clamp(freePitch-(e.clientY-lookY)*.006,-1,1);lookX=e.clientX;lookY=e.clientY;};eye.onpointerup=eye.onpointercancel=eye.onlostpointercapture=stopFreeLook;window.addEventListener('blur',stopFreeLook);
 const needleButton=document.createElement('button');needleButton.textContent='IAI / NEEDLE';needleButton.style.cssText='position:fixed;right:18%;top:43%;z-index:10;color:#aaffff;background:#103b49dd;border:1px solid #9effff;border-radius:12px;padding:12px;touch-action:none;display:none';document.body.appendChild(needleButton);
 let needleHeat=0,needleHeatFlash=0,needleHeatFrame=0,ventStart341=-Infinity,iaiHeat418=0,iaiHeatRate418=.2;
-function iaiWater418(t){return t<waterLensUntil||waterslideProgress>=0||skyWet348||inIndustrialWater(player.position.x,player.position.z);}
+function iaiWater418(t){return t<waterLensUntil||t<waterfallWetUntil427||waterslideProgress>=0||skyWet348||inIndustrialWater(player.position.x,player.position.z);}
 function iaiHeatStep418(heat,rate,dt,distance,limit,active,wet){if(wet)return 0;return Math.max(0,Math.min(1,heat+(active?distance/Math.max(1,limit):-2*rate*dt)));}
 function vent341(t){const a=t-ventStart341;return done?0:THREE.MathUtils.smoothstep(a,0,220)*(1-THREE.MathUtils.smoothstep(a,3000,5200));}const needleHeatCold=new THREE.Color(0xa4faff),needleHeatWarm=new THREE.Color(0xff9a36),needleHeatHot=new THREE.Color(0xff1010),needleHeatColor=new THREE.Color();const needleHeatMesh=new THREE.Mesh(new THREE.OctahedronGeometry(.73,0),new THREE.MeshBasicMaterial({color:0xff1010,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));needleHeatMesh.visible=false;playerRig.add(needleHeatMesh);const needleHeatAura=document.createElement('div');needleHeatAura.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(255,30,5,.32) 100%)';document.body.appendChild(needleHeatAura);function updateNeedleHeat(t){const dt=Math.min(.05,Math.max(0,(t-needleHeatFrame)/1000));needleHeatFrame=t;const wet=iaiWater418(t);if(wet){iaiHeat418=0;needleHeatFlash=0;ventStart341=-Infinity;}else if(!needleActive)iaiHeat418=iaiHeatStep418(iaiHeat418,iaiHeatRate418,dt,0,needleLimit,false,false);const target=Math.max(vent341(t),iaiHeat418,impactHeld?impactHeat:0);needleHeat=wet?0:target;const h=needleHeat;needleHeatColor.copy(h<.6?needleHeatCold:needleHeatWarm).lerp(h<.6?needleHeatWarm:needleHeatHot,h<.6?h/.6:(h-.6)/.4);const pulse=h>.85?.85+.15*Math.sin(t*.025):1;needleHeatMesh.visible=h>.015&&!done;needleHeatMesh.material.color.copy(needleHeatColor);needleHeatMesh.material.opacity=Math.min(.95,h*1.15)*pulse;needleHeatAura.style.opacity=String(done?0:Math.max(0,(h-.55)/.45)*.65*pulse);speedStreaks.style.filter=h>.05?'sepia('+Math.round(h*100)+'%) saturate('+Math.round(100+h*700)+'%) hue-rotate('+Math.round(-35*h)+'deg)':'';}let needleCameraBlend=0;let needleLimit=1000,needleStartClearance=0,needleLow=false,needleStep=0,needleEntrySpeed423=0;
 function raceNeedleSpeed423(v,entry,dt,racing){return racing?Math.min(Math.max(350,entry),v+entry*.5*Math.max(0,dt)):v;}function needleOverheat(t){ventStart341=t;iaiHeat418=1;needleHeat=1;needleHeatFlash=t+3000;releaseNeedle();needleReady=false;glideAutoHold=false;gliding=false;glideFlightActive=false;glideInterrupted=false;releaseJump();const absorbed=Math.min(shield,20);shield-=absorbed;hp=Math.max(0,hp-(20-absorbed));$('shield').textContent=Math.round(shield);$('hp').textContent=Math.round(hp);glassUntil=t;glassDuration=800;drawDamageGlass(true,absorbed>=20);glideCrashFX(player.position.x,climbFloor+jumpHeight+1.2,player.position.z,Math.hypot(moveVX,moveVZ));notify('IAI // OVERHEAT -20');if(hp<=0)finish(false);}
@@ -3926,6 +3926,26 @@ mazeFloor(0,-211.25,35,32.5,sy+142);
 // V423: one continuous, hollow, twisted ancient tree. Doorways are omitted from the actual mesh.
 const ancientRoots421=[],ancientBase423=sy+142,ancientLevels423=[0,12,24,36,48,60,80,105,130,155,180,205,230,255],ancientSides423=48;
 let ancientMesh423=null;
+// V427: the same cylinder defines the free-falling water mesh and its swept cooling volume.
+const ancientFall427={x:-30,z:-94,bottom:ancientBase423+.16,top:ancientBase423+238,r:7.5};
+let waterfallWetUntil427=-Infinity,waterfallLastFX427=-Infinity;
+function waterfallSweep427(ax,ay,az,bx,by,bz,f=ancientFall427){
+ const dx=bx-ax,dy=by-ay,dz=bz-az,R=f.r+.55,x=ax-f.x,z=az-f.z,A=dx*dx+dz*dz,B=2*(x*dx+z*dz),C=x*x+z*z-R*R;
+ if(Math.max(ay,by)<f.bottom-1.1||Math.min(ay,by)>f.top+1.1||Math.max(ax,bx)<f.x-R||Math.min(ax,bx)>f.x+R||Math.max(az,bz)<f.z-R||Math.min(az,bz)>f.z+R)return false;
+ let lo=0,hi=1;if(A<1e-10){if(C>0)return false;}else{const D=B*B-4*A*C;if(D<0)return false;const d=Math.sqrt(D);lo=Math.max(lo,(-B-d)/(2*A));hi=Math.min(hi,(-B+d)/(2*A));}
+ if(Math.abs(dy)<1e-10){if(ay<f.bottom-1.1||ay>f.top+1.1)return false;}else{const u=(f.bottom-1.1-ay)/dy,v=(f.top+1.1-ay)/dy;lo=Math.max(lo,Math.min(u,v));hi=Math.min(hi,Math.max(u,v));}return lo<=hi;
+}
+function waterfallContact427(t,ax,ay,az,bx,by,bz){
+ if(done||Math.max(ay,by)<ancientFall427.bottom-2||Math.min(ay,by)>ancientFall427.top+2)return false;
+ // Ignore teleport jumps but still check the destination itself.
+ if(Math.abs(bx-ax)+Math.abs(by-ay)+Math.abs(bz-az)>120){ax=bx;ay=by;az=bz;}
+ if(!waterfallSweep427(ax,ay,az,bx,by,bz))return false;
+ const hot=iaiHeat418>.025||needleHeat>.025||needleHeatFlash>t||Number.isFinite(ventStart341)&&t-ventStart341<5200;
+ iaiHeat418=0;needleHeat=0;needleHeatFlash=0;ventStart341=-Infinity;waterfallWetUntil427=t+90;
+ if(t-waterfallLastFX427>450){waterfallLastFX427=t;waterLensUntil=Math.max(waterLensUntil,t+650);waterLensDashAt=t-300;}
+ if(hot){needleHeatMesh.visible=false;needleHeatAura.style.opacity='0';flightHeatText.textContent='COOLING 0%';flightHeatBar.style.width='0%';notify('IAI // WATERFALL QUENCH 0%');}
+ return true;
+}
 function ancientProfile423(h,a,inner=false){
  const t=Math.max(0,Math.min(1,h/255)),twist=t*1.35,flare=1+.13*Math.exp(-h/15),taper=(1-.38*t)*flare;
  const cx=19*Math.sin(t*3.2)*t,cz=-65+22*Math.sin(t*4.5)*t;
@@ -3939,7 +3959,7 @@ function ancientTreeData423(){
  for(let wall=0;wall<2;wall++)for(let j=0;j<L;j++)for(let i=0;i<=N;i++){
   const a=(i%N)*Math.PI*2/N,h=ancientLevels423[j],q=ancientProfile423(h,a,wall===1);p.push(...q);
   uv.push(i/N*9+h*.006,h/21);
-  const shade=.85+.10*Math.sin(a*11-h*.052)+.08*Math.sin(a*19+h*.031),m=wall===1?.75:1;colors.push(.78*shade*m,.84*shade*m,.67*shade*m);
+  const shade=.83+.13*Math.sin(a*11-h*.052)+.075*Math.sin(a*19+h*.031),m=wall===1?.83:1,wet=wall===1?Math.max(0,1-Math.hypot(q[0]-ancientFall427.x,q[2]-ancientFall427.z)/55):0,moss=Math.max(0,Math.sin(a*9+h*.073)*Math.sin(a*3-h*.043));colors.push((.78-.12*moss-.09*wet)*shade*m,(.84+.05*moss-.04*wet)*shade*m,(.67-.06*moss+.025*wet)*shade*m);
  }
  const quad=(a,b,c,d,flip=false)=>{if(flip)indices.push(a,c,b,a,d,c);else indices.push(a,b,c,a,c,d);};
  const cell=(j,i)=>{if(j<0||j>=L-1)return false;const a=(i+.5)*Math.PI*2/N,h=(ancientLevels423[j]+ancientLevels423[j+1])*.5,opening=h<36?.40:h<48?.27:h<60?.12:0;return Math.abs(Math.cos(a))>=opening;};
@@ -3969,7 +3989,7 @@ function ancientSF423(root,h,angle,offset=.5){
 }
 {
  const data=ancientTreeData423(),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(data.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(data.uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(data.colors,3));geo.setIndex(data.indices);geo.computeVertexNormals();geo.computeBoundingSphere();
- const mat=rootMat.clone();mat.color.setHex(0x675c42);mat.vertexColors=true;mat.side=THREE.DoubleSide;mat.roughness=1;const trunk=new THREE.Mesh(geo,mat);trunk.name='ANCIENT TREE // HOLLOW TWISTED TRUNK';skyMaze.add(trunk);ancientMesh423=tankMeshBuild422(data.p,data.indices,[0,0,0]);
+ const mat=rootMat.clone();mat.color.setHex(0x675c42);mat.vertexColors=true;mat.side=THREE.DoubleSide;mat.roughness=.92;mat.normalScale.set(.67,.67);const trunk=new THREE.Mesh(geo,mat);trunk.name='ANCIENT TREE // HOLLOW TWISTED TRUNK';skyMaze.add(trunk);ancientMesh423=tankMeshBuild422(data.p,data.indices,[0,0,0]);
  const branches=[],crown=[],vines=[],hangingLeaves=[],up=new THREE.Vector3(0,1,0);
  for(let i=0;i<18;i++){const a=i*2.399963;const h=150+(i%5)*16,q=ancientProfile423(h,a),r=58+(i%4)*23,end=new THREE.Vector3(q[0]+Math.cos(a)*r,ancientBase423+232+(i%6)*13,q[2]+Math.sin(a)*r);
   const mid=new THREE.Vector3(q[0]+Math.cos(a)*r*.53,ancientBase423+h+35,q[2]+Math.sin(a)*r*.53);branches.push([new THREE.Vector3(...q),mid,11-i%4],[mid,end,6-i%3]);
@@ -4015,12 +4035,23 @@ skyRamp(0,145,sy+160,117.5,154.038461538,sy+160,26);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(1,.045,6,48),mazeRock);rim.rotation.x=-Math.PI/2;rim.scale.set(25,43,5);rim.position.set(poolX,poolY+.04,poolZ);skyMaze.add(rim);
  for(let i=0;i<38;i++){const x=-66+seed(i+500)*132,z=-143+seed(i+600)*156;if(Math.abs(x)<15||Math.pow((x-poolX)/29,2)+Math.pow((z-poolZ)/47,2)<1)continue;tree(x,z,iy,12+seed(i+700)*18,i+40);}
  for(let i=0;i<600;i++){const x=-77+seed(i+800)*154,z=-150+seed(i+1500)*170;if(Math.abs(x)<13||Math.pow((x-poolX)/26,2)+Math.pow((z-poolZ)/44,2)<1)continue;const h=.8+seed(i+2200)*2;plant(3,x,iy+h/2,z,.6,h,.6,i,.4);if(i%4===0)plant(2,x,iy+1,z,2,1.3,2,i);}
- // Flowing waterfall, one animated shader, no particle simulation.
- const fallsMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float time;void main(){float f=sin(v.x*95.+sin(v.y*15.+time*2.)*2.)*.5+.5;float s=sin(v.y*42.+time*13.+v.x*9.)*.5+.5;float a=smoothstep(0.,.12,v.x)*smoothstep(0.,.12,1.-v.x);gl_FragColor=vec4(mix(vec3(.27,.61,.65),vec3(.91,.98,1.),f*.6+s*.4),a*(.46+f*.38));}'});
- const fall=new THREE.Mesh(new THREE.PlaneGeometry(13,34),fallsMat);fall.position.set(poolX,iy+17,poolZ-36);skyMaze.add(fall);
- mazeBox(poolX,iy+17,poolZ-39,20,34,5,1);
- const foam=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0xc1e4dc,transparent:true,opacity:.45,depthWrite:false}));foam.rotation.x=-Math.PI/2;foam.scale.set(9,5,1);foam.position.set(poolX,poolY+.04,poolZ-35);skyMaze.add(foam);
- skyMaze.userData.waterfallTime=fallsMat.uniforms.time;
+ // V427: tall free-falling water. Crossed curved ribbons and a shader-driven foam disk; no wall or collider.
+ const wf=ancientFall427,fallP=[],fallUV=[],fallI=[],fallH=wf.top-wf.bottom;
+ for(let k=0;k<3;k++){const a=k*Math.PI/3,ca=Math.cos(a),sa=Math.sin(a),base=fallP.length/3;
+  for(let j=0;j<=16;j++){const v=j/16,w=wf.r*(.82+.18*Math.sin(v*Math.PI)),drift=Math.sin(v*12+k*.7)*.32;for(const side of [-1,1]){fallP.push(wf.x+ca*w*side-sa*drift,wf.bottom+fallH*v,wf.z+sa*w*side+ca*drift);fallUV.push((side+1)/2,v);}}
+  for(let j=0;j<16;j++){const i=base+j*2;fallI.push(i,i+1,i+2,i+1,i+3,i+2);}
+ }
+ const fallGeo=new THREE.BufferGeometry();fallGeo.setAttribute('position',new THREE.Float32BufferAttribute(fallP,3));fallGeo.setAttribute('uv',new THREE.Float32BufferAttribute(fallUV,2));fallGeo.setIndex(fallI);fallGeo.computeBoundingSphere();
+ const fallClock={value:0};
+ const fallsMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,uniforms:{time:fallClock},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float time;void main(){float t=time;float x=v.x;float y=v.y;float strand=pow(.5+.5*sin(x*90.+sin(x*24.+y*12.+t*.3)*2.),3.);float streak=.5+.5*sin(y*112.+t*17.+sin(x*43.)*2.);float fine=.5+.5*sin(x*210.+y*40.+t*9.);float edge=smoothstep(0.,.18,x)*smoothstep(0.,.18,1.-x);float fade=smoothstep(0.,.022,y)*smoothstep(0.,.065,1.-y);float f=clamp(strand*.55+streak*.28+fine*.17,0.,1.);vec3 c=mix(vec3(.22,.47,.51),vec3(.88,.97,.98),f);gl_FragColor=vec4(c,edge*fade*(.14+f*.52));}'});
+ const fall=new THREE.Mesh(fallGeo,fallsMat);fall.name='ANCIENT TREE // FREE FALL COOLING';skyMaze.add(fall);
+ const foamMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,uniforms:{time:fallClock},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float time;void main(){vec2 p=v*2.-1.;float r=length(p);float a=atan(p.y,p.x);float wave=pow(.5+.5*sin(r*40.-time*4.+sin(a*7.)*.8),5.);float edge=1.-smoothstep(.45,1.,r);gl_FragColor=vec4(.78,.94,.92,edge*(.11+.42*wave));}'});
+ const foam=new THREE.Mesh(new THREE.CircleGeometry(11,40),foamMat);foam.rotation.x=-Math.PI/2;foam.position.set(wf.x,poolY+.055,wf.z);skyMaze.add(foam);
+ // Soft impact mist, one crossed mesh and the shared waterfall clock.
+ const mistP=[],mistUV=[],mistI=[];for(let k=0;k<2;k++){const a=k*Math.PI/2,b=mistP.length/3;for(const [u,v] of [[0,0],[1,0],[1,1],[0,1]]){const w=(u-.5)*25;mistP.push(wf.x+Math.cos(a)*w,wf.bottom+v*9,wf.z+Math.sin(a)*w);mistUV.push(u,v);}mistI.push(b,b+1,b+2,b,b+2,b+3);}
+ const mistGeo=new THREE.BufferGeometry();mistGeo.setAttribute('position',new THREE.Float32BufferAttribute(mistP,3));mistGeo.setAttribute('uv',new THREE.Float32BufferAttribute(mistUV,2));mistGeo.setIndex(mistI);
+ const mistMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,uniforms:{time:fallClock},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform float time;void main(){float x=abs(v.x*2.-1.);float a=(1.-smoothstep(.1,1.,x))*(1.-smoothstep(.0,1.,v.y))*smoothstep(0.,.12,v.y);float n=.65+.22*sin(v.x*26.+v.y*12.-time*1.7)+.13*sin(v.x*55.-time*2.);gl_FragColor=vec4(.70,.86,.85,a*n*.24);}'});
+ const mist=new THREE.Mesh(mistGeo,mistMat);skyMaze.add(mist);skyMaze.userData.waterfallTime=fallClock;
  for(let k=0;k<batches.length;k++){skyBatch(geos[k],mats[k],batches[k],p=>p,(d,p,m,i)=>{d.position.set(p.x,p.y,p.z);d.rotation.set(0,p.ry,p.rz);d.scale.set(p.sx,p.hy,p.sz);if(p.color!==null)m.setColorAt(i,new THREE.Color(p.color));},['tree','tree','leaf','grass','flower'][k]);}
 }
 // V324: split existing geometry into shared material batches, preserve every transform and collision.
@@ -4030,13 +4061,18 @@ skyBatch(foliageGeo378(),shrubMat384,shrubs384,p=>p,(d,p)=>{d.position.set(p.x,p
 // V389: moss carpets, separate upper and lower palettes, no transparent blending.
 function mossAtlas385(dark){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');for(let i=0;i<380;i++){const a=i*2.39996,r=Math.sqrt(i/380)*57,px=64+Math.cos(a)*r,py=64+Math.sin(a)*r;const q=(Math.sin(i*17.3)+1)*.5;x.fillStyle=dark?['#253c29','#3c5837','#63834a'][i%3]:['#4a682b','#769c3b','#a0b85b'][i%3];x.beginPath();x.ellipse(px,py,2+q*4,1+q*2,a,0,Math.PI*2);x.fill();}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 for(const lower of [false,true]){const items=[],mat=new THREE.MeshStandardMaterial({map:mossAtlas385(lower),alphaTest:.48,side:THREE.DoubleSide,roughness:lower?.72:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});const geo=new THREE.PlaneGeometry(2,2);geo.rotateX(-Math.PI/2);for(let i=0;i<160;i++){const a=i*2.39996,r=lower?25+(i%19)*2:Math.sqrt((Math.sin(i*78.233)*43758.5453)%1+1)*45;const x=(lower?0:195)+Math.cos(a)*r,z=(lower?-65:160)+Math.sin(a)*r;if(lower&&(Math.abs(x)<14||((x+42)/29)**2+((z+65)/47)**2<1))continue;items.push({x,y:skyMazeY+(lower?142:160)+.16,z,r:1.1+(i%7)*.38,a});}skyBatch(geo,mat,items,p=>p,(d,p)=>{d.position.set(p.x,p.y,p.z);d.rotation.set(0,p.a,0);d.scale.set(p.r*(1+.6*Math.sin(p.a)),1,p.r*(.65+.25*Math.cos(p.a)));},'grass');}
+// V427: world-scale edge wear and recessed seams on shared instanced architecture; no extra passes.
+function skyFinish427(src){const mat=src.clone();mat.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSkyLocal427; varying vec3 vSkySize427;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSkyLocal427=position; vSkySize427=vec3(1.);\n#ifdef USE_INSTANCING\nvSkySize427=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSkyLocal427; varying vec3 vSkySize427;').replace('#include <color_fragment>','#include <color_fragment>\nvec3 e=max(vec3(0.),(.5-abs(vSkyLocal427))*vSkySize427); float edge=e.x+e.y+e.z-min(e.x,min(e.y,e.z))-max(e.x,max(e.y,e.z)); float bevel=1.-smoothstep(.04,.23,edge); float seam=smoothstep(.24,.34,edge)*(1.-smoothstep(.34,.66,edge)); float runoff=.5+.5*sin(vSkyLocal427.x*61.+vSkyLocal427.z*49.); diffuseColor.rgb*=1.+bevel*.19-seam*.13-runoff*.045*(.5-vSkyLocal427.y);');
+ };mat.customProgramCacheKey=()=> 'sky-finish-427';return mat;}
 const skyBuckets324=new Map();
 for(let j=0;j<3;j++)for(const p of mazeParts[j]){
  const [x,y,z,w,h,d]=p;if(j===2)continue;let mat=j===0?(h<3?'skyCarbon':h<24?'skyStone':Math.max(w,d)<20?'skyTitanium':'skyCeramic'):(h<12?'skyLight':Math.min(w,d)<10?'skyGlass':h>90?'skyHeat':Math.max(w,d)>100?'skyPanel':Math.abs(x)<100?'skyMirror':'skyAlloy');
  if(typeof mat==='string')mat=skyMaterial324(mat);
  if(!skyBuckets324.has(mat))skyBuckets324.set(mat,[]);skyBuckets324.get(mat).push(p);
 }
-for(const [mat,parts] of skyBuckets324){const mesh=new THREE.InstancedMesh(mazeGeo,mat,parts.length),d=new THREE.Object3D();parts.forEach((p,i)=>{d.position.set(p[0],p[1],p[2]);d.scale.set(p[3],p[4],p[5]);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();skyMaze.add(mesh);}
+for(const [mat,parts] of skyBuckets324){const mesh=new THREE.InstancedMesh(mazeGeo,skyFinish427(mat),parts.length),d=new THREE.Object3D(),c=new THREE.Color();parts.forEach((p,i)=>{d.position.set(p[0],p[1],p[2]);d.scale.set(p[3],p[4],p[5]);d.updateMatrix();mesh.setMatrixAt(i,d.matrix);const v=.88+.12*(.5+.5*Math.sin(p[0]*.17+p[1]*.031+p[2]*.23));c.setRGB(v,v,Math.min(1,v+.018));mesh.setColorAt(i,c);});mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();skyMaze.add(mesh);}
 const blastButton=document.createElement('button');blastButton.textContent='✦ 爆風転送 / SKY CITADEL';
 Object.assign(blastButton.style,{position:'fixed',left:'50%',bottom:'120px',transform:'translateX(-50%)',zIndex:'9000',padding:'12px 16px',border:'1px solid #b9e9f9',borderRadius:'12px',background:'#102534ee',color:'#f0faff',fontWeight:'bold',display:'none',touchAction:'manipulation'});
 document.body.appendChild(blastButton);
@@ -6385,7 +6421,7 @@ let framePrev=0,frameSamples=[];function update(t){requestAnimationFrame(update)
    m.material.opacity=(1-p)*(fractureBroken?.85:.55);
   }
  }else if(fractureShell.visible){fractureShell.visible=false;for(const m of fractureShards)m.visible=false}
-if(window.fractureMenuOpen&&!done)return;if(equippedNeedsSync)syncEquippedCell();
+if(window.fractureMenuOpen&&!done)return;if(equippedNeedsSync)syncEquippedCell();const fallFrameX427=player.position.x,fallFrameY427=climbFloor+jumpHeight+1.35,fallFrameZ427=player.position.z;
  if(coreX393.debtUntil&&t>=coreX393.debtUntil){coreX393.debtUntil=0;dashCharges=2;updateDashDisplay();}
  while(dashRechargeAt.length&&dashRechargeAt[0]<=t){dashRechargeAt.shift();dashCharges=Math.min(2,dashCharges+1);updateDashDisplay()}
 
@@ -6604,7 +6640,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
    if(!canZ)moveVZ=0;
   }
  }
-  const moved=Math.hypot(player.position.x-sx,player.position.z-sz);cellDistance+=moved;if(needleActive){needleDistance=Math.min(needleLimit,needleDistance+moved);if(dt>0&&moved>0)iaiHeatRate418=Math.max(.025,moved/dt/Math.max(1,needleLimit));iaiHeat418=iaiHeatStep418(iaiHeat418,iaiHeatRate418,dt,moved,needleLimit,true,iaiWater418(t));}
+  const wy427=climbFloor+jumpHeight+1.35;waterfallContact427(t,sx,wy427,sz,player.position.x,wy427,player.position.z);const moved=Math.hypot(player.position.x-sx,player.position.z-sz);cellDistance+=moved;if(needleActive){needleDistance=Math.min(needleLimit,needleDistance+moved);if(dt>0&&moved>0)iaiHeatRate418=Math.max(.025,moved/dt/Math.max(1,needleLimit));iaiHeat418=iaiHeatStep418(iaiHeat418,iaiHeatRate418,dt,moved,needleLimit,true,iaiWater418(t));}
  }
  player.rotation.y=needleActive?Math.atan2(-needleVX,-needleVZ):yaw;if(mag>.05&&!needleActive)shell.rotation.y+=dt*1.7;if(t<lungeUntil&&dt>0){const step=dt*5.5,nx=player.position.x+lungeX*step,nz=player.position.z+lungeZ*step;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz}if(t<iaiUntil&&iaiLastHit!==iaiUntil){
  for(const e of [...enemies]){
@@ -6648,6 +6684,7 @@ if(t<iaiUntil&&dt>0){const step=(iaiPower>1?18:11)*dt;const ix=player.position.x
  if(jumpHeight===0&&climbFloor===0){if(slamArmed&&t>=impactLock&&!waterCrossing)heavyImpact(t,0,slamVelocity);else if(t>=impactLock)resolveFallDamage(0,t);if(landingStrike){shockRing(player.position.x,player.position.z,landingStrikePower>1?6.5:4.3,t);const radius=landingStrikePower>1?6.5:4.3;impact(player.position.x,.2,player.position.z);for(const e of [...enemies]){const dx=e.position.x-player.position.x,dz=e.position.z-player.position.z,d=Math.hypot(dx,dz);if(d<radius){e.userData.dormant=false;cellDamage+=landingStrikePower>1?3:1;e.userData.hp-=landingStrikePower>1?3:1;e.userData.stagger=t+650;e.userData.knockX=dx/(d||1)*15;e.userData.knockZ=dz/(d||1)*15;enemyDebris(e.position.x,e.position.y,e.position.z,landingStrikePower>1,dx,dz);if(e.userData.hp<=0){dissolveEnemy(e,dx,dz);enemies.splice(enemies.indexOf(e),1);kills++;$('kills').textContent=kills}}}for(const u of [...specialEnemies]){const dx=u.g.position.x-player.position.x,dz=u.g.position.z-player.position.z;if(Math.hypot(dx,dz)<radius){u.hp-=landingStrikePower>1?3:1;enemyDebris(u.g.position.x,u.g.position.y,u.g.position.z,true,dx,dz,0,false,u.type==='pursuer');if(u.hp<=0){dissolveEnemy(u.g,dx,dz,u.type==='pursuer');specialEnemies.splice(specialEnemies.indexOf(u),1);if(u.nest)u.nest.alive=Math.max(0,u.nest.alive-1);kills++;$('kills').textContent=kills}}}landingStrike=false;hitStopUntil=Math.max(hitStopUntil,t+245)}for(const shard of landingDebris){shard.born=t+100;shard.delayed=true}landingDebris.length=0;const bursts=landedJumpCount===2?3:2;for(let k=0;k<bursts;k++)impact(player.position.x,.12,player.position.z);jumpCount=0;jumpVelocity=0;landedJumpCount=0}}
  // No auto-mantle: ordinary jump, double jump and descending platform landings only.
  // V85: carry glide momentum into a grounded friction slide.
+ waterfallContact427(t,fallFrameX427,fallFrameY427,fallFrameZ427,player.position.x,climbFloor+jumpHeight+1.35,player.position.z);
  let needleLanded=false;if(needleActive&&(jumpCount===0||needleDistance>=needleLimit-.001||iaiHeat418>=.999999)){if(jumpCount===0||(needleLow&&climbFloor+jumpHeight-Math.max(climbFloor,climbDeckUnder(player.position.x,player.position.z,climbFloor+jumpHeight))<=.25)){if(jumpCount>0){climbFloor=Math.max(climbFloor,climbDeckUnder(player.position.x,player.position.z,climbFloor+jumpHeight));jumpHeight=0;jumpCount=0;jumpVelocity=0;}needleLanded=true;releaseNeedle();glideAutoHold=false;gliding=false;glideFlightActive=false;releaseJump();}else if(iaiWater418(t)){releaseNeedle();}else needleOverheat(t);}
  const landedNow=jumpCount===0&&(glideWasActive||needleLanded);
  if(landedNow&&t>=impactLock&&!needleActive&&Math.hypot(moveVX,moveVZ)>7){landingSkidStart=t;landingSkidFactor=1+2*THREE.MathUtils.clamp((Math.hypot(moveVX,moveVZ)-7)/75,0,1);landingSkidUntil=t+(inIndustrialWater(player.position.x,player.position.z)?1260:1900)*landingSkidFactor;}
@@ -6925,7 +6962,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V426</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V427</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -6994,4 +7031,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=426"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=427"></script></body></html>
