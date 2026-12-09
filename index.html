@@ -3764,7 +3764,7 @@ function playerSafeMove(x,z,nx,nz){
  return true;
 }
 function skyVerticalContact(x,z,oldFeet,newFeet){
- let result=newFeet;const rr=282*282-(x-1125)**2-(z-1100)**2;if(rr>0&&Math.min(oldFeet,newFeet)<620&&Math.max(oldFeet,newFeet)>48){const h=Math.sqrt(rr);for(const y of [334-h,334+h]){if(tankOpening420(x,y,z))continue;if(newFeet<oldFeet&&oldFeet>=y&&newFeet<=y)result=Math.max(result,y);if(newFeet>oldFeet&&oldFeet+2.1<=y&&newFeet+2.1>=y)result=Math.min(result,y-2.1);}}if(Math.min(oldFeet,newFeet)<350)for(const b of nearbyHulls(x,z)){if(!(b.bridge418||b.bridge419)||x<b.minX-.3||x>b.maxX+.3||z<b.minZ-.3||z>b.maxZ+.3)continue;const v=bridgeVertical419(b,x,z,.25);if(!v)continue;const top=v[1],bottom=v[0]-2.1;if(newFeet<oldFeet&&oldFeet>=top-.08&&newFeet<=top)result=Math.max(result,top);if(newFeet>oldFeet&&oldFeet<=bottom+.08&&newFeet>=bottom)result=Math.min(result,bottom);}if(newFeet>oldFeet&&oldFeet<560&&newFeet>340)for(const b of nearbyBoxes309(skyCitySolids,x,z)){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const bottom=b.bottom-2.1;if(oldFeet<=bottom&&newFeet>=bottom)result=Math.min(result,bottom);}if(Math.max(oldFeet,newFeet)<skyMazeY-140)return result;
+ let result=newFeet;if(Math.abs(x+1450)<=176&&Math.abs(z+900)<=176&&newFeet<oldFeet){let extent=0;for(let i=0;i<7;i++){const a=(i+.5)*Math.PI*2/7;extent=Math.max(extent,(x+1450)*Math.sin(a)+(z+900)*Math.cos(a));}const top=680*(1-extent/(175*Math.cos(Math.PI/7)));if(top>=0&&oldFeet>=top&&newFeet<=top)result=Math.max(result,top);}const rr=282*282-(x-1125)**2-(z-1100)**2;if(rr>0&&Math.min(oldFeet,newFeet)<620&&Math.max(oldFeet,newFeet)>48){const h=Math.sqrt(rr);for(const y of [334-h,334+h]){if(tankOpening420(x,y,z))continue;if(newFeet<oldFeet&&oldFeet>=y&&newFeet<=y)result=Math.max(result,y);if(newFeet>oldFeet&&oldFeet+2.1<=y&&newFeet+2.1>=y)result=Math.min(result,y-2.1);}}if(Math.min(oldFeet,newFeet)<350)for(const b of nearbyHulls(x,z)){if(!(b.bridge418||b.bridge419)||x<b.minX-.3||x>b.maxX+.3||z<b.minZ-.3||z>b.maxZ+.3)continue;const v=bridgeVertical419(b,x,z,.25);if(!v)continue;const top=v[1],bottom=v[0]-2.1;if(newFeet<oldFeet&&oldFeet>=top-.08&&newFeet<=top)result=Math.max(result,top);if(newFeet>oldFeet&&oldFeet<=bottom+.08&&newFeet>=bottom)result=Math.min(result,bottom);}if(newFeet>oldFeet&&oldFeet<560&&newFeet>340)for(const b of nearbyBoxes309(skyCitySolids,x,z)){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const bottom=b.bottom-2.1;if(oldFeet<=bottom&&newFeet>=bottom)result=Math.min(result,bottom);}if(Math.max(oldFeet,newFeet)<skyMazeY-140)return result;
  for(const b of skySolids()){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const top=b.y+b.h/2,bottom=b.y-b.h/2-2.1;
  if(newFeet<oldFeet&&oldFeet>=top-.08&&newFeet<=top)result=Math.max(result,top);
  if(newFeet>oldFeet&&oldFeet<=bottom+.08&&newFeet>=bottom)result=Math.min(result,bottom);}
@@ -4214,6 +4214,7 @@ function activeBlockers(x,z){
  return hits;
 }
 function hullDepth(b,x,z){
+ if(b.crystal420){const feet=climbFloor+jumpHeight;return Math.max(0,175*(1-Math.max(0,feet)/680)-Math.hypot(x+1450,z+900));}
  if(b.rod420){const feet=climbFloor+jumpHeight;return b.rod420.r+.38-segmentDistance420([x,feet+.25,z],[x,feet+1.85,z],b.rod420.a,b.rod420.b);}
  if(b===reservoirWallBlocker){const feet=climbFloor+jumpHeight,rad=Math.hypot(x-1125,z-1100),rr=Math.sqrt(Math.max(0,282*282-(feet-334)*(feet-334)));return 2.8-Math.abs(rad-rr);}
  if(b.inverse){
@@ -5502,7 +5503,7 @@ const raceCourses398={
 // V419: shuffle bag gives every district once before repeating. Each sector retains its original checkpoints.
 function raceShuffle419(ids,rng=Math.random){const a=ids.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function raceAppend419(c,id){const src=raceCourses398[id];if(c.gates.length){const g=c.gates[c.gates.length-1];g[6]='link';g[7]=src.start.slice();g[8]=src.name;g[5]=g[5].replace(/\s*\/\s*FINISH|FINISH/g,'')+' / NEXT SECTOR';}c.sectors.push(id);for(const g of src.gates)c.gates.push(g.slice());}
-function raceCircuit419(first='random',rng=Math.random){const ids=Object.keys(raceCourses398),order=raceShuffle419(ids,rng);if(ids.includes(first)){order.splice(order.indexOf(first),1);order.unshift(first);}const c={name:'FRACTURE / RANDOM CIRCUIT',start:raceCourses398[order[0]].start.slice(),gates:[],sectors:[],gold:180,silver:360,minSeconds:180};for(const id of order)raceAppend419(c,id);return c;}
+function raceCircuit419(first='random',rng=Math.random){const ids=Object.keys(raceCourses398),order=raceShuffle419(ids,rng);if(ids.includes(first)){order.splice(order.indexOf(first),1);order.unshift(first);}if(order[order.length-1]==='infectionOrbit'){const j=1+Math.floor(rng()*(order.length-2));[order[j],order[order.length-1]]=[order[order.length-1],order[j]];}const c={name:'FRACTURE / RANDOM CIRCUIT',start:raceCourses398[order[0]].start.slice(),gates:[],sectors:[],gold:180,silver:360,minSeconds:180};for(const id of order)raceAppend419(c,id);return c;}
 function raceExtend419(c,rng=Math.random){const last=c.sectors[c.sectors.length-1],bag=raceShuffle419(Object.keys(raceCourses398).filter(id=>id!==last),rng),old=c.gates.length;raceAppend419(c,bag[0]);racePrepare420(c,old-1);return bag[0];}
 function racePrepare420(c,from=0){
  // Only the three new sectors need additional preflight repositioning; preserve original sectors.
@@ -6145,7 +6146,7 @@ function raceUpdate398(t){
  if(action==='blast'){if(blastFinished&&p.y>skyMazeY-10){r.index++;r.segmentStart.copy(p);r.prev.copy(p);notify('RACE // BLAST CHECKPOINT');}return;}
  if(action==='slide')hit=waterslideProgress>=0;
  if(!hit)return;
- if(r.index===r.c.gates.length-1&&sec<r.c.minSeconds){const oldCount=r.c.gates.length;raceExtend419(r.c);action=g[6];for(const b of r.bots404)if(b.finish!==null&&b.cp>=oldCount)b.finish=null;notify('RACE // BONUS SECTOR');}
+ if(r.index===r.c.gates.length-1&&(sec<r.c.minSeconds||crystal)){const oldCount=r.c.gates.length;raceExtend419(r.c);action=g[6];for(const b of r.bots404)if(b.finish!==null&&b.cp>=oldCount)b.finish=null;notify('RACE // BONUS SECTOR');}
  if(action==='upper'||action==='slide'||action==='link')raceTransferCapture414(r,r.index,[p.x,p.y,p.z]);r.index++;r.segmentStart.copy(p);notify('RACE // CP '+r.index+'/'+r.c.gates.length);
  if(action==='upper'){raceFlight398(195,1660,160,r.c.gates[r.index]);r.prev.copy(p);r.segmentStart.copy(p);}
  if(action==='link'){raceCrystalPortal420.visible=false;const dest=g[7];blastFinished=false;r.blastAuto405=false;r.slideStage410=undefined;slideCooldown=0;r.plan400=null;r.nav400=null;r.gateIndex402=-1;raceFlight398(...dest,r.c.gates[r.index]);r.prev.copy(p);r.segmentStart.copy(p);notify('NEXT SECTOR // '+g[8]);}
