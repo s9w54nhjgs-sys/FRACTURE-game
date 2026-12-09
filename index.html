@@ -32,7 +32,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V434 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V435 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -5792,20 +5792,22 @@ raceMarker398=new THREE.Group();raceMarker398.visible=false;scene.add(raceMarker
 raceLinePositions399=new Float32Array(3*96),raceLineGeo399=new THREE.BufferGeometry();
 raceLineGeo399.setAttribute('position',new THREE.BufferAttribute(raceLinePositions399,3).setUsage(THREE.DynamicDrawUsage));
 raceLineGeo399.setDrawRange(0,0);
-raceRay399=new THREE.Line(raceLineGeo399,new THREE.LineBasicMaterial({color:0xe2ffff,transparent:true,opacity:1,depthTest:true,depthWrite:false,fog:false,toneMapped:false}));
+raceRay399=new THREE.Line(raceLineGeo399,new THREE.LineBasicMaterial({color:0x85f5ff,transparent:true,opacity:.88,depthTest:true,depthWrite:false,fog:false,toneMapped:false}));
 raceRay399.frustumCulled=false;raceRay399.renderOrder=9;raceMarker398.add(raceRay399);
  // Fixed-pixel width flight-HUD ribbon, depth tested so walls still occlude the route.
  const n434=95*6,p434=new Float32Array(n434*3),o434=new Float32Array(n434*3),side434=new Float32Array(n434),dir434=new Float32Array(n434),geo434=new THREE.BufferGeometry();
  for(const [k,a,n] of [['position',p434,3],['other',o434,3],['edge',side434,1],['direction',dir434,1]])geo434.setAttribute(k,new THREE.BufferAttribute(a,n).setUsage(THREE.DynamicDrawUsage));
- geo434.setDrawRange(0,0);const mat434=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,forceSinglePass:true,uniforms:{viewport:{value:new THREE.Vector2(innerWidth,innerHeight)}},vertexShader:'attribute vec3 other;attribute float edge;attribute float direction;uniform vec2 viewport;varying float vEdge;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(position,1.);vec4 b=projectionMatrix*modelViewMatrix*vec4(other,1.);vec2 d=(b.xy/max(.001,b.w)-a.xy/max(.001,a.w))*viewport*direction;vec2 n=vec2(-d.y,d.x)/max(.001,length(d));if(a.w>0.&&b.w>0.)a.xy+=n*edge*5.0*a.w/viewport;gl_Position=a;vEdge=edge;}',fragmentShader:'varying float vEdge;void main(){float e=abs(vEdge);vec3 c=mix(vec3(.91,1.,1.),vec3(.035,.35,.43),smoothstep(.26,.72,e));gl_FragColor=vec4(c,1.-smoothstep(.82,1.,e));}'});const ribbon434=new THREE.Mesh(geo434,mat434);ribbon434.frustumCulled=false;ribbon434.renderOrder=9;raceMarker398.add(ribbon434);raceRay399.userData.ribbon434=ribbon434;
-raceRings399=new THREE.InstancedMesh(new THREE.RingGeometry(.885,1,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.96,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}),raceRingMax399);
+ geo434.setDrawRange(0,0);const mat434=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,forceSinglePass:true,uniforms:{viewport:{value:new THREE.Vector2(innerWidth,innerHeight)}},vertexShader:'attribute vec3 other;attribute float edge;attribute float direction;uniform vec2 viewport;varying float vEdge;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(position,1.);vec4 b=projectionMatrix*modelViewMatrix*vec4(other,1.);vec2 d=(b.xy/max(.001,b.w)-a.xy/max(.001,a.w))*viewport*direction;vec2 n=vec2(-d.y,d.x)/max(.001,length(d));if(a.w>0.&&b.w>0.)a.xy+=n*edge*3.0*a.w/viewport;gl_Position=a;vEdge=edge;}',fragmentShader:'varying float vEdge;void main(){float e=abs(vEdge);vec3 c=mix(vec3(.49,.94,1.),vec3(.025,.22,.30),smoothstep(.22,.65,e));float a=(1.-smoothstep(.56,1.,e))*.88;gl_FragColor=vec4(c,a);}'});const ribbon434=new THREE.Mesh(geo434,mat434);ribbon434.frustumCulled=false;ribbon434.renderOrder=9;raceMarker398.add(ribbon434);raceRay399.userData.ribbon434=ribbon434;
+// V435: precision HUD rings with fine arcs and cardinal registration ticks, one instanced draw.
+function raceRingGeo435(){const p=[],idx=[];function arc(a,b,ri,ro,steps){const base=p.length/3;for(let j=0;j<=steps;j++){const t=a+(b-a)*j/steps;for(const r of [ri,ro])p.push(Math.cos(t)*r,Math.sin(t)*r,0);}for(let j=0;j<steps;j++){const k=base+j*2;idx.push(k,k+1,k+2,k+1,k+3,k+2);}}for(let i=0;i<4;i++){const a=i*Math.PI/2;arc(a+.055,a+Math.PI/2-.055,.975,1,12);arc(a-.014,a+.014,.89,1.035,1);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeBoundingSphere();return g;}
+raceRings399=new THREE.InstancedMesh(raceRingGeo435(),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}),raceRingMax399);
 raceRings399.count=0;raceRings399.renderOrder=10;raceRings399.frustumCulled=false;raceRings399.instanceMatrix.setUsage(THREE.DynamicDrawUsage);raceMarker398.add(raceRings399);
 // V402: original large checkpoint ring, independent of the route planner.
-raceGate402=new THREE.Mesh(new THREE.TorusGeometry(1,.073,6,48),new THREE.MeshBasicMaterial({color:0xb6ffff,transparent:true,opacity:1,depthWrite:false,depthTest:true,fog:false,toneMapped:false,side:THREE.DoubleSide}));
+raceGate402=new THREE.Mesh(raceRingGeo435(),new THREE.MeshBasicMaterial({color:0x85f5ff,transparent:true,opacity:.94,depthWrite:false,depthTest:true,fog:false,toneMapped:false,side:THREE.DoubleSide}));
 raceGate402.visible=false;raceGate402.frustumCulled=false;raceGate402.renderOrder=10;raceMarker398.add(raceGate402);
 raceGateScreen402=new THREE.Vector3();
 raceGateHud402=document.createElement('div');
-raceGateHud402.style.cssText='position:fixed;z-index:12;pointer-events:none;display:none;min-width:60px;padding:4px 6px;transform:translate(-50%,-50%);border:1px solid #a6fff0;border-radius:5px;color:#d9ffff;background:#06252dbb;box-shadow:0 0 0 1px #06171c;text-align:center;font:700 10px monospace;line-height:14px;white-space:pre;text-shadow:0 1px 2px #07181c';
+raceGateHud402.style.cssText='position:fixed;z-index:12;pointer-events:none;display:none;min-width:64px;padding:2px 7px;transform:translate(-50%,-50%);border:0;border-left:1px solid #85f5ff88;border-right:1px solid #85f5ff88;color:#85f5ff;text-align:center;font:500 10px monospace;letter-spacing:1px;line-height:14px;white-space:pre;text-shadow:0 0 4px #32dfff88,0 1px 2px #07181c,0 -1px 2px #07181c';
 document.body.appendChild(raceGateHud402);
 
 raceDummy399=new THREE.Object3D(),raceAxis399=new THREE.Vector3(0,0,1),raceDir399=new THREE.Vector3(),raceColor399=new THREE.Color();
@@ -5855,7 +5857,7 @@ function updateRaceGate402(r,p,g,t){
  const v=raceGateScreen402,behind=v.z>1||v.z< -1,off=behind||Math.abs(v.x)>.86||Math.abs(v.y)>.72;
  let nx=v.x,ny=v.y;if(behind){nx=-nx;ny=-ny;}if(!Number.isFinite(nx)||!Number.isFinite(ny)){nx=0;ny=.8;}
  const factor=Math.min(1,.86/Math.max(.001,Math.abs(nx)),.72/Math.max(.001,Math.abs(ny)));nx*=factor;ny*=factor;
- raceGateHud402.style.display='block';raceGateHud402.style.left=(50+nx*50)+'%';raceGateHud402.style.top=(50-ny*50+(off?0:5))+'%';const dd=Math.round(Math.hypot(q[0]-p.x,q[1]-p.y,q[2]-p.z)),dy=Math.round(q[1]-p.y);raceGateHud402.textContent=(off?(behind?'↶ ':'◇ '):'◇ ')+'CP '+(r.index+1)+'\n'+dd+'m '+(dy>5?'↑'+dy:dy< -5?'↓'+(-dy):'');
+ raceGateHud402.style.display='block';raceGateHud402.style.left=(50+nx*50)+'%';raceGateHud402.style.top=(50-ny*50+(off?0:5))+'%';const dd=Math.round(Math.hypot(q[0]-p.x,q[1]-p.y,q[2]-p.z)),dy=Math.round(q[1]-p.y);raceGateHud402.textContent=(off?(behind?'↶ ':'◇ '):'')+'CP '+String(r.index+1).padStart(2,'0')+'\n'+dd+' M'+(dy>5?'  ↑'+dy:dy< -5?'  ↓'+(-dy):'');raceGateHud402.style.opacity=off||!gate||!r.plan400?.complete?'1':'.86';
 }
 function raceInfectionBoxes400(cx,cz){
  const key=cx+','+cz;if(raceProc400.has(key))return raceProc400.get(key);
@@ -5990,16 +5992,16 @@ function updateRaceGuide399(r,p,g,t){
   if(local&&racePathValid401(a,local.path,local.boxes)){plan=local;path=local.path;next=1;best=0;}else{r.nav400=null;r.local401=true;raceWriteLine400([]);raceRings399.count=0;return;}
  }
  r.nav400=path[next];r.local401=!plan.complete;raceWriteLine400([a,...path.slice(next)]);
- raceRay399.material.opacity=1;
+ raceRay399.material.opacity=.88;
  if(r.guideAt400&&t-r.guideAt400<120&&r.guideBest400===next&&!r.local401)return;r.guideAt400=t;r.guideBest400=next;
  const route=[a,...path.slice(next)],spacing=g[3]<=55?8:12;let n=0;
  function ring(q,radius,color){if(n>=raceRingMax399||!raceFree400(q,plan.boxes))return;let size=Math.min(radius,Math.max(.7,q[1]-.5));size=Math.min(size,Math.max(.7,raceGateClearance402(q,plan.boxes)+.35));raceDummy399.position.set(...q);raceDummy399.scale.setScalar(size);raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(color));}
  for(let i=0;i<route.length-1&&n<raceRingMax399-1;i++){
   const x=route[i],y=route[i+1],len=raceDist400(x,y);if(len<.1)continue;raceDir399.set(y[0]-x[0],y[1]-x[1],y[2]-x[2]).normalize();raceDummy399.quaternion.setFromUnitVectors(raceAxis399,raceDir399);
-  for(let d=Math.min(spacing,Math.max(3,len*.5));d<len-1&&n<raceRingMax399-1;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780)continue;ring(q,3.6,0xb4f8ff);}
-  if(i<route.length-2)ring(y,3.6,0xb4f8ff);
+  for(let d=Math.min(spacing,Math.max(3,len*.5));d<len-1&&n<raceRingMax399-1;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780)continue;ring(q,3.6,0x85f5ff);}
+  if(i<route.length-2)ring(y,3.6,0x85f5ff);
  }
- const q=route[route.length-1];ring(q,4.6,plan.complete?0xd1fffa:0x8ae6ff);
+ const q=route[route.length-1];ring(q,4.6,plan.complete?0xc3ffff:0x85f5ff);
  raceRings399.count=n;raceRings399.instanceMatrix.needsUpdate=true;if(raceRings399.instanceColor)raceRings399.instanceColor.needsUpdate=true;
 }
 function raceVelocity425(dest,next,speed,fallbackYaw=0){const dx=next[0]-dest[0],dy=next[1]-dest[1],dz=next[2]-dest[2],d=Math.hypot(dx,dy,dz);if(d<.01)return [-Math.sin(fallbackYaw)*speed,0,-Math.cos(fallbackYaw)*speed];return [dx*speed/d,dy*speed/d,dz*speed/d];}
@@ -7064,7 +7066,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V434</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V435</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -7133,4 +7135,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=434"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=435"></script></body></html>
