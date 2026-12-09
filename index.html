@@ -32,7 +32,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V433 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V434 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2512,7 +2512,7 @@ for(let i=0;i<roofDistrict.length;i++){
   }
  }
 }
-const bridgeStatic419=scene.children.filter(m=>!bridgeBuildBefore419.has(m)&&m.isMesh&&!m.isInstancedMesh&&(m.userData.bridgeSlope419||m.geometry?.type==='BoxGeometry')&&Math.abs(m.position.x)<=380&&Math.abs(m.position.z)<=380);
+const bridgeStatic419=scene.children.filter(m=>!bridgeBuildBefore419.has(m)&&m.isMesh&&!m.isInstancedMesh&&(m.userData.bridgeSlope419||m.geometry?.type==='BoxGeometry')&&Math.abs(m.position.x)<=400&&Math.abs(m.position.z)<=400);
 bridgeBuildBefore419.clear();
 // V143: stream only non-collidable rooftop debris / small architectural dressing.
 // Structural meshes, bridge geometry, collision proxies and glowing landmarks stay loaded.
@@ -3834,7 +3834,7 @@ let skySolidCache=null;
 function skySolids(){if(!skySolidCache){skySolidCache=mazeParts.slice(0,2).flat().map(([x,y,z,w,h,d])=>({x,y,z,w,h,d}));for(const q of skyCoverTrees)skySolidCache.push({x:q.x,y:q.y,z:q.z,w:q.r*2,d:q.r*2,h:q.h});}return skySolidCache;}
 function skyBodyDepth(b,x,z,feet){if(feet>=b.y+b.h/2-.72||feet+2.1<=b.y-b.h/2+.08)return 0;return Math.max(0,Math.min(b.w/2+.48-Math.abs(x-b.x),b.d/2+.48-Math.abs(z-b.z)));}
 function playerSafeMove(x,z,nx,nz){
- const feet=climbFloor+jumpHeight;if(feet<skyMazeY-140)return collisionSafeMove(x,z,nx,nz);
+ const feet=climbFloor+jumpHeight;if(feet<skyMazeY-140){if(feet<350&&!bridgeSweep434(x,z,nx,nz,feet))return false;return collisionSafeMove(x,z,nx,nz);}
  if(Math.abs(nx)>2000||Math.abs(nz)>2000)return true;
  for(const h of [.28,1.05,1.85]){const a=[x,feet+h,z],q=[nx,feet+h,nz];if(!ancientTreePoint423(a,.35)&&ancientTreeSegment423(a,q,.35))return false;if(ancientTreePoint423(a,.35)&&ancientTreePoint423(q,.35)&&Math.hypot(nx-x,nz-z)>.01)return false;}
  const n=Math.max(1,Math.ceil(Math.hypot(nx-x,nz-z)/.4));
@@ -4311,8 +4311,8 @@ window.addEventListener('keyup',e=>{if(e.code==='Space')releaseJump()});
 {
  const bounds=new THREE.Box3(),worldPoint=new THREE.Vector3();
  architecture.updateMatrixWorld(true);
- for(const root of [architecture,expansionCity,radioArray]){root.updateMatrixWorld(true);root.traverse(mesh=>{
-  if(!mesh.isMesh||mesh.isInstancedMesh||!mesh.geometry||!mesh.visible)return;
+ for(const root of [architecture,expansionCity,radioArray,ampWorld,outerCity,artifacts]){root.updateMatrixWorld(true);root.traverse(mesh=>{
+  if(!mesh.isMesh||mesh.isInstancedMesh||!mesh.geometry||!mesh.visible||mesh.userData.highwayCarved)return;
   // V131: include narrow architectural projections, ledges, beams and
   // non-box geometry; keep using the original visual mesh as source.
   const g=mesh.geometry,params=g.parameters||{};
@@ -4320,7 +4320,8 @@ window.addEventListener('keyup',e=>{if(e.code==='Space')releaseJump()});
   bounds.setFromObject(mesh);
   const w=bounds.max.x-bounds.min.x,d=bounds.max.z-bounds.min.z;
   const h=bounds.max.y-bounds.min.y;
-  if(Math.max(w,d,h)<.9||bounds.max.y<.2||((w>160||d>160)&&!(g.type==='BoxGeometry'&&root===architecture&&w<=700&&d<=700&&bounds.max.y>25)))return;
+  const bridgeZone434=g.type==='BoxGeometry'&&Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x),Math.abs(bounds.min.z),Math.abs(bounds.max.z))<=400;
+  if(Math.max(w,d,h)<.9||bounds.max.y<.2||((w>160||d>160)&&!bridgeZone434&&!(g.type==='BoxGeometry'&&root===architecture&&w<=700&&d<=700&&bounds.max.y>25)))return;
   if(g.type!=='BoxGeometry'&&g.type!=='CylinderGeometry'&&g.type!=='ExtrudeGeometry')return;
   // Skip extremely thin decorative stripes that should not behave as walls.
   if(g.type==='BoxGeometry'&&Math.min(params.width,params.height,params.depth)<.12)return;
@@ -4330,7 +4331,7 @@ window.addEventListener('keyup',e=>{if(e.code==='Space')releaseJump()});
   const box={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z,
    bottom:bounds.min.y,top:bounds.max.y,inverse,
    centerX:(local.min.x+local.max.x)/2,centerY:(local.min.y+local.max.y)/2,centerZ:(local.min.z+local.max.z)/2,
-   halfX:(local.max.x-local.min.x)/2,halfY:(local.max.y-local.min.y)/2,halfZ:(local.max.z-local.min.z)/2,bridge419:g.type==='BoxGeometry'&&Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x),Math.abs(bounds.min.z),Math.abs(bounds.max.z))<=400};
+   halfX:(local.max.x-local.min.x)/2,halfY:(local.max.y-local.min.y)/2,halfZ:(local.max.z-local.min.z)/2,bridge419:bridgeZone434,strict419:bridgeZone434};
   const index=buildingHulls.push(box)-1;
   const x0=Math.floor((box.minX-1)/buildingCellSize),x1=Math.floor((box.maxX+1)/buildingCellSize);
   const z0=Math.floor((box.minZ-1)/buildingCellSize),z1=Math.floor((box.maxZ+1)/buildingCellSize);
@@ -4341,7 +4342,7 @@ window.addEventListener('keyup',e=>{if(e.code==='Space')releaseJump()});
  });}
 }
 // V418: match the exact individual boxes used by the BRIDGE terminal/expansion render batches.
-function bridgeBox418(x,y,z,w,h,d){if(Math.min(w,h,d)<.12||Math.max(w,h,d)<.9)return;const box={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,bottom:y-h/2,top:y+h/2,inverse:new THREE.Matrix4().makeTranslation(-x,-y,-z),centerX:0,centerY:0,centerZ:0,halfX:w/2,halfY:h/2,halfZ:d/2,bridge418:true};const index=buildingHulls.push(box)-1;for(let ix=Math.floor((box.minX-1)/buildingCellSize);ix<=Math.floor((box.maxX+1)/buildingCellSize);ix++)for(let iz=Math.floor((box.minZ-1)/buildingCellSize);iz<=Math.floor((box.maxZ+1)/buildingCellSize);iz++){const key=ix+','+iz;if(!buildingCells.has(key))buildingCells.set(key,[]);buildingCells.get(key).push(index);}
+function bridgeBox418(x,y,z,w,h,d){if(Math.min(w,h,d)<.12||Math.max(w,h,d)<.9)return;const box={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,bottom:y-h/2,top:y+h/2,inverse:new THREE.Matrix4().makeTranslation(-x,-y,-z),centerX:0,centerY:0,centerZ:0,halfX:w/2,halfY:h/2,halfZ:d/2,bridge418:true,strict419:true};const index=buildingHulls.push(box)-1;for(let ix=Math.floor((box.minX-1)/buildingCellSize);ix<=Math.floor((box.maxX+1)/buildingCellSize);ix++)for(let iz=Math.floor((box.minZ-1)/buildingCellSize);iz<=Math.floor((box.maxZ+1)/buildingCellSize);iz++){const key=ix+','+iz;if(!buildingCells.has(key))buildingCells.set(key,[]);buildingCells.get(key).push(index);}
  if(w>=2&&d>=2&&box.top>.3)climbDecks.push({x,z,h:box.top,w,d});
 }
 for(const p of expansionPieces)bridgeBox418(p.x,p.y,p.z,p.w,p.h,p.d);
@@ -4349,7 +4350,7 @@ for(const [x,y,z,w,h,d] of titanPieces)bridgeBox418(x,y,z,w,h,d);
 // V419: register the actual direct scene meshes and the exact inclined prism used by slopeMesh.
 function bridgeRegister419(box){const index=buildingHulls.push(box)-1;for(let ix=Math.floor((box.minX-1)/buildingCellSize);ix<=Math.floor((box.maxX+1)/buildingCellSize);ix++)for(let iz=Math.floor((box.minZ-1)/buildingCellSize);iz<=Math.floor((box.maxZ+1)/buildingCellSize);iz++){const key=ix+','+iz;if(!buildingCells.has(key))buildingCells.set(key,[]);buildingCells.get(key).push(index);}}
 for(const mesh of bridgeStatic419){mesh.updateWorldMatrix(true,false);const g=mesh.geometry,bounds=new THREE.Box3().setFromObject(mesh),w=bounds.max.x-bounds.min.x,h=bounds.max.y-bounds.min.y,d=bounds.max.z-bounds.min.z;
- if(bounds.max.y<3||bounds.min.y>350||Math.max(w,h,d)<1||Math.min(w,h,d)<.10)continue;
+ if(bounds.max.y<.3||bounds.min.y>350||Math.max(w,h,d)<1||Math.min(w,h,d)<.10)continue;
  const slope=mesh.userData.bridgeSlope419;let inverse,centerX,centerY,centerZ,halfX,halfY,halfZ;
  if(slope){const {a,b,width,thickness}=slope,dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<.01)continue;const fx=dx/len,fz=dz/len,k=(b.h-a.h)/len;
   inverse=new THREE.Matrix4().set(-fz,0,fx,fz*a.x-fx*a.z,-k*fx,1,-k*fz,-a.h+k*(fx*a.x+fz*a.z),fx,0,fz,-fx*a.x-fz*a.z,0,0,0,1);centerX=0;centerY=-thickness/2;centerZ=len/2;halfX=width/2;halfY=thickness/2;halfZ=len/2;
@@ -4359,6 +4360,10 @@ for(const mesh of bridgeStatic419){mesh.updateWorldMatrix(true,false);const g=me
 }
 // Clip a vertical world-space line against an oriented or sheared local prism.
 function bridgeVertical419(b,x,z,radius=0){const e=b.inverse.elements,origin=[e[0]*x+e[8]*z+e[12],e[1]*x+e[9]*z+e[13],e[2]*x+e[10]*z+e[14]],dir=[e[4],e[5],e[6]],c=[b.centerX,b.centerY,b.centerZ],half=[b.halfX,b.halfY,b.halfZ],pad=[radius*Math.hypot(e[0],e[8]),radius*Math.hypot(e[1],e[9]),radius*Math.hypot(e[2],e[10])];let lo=-Infinity,hi=Infinity;for(let i=0;i<3;i++){const l=c[i]-half[i]-pad[i],h=c[i]+half[i]+pad[i];if(Math.abs(dir[i])<1e-8){if(origin[i]<l||origin[i]>h)return null;continue;}const a=(l-origin[i])/dir[i],z=(h-origin[i])/dir[i];lo=Math.max(lo,Math.min(a,z));hi=Math.min(hi,Math.max(a,z));if(lo>hi)return null;}return [lo,hi];}
+// V434: exact continuous segment vs the existing oriented/sheared structural prism.
+// Three body samples; allow escape from a pre-existing overlap but never entering another solid.
+function bridgeClip434(b,a,z,r=.20){const e=b.inverse.elements,c=[b.centerX,b.centerY,b.centerZ],h=[b.halfX,b.halfY,b.halfZ],p=[r*Math.hypot(e[0],e[8]),r*Math.hypot(e[1],e[9]),r*Math.hypot(e[2],e[10])],loc=v=>[e[0]*v[0]+e[4]*v[1]+e[8]*v[2]+e[12],e[1]*v[0]+e[5]*v[1]+e[9]*v[2]+e[13],e[2]*v[0]+e[6]*v[1]+e[10]*v[2]+e[14]],u=loc(a),v=loc(z);let lo=0,hi=1,inside=true,depth0=Infinity,depth1=Infinity;for(let i=0;i<3;i++){const l=c[i]-h[i]-p[i],q=c[i]+h[i]+p[i],d=v[i]-u[i];inside=inside&&u[i]>l+1e-5&&u[i]<q-1e-5;depth0=Math.min(depth0,u[i]-l,q-u[i]);depth1=Math.min(depth1,v[i]-l,q-v[i]);if(Math.abs(d)<1e-9){if(u[i]<=l||u[i]>=q)return false;}else{const x=(l-u[i])/d,y=(q-u[i])/d;lo=Math.max(lo,Math.min(x,y));hi=Math.min(hi,Math.max(x,y));if(lo>=hi)return false;}}return inside?depth1>depth0+.015:hi>1e-5&&lo<1;}
+function bridgeSweep434(x,z,nx,nz,feet){if(Math.min(x,nx)>410||Math.max(x,nx)<-410||Math.min(z,nz)>410||Math.max(z,nz)<-410||Math.hypot(nx-x,nz-z)<1e-6)return true;const ids=new Set();for(let i=Math.floor((Math.min(x,nx)-1)/buildingCellSize);i<=Math.floor((Math.max(x,nx)+1)/buildingCellSize);i++)for(let j=Math.floor((Math.min(z,nz)-1)/buildingCellSize);j<=Math.floor((Math.max(z,nz)+1)/buildingCellSize);j++)for(const id of buildingCells.get(i+','+j)||[])ids.add(id);for(const id of ids){const b=buildingHulls[id];if(!b.strict419||feet>=b.top-.12||feet+1.95<=b.bottom+.08||Math.max(x,nx)<b.minX-.3||Math.min(x,nx)>b.maxX+.3||Math.max(z,nz)<b.minZ-.3||Math.min(z,nz)>b.maxZ+.3)continue;for(const h of [.28,1.05,1.85])if(bridgeClip434(b,[x,feet+h,z],[nx,feet+h,nz]))return false;}return true;}
 function hullLocal(b,x,y,z){
  return new THREE.Vector3(x,y,z).applyMatrix4(b.inverse);
 }
@@ -5719,7 +5724,7 @@ const raceCourses398={
  garden:{name:'SKYGARDEN / RESERVOIR',start:[-265,1510,-245],gold:180,silver:300,gates:[
   [-265,1490,-105,35,30,'下層・西回廊'],[-265,1490,105,35,30,'下層・南回廊'],[-155,1490,225,40,30,'下層・出口'],[0,1490,225,45,30,'上層転送','upper'],[235,1655,208,42,40,'上層・出発'],[1125,548,1100,64,64,'開口部・中央ポータル','tank',[1125,530,1100],null,'tankMouth',{n:[0,-1,0],r:64}], [1125,510,1100,38,17,'タンク内部'],[vortexCenter.x,489,vortexCenter.z,36,18,'渦入口','slide'],[575,23,125,40,35,'排出ゲート'],[640,5,133,30,16,'潜航艦下 / FINISH']]},
  fracture:{name:'FRACTURE / BRIDGE',start:[-270,1660,-170],gold:210,silver:360,gates:[
-  [-750,1050,-480,120,190,'侵食地帯へ降下'],[-1180,520,-730,115,220,'侵食・外縁'],[-1450,160,-665,55,70,'侵食・巨大結晶北側'],[-1120,105,-550,100,100,'侵食・脱出'],[-170,95,-65,65,75,'BRIDGE 西'],[0,100,-245,65,65,'BRIDGE 北'],[170,105,-65,65,65,'BRIDGE 東'],[0,95,65,65,65,'BRIDGE 南'],[0,88,-65,42,24,'爆風転送','blast'],[0,1490,-65,45,35,'下層到着'],[25,1490,-130,24,30,'柱間 01'],[-25,1490,-180,24,30,'柱間 02'],[25,1490,-230,24,30,'柱間 03'],[0,1490,-265,38,35,'下層 / FINISH']]}
+  [-750,1050,-480,120,190,'侵食地帯へ降下'],[-1180,520,-730,115,220,'侵食・外縁'],[-1450,160,-665,55,70,'侵食・巨大結晶北側'],[-1120,105,-550,100,100,'侵食・脱出'],[-170,95,-65,65,75,'BRIDGE 西'],[0,100,-245,65,65,'BRIDGE 北'],[170,105,-65,65,65,'BRIDGE 東'],[0,95,65,65,65,'BRIDGE 南'],[0,88,-65,42,24,'爆風転送','blast'],[0,1490,-65,12,8,'下層到着'],[0,1510,-65,8,8,'下層・加速'],[15,1510,-80,5,5,'柱間 01'],[25,1510,-130,9,9,'柱間 02'],[-25,1510,-180,9,9,'柱間 03'],[25,1510,-230,9,9,'柱間 04'],[10,1510,-255,5,5,'柱間 05'],[-25,1510,-270,8,8,'柱間 06'],[-85,1510,-260,8,8,'柱間 07'],[-85,1510,-185,8,8,'柱間 08'],[-50,1510,-185,5,5,'柱間 09'],[-25,1510,-145,8,8,'柱間 10'],[25,1510,-145,8,8,'柱間 11'],[99,1510,-145,3,4,'上層・上昇シャフト入口',null,null,null,'skyAscent434',{n:[1,0,0],r:3}],[99,1580,-145,2.5,2.5,'上層・垂直通過',null,null,null,'skyAscent434',{n:[0,1,0],r:2.5,forward:true}],[99,1650,-145,3,3,'上層・シャフト出口',null,null,null,'skyAscent434',{n:[0,1,0],r:3,forward:true}],[105,1650,-210,9,9,'上層・北庭園'],[0,1650,-210,10,10,'古代樹・北回廊'],[0,1642,-170,8,8,'古代樹・北入口'],[0,1630,-125,8,8,'古代樹・内側'],[0,1640,-65,10,8,'古代樹・急上昇開始'],[0,1700,-65,13,13,'古代樹・上昇 I',null,null,null,'skyAscent434',{n:[0,1,0],r:13,forward:true}],[0,1775,-65,13,13,'古代樹・上昇 II',null,null,null,'skyAscent434',{n:[0,1,0],r:13,forward:true}],[0,1840,-80,11,11,'古代樹・上昇 III',null,null,null,'skyAscent434',{n:[0,1,0],r:11,forward:true}],[0,1895,-86,15,15,'古代樹・樹冠 / FINISH',null,null,null,'skyAscent434',{n:[0,1,0],r:15,forward:true}]]}
  ,
  bridgeSlalom:{name:'BRIDGE / TERMINAL SLALOM',start:[0,112,350],gold:120,silver:220,gates:[[-65,112,240,44,28,'南ターミナル'],[-150,110,165,46,28,'西ビル間'],[-80,108,90,44,25,'中央回廊'],[-145,122,-15,46,28,'西塔の間'],[-65,112,-130,44,26,'BRIDGE 北西'],[30,126,-210,46,27,'北回廊'],[135,116,-140,45,28,'東タワー'],[75,110,-20,44,26,'東回廊'],[150,125,110,45,28,'南東ビル間'],[0,115,250,42,25,'FINISH']]},
  skySlalom:{name:'SKY CITY / PILLAR SLALOM',start:[-265,1510,-245],gold:110,silver:200,gates:[[-265,1510,-155,25,20,'西ギャラリー'],[-185,1510,-125,22,20,'柱間 01'],[-185,1510,-25,22,20,'柱間 02'],[-80,1510,5,20,20,'柱間 03'],[-27,1510,-25,16,18,'中央北'],[25,1510,-102,16,18,'中央南'],[80,1510,-125,18,20,'東列'],[160,1510,-125,25,22,'東回廊'],[190,1510,25,25,22,'東ギャラリー'],[155,1510,115,25,22,'南回廊'],[30,1510,225,30,22,'FINISH']]}
@@ -5768,7 +5773,7 @@ function racePrepare420(c,from=0){
  const names=new Set(['tankSlalom','infectionOrbit','skyUpper','bridgeSlalom','fracture']);let offset=0;
  for(const id of c.sectors){const src=raceCourses398[id],end=offset+src.gates.length;
   if(names.has(id)&&end>from){
-   for(let i=Math.max(offset,from);i<end;i++){const g=c.gates[i];if(g[9]==='crystalPortal'||g[6]==='blast'||g[6]==='upper'||g[6]==='slide'||g[6]==='tank')continue;const a=g.slice(0,3),prev=i===offset?(offset===0?c.start:c.gates[offset-1][7]):c.gates[i-1].slice(0,3),next=i+1<end?c.gates[i+1].slice(0,3):a.map((v,k)=>v+(v-prev[k]));const kind=id==='bridgeSlalom'||id==='fracture'&&g[5].startsWith('BRIDGE')?'bridge':g[9];
+   for(let i=Math.max(offset,from);i<end;i++){const g=c.gates[i];if(g[10]||g[9]==='crystalPortal'||g[6]==='blast'||g[6]==='upper'||g[6]==='slide'||g[6]==='tank')continue;const a=g.slice(0,3),prev=i===offset?(offset===0?c.start:c.gates[offset-1][7]):c.gates[i-1].slice(0,3),next=i+1<end?c.gates[i+1].slice(0,3):a.map((v,k)=>v+(v-prev[k]));const kind=id==='bridgeSlalom'||id==='fracture'&&g[5].startsWith('BRIDGE')?'bridge':g[9];
     if(kind==='bridge'||kind==='spikeGap'||kind==='ruinGap'){const chosen=raceCorridor422(g,prev,next,kind);if(chosen){g.splice(0,3,...chosen.q);g[3]=chosen.r;g[4]=chosen.r;g[10]={n:chosen.n,r:chosen.r};continue;}}
     const boxes=raceObstacles400(a,a,2.5),options=raceGoal400(g,boxes,a);const good=options.find(q=>raceGateClearance402(q,boxes)>=4);if(good){g[0]=good[0];g[1]=good[1];g[2]=good[2];if(kind==='bridge'||kind==='spikeGap'||kind==='ruinGap'){const radius=Math.min(10,raceGateClearance402(good,boxes)*.65);g[3]=g[4]=radius;g[10]={n:raceGateNormal422(prev,next),r:radius};}}}
    const start=offset===0?c.start:c.gates[offset-1][7],gate=c.gates[offset];if(start&&offset>=from){const boxes=raceObstacles400(start,start,2);const candidates=[start];for(const dy of [12,25,45,70])for(const dx of [0,16,-16,32,-32])for(const dz of [0,16,-16])candidates.push([start[0]+dx,start[1]+dy,start[2]+dz]);const safe=candidates.find(q=>raceGrid405(q,gate).slots.every(p=>raceFree400(p,boxes)));if(safe)start.splice(0,3,...safe);}
@@ -5787,16 +5792,20 @@ raceMarker398=new THREE.Group();raceMarker398.visible=false;scene.add(raceMarker
 raceLinePositions399=new Float32Array(3*96),raceLineGeo399=new THREE.BufferGeometry();
 raceLineGeo399.setAttribute('position',new THREE.BufferAttribute(raceLinePositions399,3).setUsage(THREE.DynamicDrawUsage));
 raceLineGeo399.setDrawRange(0,0);
-raceRay399=new THREE.Line(raceLineGeo399,new THREE.LineBasicMaterial({color:0x91eaff,transparent:true,opacity:.68,depthTest:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
+raceRay399=new THREE.Line(raceLineGeo399,new THREE.LineBasicMaterial({color:0xe2ffff,transparent:true,opacity:1,depthTest:true,depthWrite:false,fog:false,toneMapped:false}));
 raceRay399.frustumCulled=false;raceRay399.renderOrder=9;raceMarker398.add(raceRay399);
-raceRings399=new THREE.InstancedMesh(new THREE.RingGeometry(.965,1,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.68,depthWrite:false,side:THREE.DoubleSide,fog:false,blending:THREE.AdditiveBlending}),raceRingMax399);
-raceRings399.count=0;raceRings399.frustumCulled=false;raceRings399.instanceMatrix.setUsage(THREE.DynamicDrawUsage);raceMarker398.add(raceRings399);
+ // Fixed-pixel width flight-HUD ribbon, depth tested so walls still occlude the route.
+ const n434=95*6,p434=new Float32Array(n434*3),o434=new Float32Array(n434*3),side434=new Float32Array(n434),dir434=new Float32Array(n434),geo434=new THREE.BufferGeometry();
+ for(const [k,a,n] of [['position',p434,3],['other',o434,3],['edge',side434,1],['direction',dir434,1]])geo434.setAttribute(k,new THREE.BufferAttribute(a,n).setUsage(THREE.DynamicDrawUsage));
+ geo434.setDrawRange(0,0);const mat434=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,forceSinglePass:true,uniforms:{viewport:{value:new THREE.Vector2(innerWidth,innerHeight)}},vertexShader:'attribute vec3 other;attribute float edge;attribute float direction;uniform vec2 viewport;varying float vEdge;void main(){vec4 a=projectionMatrix*modelViewMatrix*vec4(position,1.);vec4 b=projectionMatrix*modelViewMatrix*vec4(other,1.);vec2 d=(b.xy/max(.001,b.w)-a.xy/max(.001,a.w))*viewport*direction;vec2 n=vec2(-d.y,d.x)/max(.001,length(d));if(a.w>0.&&b.w>0.)a.xy+=n*edge*5.0*a.w/viewport;gl_Position=a;vEdge=edge;}',fragmentShader:'varying float vEdge;void main(){float e=abs(vEdge);vec3 c=mix(vec3(.91,1.,1.),vec3(.035,.35,.43),smoothstep(.26,.72,e));gl_FragColor=vec4(c,1.-smoothstep(.82,1.,e));}'});const ribbon434=new THREE.Mesh(geo434,mat434);ribbon434.frustumCulled=false;ribbon434.renderOrder=9;raceMarker398.add(ribbon434);raceRay399.userData.ribbon434=ribbon434;
+raceRings399=new THREE.InstancedMesh(new THREE.RingGeometry(.885,1,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.96,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}),raceRingMax399);
+raceRings399.count=0;raceRings399.renderOrder=10;raceRings399.frustumCulled=false;raceRings399.instanceMatrix.setUsage(THREE.DynamicDrawUsage);raceMarker398.add(raceRings399);
 // V402: original large checkpoint ring, independent of the route planner.
-raceGate402=new THREE.Mesh(new THREE.TorusGeometry(1,.045,5,48),new THREE.MeshBasicMaterial({color:0x91f4ea,transparent:true,opacity:.92,depthWrite:false,depthTest:true,fog:false,side:THREE.DoubleSide}));
+raceGate402=new THREE.Mesh(new THREE.TorusGeometry(1,.073,6,48),new THREE.MeshBasicMaterial({color:0xb6ffff,transparent:true,opacity:1,depthWrite:false,depthTest:true,fog:false,toneMapped:false,side:THREE.DoubleSide}));
 raceGate402.visible=false;raceGate402.frustumCulled=false;raceGate402.renderOrder=10;raceMarker398.add(raceGate402);
 raceGateScreen402=new THREE.Vector3();
 raceGateHud402=document.createElement('div');
-raceGateHud402.style.cssText='position:fixed;z-index:12;pointer-events:none;display:none;width:36px;height:36px;transform:translate(-50%,-50%);border:1px solid #a6fff0;border-radius:50%;color:#c7fff8;box-shadow:0 0 7px #73e4df66;text-align:center;font:700 9px monospace;line-height:36px;text-shadow:0 0 5px #07181c';
+raceGateHud402.style.cssText='position:fixed;z-index:12;pointer-events:none;display:none;min-width:60px;padding:4px 6px;transform:translate(-50%,-50%);border:1px solid #a6fff0;border-radius:5px;color:#d9ffff;background:#06252dbb;box-shadow:0 0 0 1px #06171c;text-align:center;font:700 10px monospace;line-height:14px;white-space:pre;text-shadow:0 1px 2px #07181c';
 document.body.appendChild(raceGateHud402);
 
 raceDummy399=new THREE.Object3D(),raceAxis399=new THREE.Vector3(0,0,1),raceDir399=new THREE.Vector3(),raceColor399=new THREE.Color();
@@ -5846,7 +5855,7 @@ function updateRaceGate402(r,p,g,t){
  const v=raceGateScreen402,behind=v.z>1||v.z< -1,off=behind||Math.abs(v.x)>.86||Math.abs(v.y)>.72;
  let nx=v.x,ny=v.y;if(behind){nx=-nx;ny=-ny;}if(!Number.isFinite(nx)||!Number.isFinite(ny)){nx=0;ny=.8;}
  const factor=Math.min(1,.86/Math.max(.001,Math.abs(nx)),.72/Math.max(.001,Math.abs(ny)));nx*=factor;ny*=factor;
- raceGateHud402.style.display=off||!gate||!r.plan400?.complete?'block':'none';raceGateHud402.style.left=(50+nx*50)+'%';raceGateHud402.style.top=(50-ny*50)+'%';raceGateHud402.textContent='CP '+(r.index+1);
+ raceGateHud402.style.display='block';raceGateHud402.style.left=(50+nx*50)+'%';raceGateHud402.style.top=(50-ny*50+(off?0:5))+'%';const dd=Math.round(Math.hypot(q[0]-p.x,q[1]-p.y,q[2]-p.z)),dy=Math.round(q[1]-p.y);raceGateHud402.textContent=(off?(behind?'↶ ':'◇ '):'◇ ')+'CP '+(r.index+1)+'\n'+dd+'m '+(dy>5?'↑'+dy:dy< -5?'↓'+(-dy):'');
 }
 function raceInfectionBoxes400(cx,cz){
  const key=cx+','+cz;if(raceProc400.has(key))return raceProc400.get(key);
@@ -5952,7 +5961,7 @@ function raceLocal401(a,g,boxes){
  return null;
 }
 function racePathValid401(a,path,boxes){if(path.length<2)return false;return path.slice(1).every((q,i)=>raceFree400(q,boxes)&&!raceFirstBlock400(i===0?a:path[i],q,boxes,i===0));}
-function raceWriteLine400(path){let n=0;for(const q of path.slice(0,96)){raceLinePositions399.set(q,n*3);n++;}raceLineGeo399.setDrawRange(0,n);raceLineGeo399.attributes.position.needsUpdate=true;}
+function raceWriteLine400(path){let n=0;for(const q of path.slice(0,96)){raceLinePositions399.set(q,n*3);n++;}raceLineGeo399.setDrawRange(0,n);raceLineGeo399.attributes.position.needsUpdate=true;const ribbon=raceRay399.userData.ribbon434,g=ribbon.geometry,at=g.attributes;let k=0;for(let i=0;i<n-1;i++){const a=path[i],b=path[i+1];for(const [end,edge] of [[0,-1],[0,1],[1,-1],[0,1],[1,1],[1,-1]]){const p=end?b:a,q=end?a:b;at.position.setXYZ(k,...p);at.other.setXYZ(k,...q);at.edge.setX(k,edge);at.direction.setX(k,end?-1:1);k++;}}g.setDrawRange(0,k);for(const a of Object.values(at))a.needsUpdate=true;ribbon.material.uniforms.viewport.value.set(innerWidth,innerHeight);}
 function updateRaceGuide399(r,p,g,t){
  raceMarker398.visible=!done&&!blastRunning&&waterslideProgress<0;if(!raceMarker398.visible){raceGateHud402.style.display='none';return;}
  updateRaceGate402(r,p,g,t);
@@ -5981,14 +5990,14 @@ function updateRaceGuide399(r,p,g,t){
   if(local&&racePathValid401(a,local.path,local.boxes)){plan=local;path=local.path;next=1;best=0;}else{r.nav400=null;r.local401=true;raceWriteLine400([]);raceRings399.count=0;return;}
  }
  r.nav400=path[next];r.local401=!plan.complete;raceWriteLine400([a,...path.slice(next)]);
- raceRay399.material.opacity=.68+.10*Math.sin(t*.003);
+ raceRay399.material.opacity=1;
  if(r.guideAt400&&t-r.guideAt400<120&&r.guideBest400===next&&!r.local401)return;r.guideAt400=t;r.guideBest400=next;
  const route=[a,...path.slice(next)],spacing=g[3]<=55?8:12;let n=0;
  function ring(q,radius,color){if(n>=raceRingMax399||!raceFree400(q,plan.boxes))return;let size=Math.min(radius,Math.max(.7,q[1]-.5));size=Math.min(size,Math.max(.7,raceGateClearance402(q,plan.boxes)+.35));raceDummy399.position.set(...q);raceDummy399.scale.setScalar(size);raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(color));}
  for(let i=0;i<route.length-1&&n<raceRingMax399-1;i++){
   const x=route[i],y=route[i+1],len=raceDist400(x,y);if(len<.1)continue;raceDir399.set(y[0]-x[0],y[1]-x[1],y[2]-x[2]).normalize();raceDummy399.quaternion.setFromUnitVectors(raceAxis399,raceDir399);
-  for(let d=Math.min(spacing,Math.max(3,len*.5));d<len-1&&n<raceRingMax399-1;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780)continue;ring(q,3.6,0x69c7d6);}
-  if(i<route.length-2)ring(y,3.6,0x69c7d6);
+  for(let d=Math.min(spacing,Math.max(3,len*.5));d<len-1&&n<raceRingMax399-1;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780)continue;ring(q,3.6,0xb4f8ff);}
+  if(i<route.length-2)ring(y,3.6,0xb4f8ff);
  }
  const q=route[route.length-1];ring(q,4.6,plan.complete?0xd1fffa:0x8ae6ff);
  raceRings399.count=n;raceRings399.instanceMatrix.needsUpdate=true;if(raceRings399.instanceColor)raceRings399.instanceColor.needsUpdate=true;
@@ -6707,7 +6716,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  const blend=1-Math.exp(-response*dt*(t<coreX393.until&&['FRICTION','INERTIA'].includes(coreX393.mode)?.06:1));
  if(t<impactLock){moveVX=moveVZ=0;}else if(impactHeld&&glideFlight){const v=Math.hypot(moveVX,moveVZ),a=Math.atan2(desiredVZ,desiredVX),b=Math.atan2(moveVZ,moveVX),ang=b+THREE.MathUtils.clamp(Math.atan2(Math.sin(a-b),Math.cos(a-b)),-dt*1.8,dt*1.8);moveVX=Math.cos(ang)*(v+18*Math.sqrt(impactPower())*dt);moveVZ=Math.sin(ang)*(v+18*dt);}else if(needleActive){const v=Math.hypot(needleVX,needleVZ);if(race398&&v>.001){const next=raceNeedleSpeed423(v,needleEntrySpeed423,dt,true);needleVX*=next/v;needleVZ*=next/v;}moveVX=needleVX;moveVZ=needleVZ;needleStep=Math.min(Math.hypot(moveVX,moveVZ)*dt,Math.max(0,needleLimit-needleDistance));}else if(skidActive&&mag>.05&&Math.hypot(moveVX,moveVZ)>3){const speed=Math.hypot(moveVX,moveVZ),a=Math.atan2(moveVZ,moveVX),b=Math.atan2(desiredVZ,desiredVX),delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));if(Math.abs(delta)>2.35){const v=Math.max(0,speed-35*dt);moveVX=Math.cos(a)*v;moveVZ=Math.sin(a)*v;}else{const rate=massCurve(5.5,2.5,1.1),ang=a+THREE.MathUtils.clamp(delta,-rate*dt,rate*dt);moveVX=Math.cos(ang)*speed;moveVZ=Math.sin(ang)*speed;}}else{moveVX+=(desiredVX-moveVX)*blend;moveVZ+=(desiredVZ-moveVZ)*blend;}
  if(t<coreX393.until&&['ANCHOR','CRYSTALLIZE'].includes(coreX393.mode)){moveVX=moveVZ=0;dashUntil=iaiUntil=0;}
- if(t<radioLaunchUntil&&dt>0){player.position.x+=radioLaunchVX*dt;player.position.z+=radioLaunchVZ*dt;}
+ if(t<radioLaunchUntil&&dt>0){const x=player.position.x,z=player.position.z,nx=x+radioLaunchVX*dt,nz=z+radioLaunchVZ*dt;if(playerSafeMove(x,z,nx,nz)){player.position.x=nx;player.position.z=nz;}else radioLaunchUntil=0;}
  if(dt>0&&waterslideProgress<0&&t>=radioLaunchUntil){const travelDt=needleActive?needleStep/Math.max(.001,Math.hypot(moveVX,moveVZ)):dt;const nx=player.position.x+moveVX*travelDt,nz=player.position.z+moveVZ*travelDt;
  // A glide hits a wall only if the COMPLETE forward sweep is blocked.
  // On a diagonal, retain tangential movement instead of killing both axes.
@@ -6748,7 +6757,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  }
  iaiLastHit=iaiUntil;
 }
-if(t<iaiUntil&&dt>0){const step=(iaiPower>1?18:11)*dt;const ix=player.position.x+iaiX*step,iz=player.position.z+iaiZ*step;if(!collides(ix,player.position.z))player.position.x=ix;if(!collides(player.position.x,iz))player.position.z=iz}if(t<dashUntil&&dt>0){if(t<dashBurstUntil&&Math.random()<dt*13&&sparks.length<240&&grassSurface429(player.position.x,player.position.z,climbFloor+jumpHeight)===null)impact(player.position.x,player.position.y,player.position.z);const dashSpeed=t<dashChargeBoostUntil?38:(dashChain===2?34:25);const dx=dashX*dashSpeed*dt,dz=dashZ*dashSpeed*dt;if(playerSafeMove(player.position.x,player.position.z,player.position.x+dx,player.position.z))player.position.x+=dx;if(playerSafeMove(player.position.x,player.position.z,player.position.x,player.position.z+dz))player.position.z+=dz}
+if(t<iaiUntil&&dt>0){const step=(iaiPower>1?18:11)*dt;const ix=player.position.x+iaiX*step,iz=player.position.z+iaiZ*step;if(playerSafeMove(player.position.x,player.position.z,ix,player.position.z))player.position.x=ix;if(playerSafeMove(player.position.x,player.position.z,player.position.x,iz))player.position.z=iz}if(t<dashUntil&&dt>0){if(t<dashBurstUntil&&Math.random()<dt*13&&sparks.length<240&&grassSurface429(player.position.x,player.position.z,climbFloor+jumpHeight)===null)impact(player.position.x,player.position.y,player.position.z);const dashSpeed=t<dashChargeBoostUntil?38:(dashChain===2?34:25);const dx=dashX*dashSpeed*dt,dz=dashZ*dashSpeed*dt;if(playerSafeMove(player.position.x,player.position.z,player.position.x+dx,player.position.z))player.position.x+=dx;if(playerSafeMove(player.position.x,player.position.z,player.position.x,player.position.z+dz))player.position.z+=dz}
  if(jumpCount>0&&!testFlight){
  // V78: on leaving a raised deck, convert platform elevation to airborne height
  // before integrating gravity. This preserves world-space height across the edge.
@@ -7055,7 +7064,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V433</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V434</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -7124,4 +7133,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=433"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=434"></script></body></html>
