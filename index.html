@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V420 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V421 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2571,7 +2571,8 @@ function segmentDistance420(p,q,a,b){
 function rodBody420(rod,x,z,feet){return segmentDistance420([x,feet+.25,z],[x,feet+1.85,z],rod.a,rod.b)<rod.r+.38;}
 function crystalPoint420(p,pad=0){const [x,y,z]=p;if(y< -pad||y>680+pad)return false;const R=175*Math.max(0,1-y/680),c=Math.cos(Math.PI/7);for(let i=0;i<7;i++){const a=(i+.5)*Math.PI*2/7;if((x+1450)*Math.sin(a)+(z+900)*Math.cos(a)>R*c+pad)return false;}return true;}
 function crystalSegment420(a,b,pad=0){let lo=0,hi=1;const clip=(v,w)=>{if(v<=0&&w<=0)return true;if(v>0&&w>0)return false;const t=v/(v-w);if(v>0)lo=Math.max(lo,t);else hi=Math.min(hi,t);return lo<=hi;};if(!clip(-a[1]-pad,-b[1]-pad)||!clip(a[1]-680-pad,b[1]-680-pad))return false;for(let i=0;i<7;i++){const t=(i+.5)*Math.PI*2/7,s=Math.sin(t),c=Math.cos(t),R=175*Math.cos(Math.PI/7),f=p=>(p[0]+1450)*s+(p[2]+900)*c-R*(1-p[1]/680)-pad;if(!clip(f(a),f(b)))return false;}return true;}
-function tankOpening420(x,y,z){const dx=x-1125,dz=z-1100,a=Math.atan2(dz,dx),r=Math.hypot(dx,y-334,dz)||1,phi=Math.acos(Math.max(-1,Math.min(1,(y-334)/r))),jag=.50+.105*Math.sin(a*7+1.2)+.065*Math.sin(a*13-1.1)+.032*Math.sin(a*23);return phi<jag||x<1125&&Math.abs(z-slideEnd.z)<48&&Math.abs(y-slideEnd.y)<45;}
+function tankJag421(a){return .50+.105*Math.sin(a*7+1.2)+.065*Math.sin(a*13-1.1)+.032*Math.sin(a*23);}
+function tankOpening420(x,y,z){const dx=x-1125,dz=z-1100,a=(Math.atan2(dz,dx)+Math.PI*2)%(Math.PI*2),r=Math.hypot(dx,y-334,dz)||1,phi=Math.acos(Math.max(-1,Math.min(1,(y-334)/r))),step=Math.PI*2/56,i=Math.floor(a/step),f=a/step-i,jag=tankJag421(i*step)*(1-f)+tankJag421((i+1)*step)*f;return phi<jag+.012||x<1125&&Math.abs(z-slideEnd.z)<48&&Math.abs(y-slideEnd.y)<45;}
 function tankShellPoint420(p,pad=0){const [x,y,z]=p,d=Math.hypot(x-1125,y-334,z-1100);return Math.abs(d-282)<3+pad&&!tankOpening420(x,y,z);}
 function tankShellSegment420(a,b,pad=0){const u=a.map((n,i)=>n-[1125,334,1100][i]),d=b.map((n,i)=>n-a[i]),A=d.reduce((n,v)=>n+v*v,0);if(A<1e-8)return tankShellPoint420(a,pad);if(tankShellPoint420(a,pad)||tankShellPoint420(b,pad))return true;const B=2*u.reduce((n,v,i)=>n+v*d[i],0);for(const R of [282-2-pad,282,282+2+pad]){const C=u.reduce((n,v)=>n+v*v,0)-R*R,D=B*B-4*A*C;if(D<0)continue;for(const t of [(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)])if(t>=0&&t<=1&&!tankOpening420(...a.map((n,i)=>n+d[i]*t)))return true;}return false;}
 function streamedBuildingBlockers(x,z,feet){
@@ -2596,12 +2597,12 @@ function streamedBuildingBlockers(x,z,feet){
   const key=(cx+ox)+','+(cz+oz);
   // Activate collision only for nearby, ready chunks; render silhouettes persist.
   if(!chunkCache.get(key)?.loaded&&key!=='4,4')continue;
-  for(const b of [...(terrainCollisionCells.get(key)||[]),...(streamedTerrain.get(key)?.colliders||[])]){if(b.decorativeShell)continue;
+  for(const b of [...(terrainCollisionCells.get(key)||[]),...(streamedTerrain.get(key)?nearbyBoxes309(streamedTerrain.get(key).colliders,x,z):[])]){if(b.decorativeShell)continue;
    if(feet<b.top-.2&&feet+2>(b.bottom??0)&&Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35&&(!b.rod420||rodBody420(b.rod420,x,z,feet)))hits.push(b);
   }
  }
  // Mega reservoir spans several chunks: include its shell collision regardless of local chunk.
- if(streamedTerrain.has('4,4')&&x>500&&x<1900&&z>0&&z<1500){for(const b of streamedTerrain.get('4,4').colliders){if(b.decorativeShell)continue;if(feet<b.top-.2&&feet+2>(b.bottom??0)&&Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35&&(!b.rod420||rodBody420(b.rod420,x,z,feet))&&!hits.includes(b))hits.push(b);}}
+ if(streamedTerrain.has('4,4')&&x>500&&x<1900&&z>0&&z<1500){for(const b of nearbyBoxes309(streamedTerrain.get('4,4').colliders,x,z)){if(b.decorativeShell)continue;if(feet<b.top-.2&&feet+2>(b.bottom??0)&&Math.abs(x-b.x)<b.w/2+.35&&Math.abs(z-b.z)<b.d/2+.35&&(!b.rod420||rodBody420(b.rod420,x,z,feet))&&!hits.includes(b))hits.push(b);}}
  return hits;
 }
 const distantSkyline=new THREE.InstancedMesh(terrainLandmarkGeo,terrainLandmarkMat,distantBuildings.length);
@@ -3001,7 +3002,7 @@ function createStreamedTerrain(key){
    const verts=[],indices=[],segments=56,rings=25;
    for(let j=0;j<=rings;j++)for(let i=0;i<=segments;i++){
     const a=i/segments*Math.PI*2;
-    const jag=.50+.105*Math.sin(a*7+1.2)+.065*Math.sin(a*13-1.1)+.032*Math.sin(a*23);
+    const jag=tankJag421(a);
     const phi=jag+(Math.PI-jag)*j/rings;
     verts.push(R*Math.sin(phi)*Math.cos(a),R*Math.cos(phi),R*Math.sin(phi)*Math.sin(a));
    }
@@ -3012,7 +3013,7 @@ function createStreamedTerrain(key){
    const lipY=cy+R*Math.cos(.54),lipR=R*Math.sin(.54);
    // Torn edge has uneven height: do not place a smooth circular lip over the damage.
    for(let i=0;i<56;i++){const a=i*Math.PI*2/56,b=(i+1)*Math.PI*2/56;
-    const jag=q=>.50+.105*Math.sin(q*7+1.2)+.065*Math.sin(q*13-1.1)+.032*Math.sin(q*23);
+    const jag=tankJag421;
     const pa=jag(a),pb=jag(b);
     const va=new THREE.Vector3(tx+R*Math.sin(pa)*Math.cos(a),cy+R*Math.cos(pa),tz+R*Math.sin(pa)*Math.sin(a));
     const vb=new THREE.Vector3(tx+R*Math.sin(pb)*Math.cos(b),cy+R*Math.cos(pb),tz+R*Math.sin(pb)*Math.sin(b));
@@ -3112,7 +3113,7 @@ function createStreamedTerrain(key){
    // Broken pipe approach remains traversable from the ground.
    // The retention basin is elevated and disconnected from ground approach.
    // Bucket-wheel excavator: vast cantilever lattice, tracked base and toothed wheel.
-   const rod=(a,b,r=1.5)=>{const v=new THREE.Vector3(...a),w=new THREE.Vector3(...b),d=w.clone().sub(v),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),6),seam);m.position.copy(v.add(w).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());group.add(m);if(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])>1){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);m.updateMatrix();colliders.push({x:m.position.x,z:m.position.z,w:Math.abs(dx)+2*r,d:Math.abs(dz)+2*r,top:Math.max(a[1],b[1])+r,bottom:Math.min(a[1],b[1])-r,rod420:{a:a.slice(),b:b.slice(),r,len}});}return m;};
+   const rods421=[],buckets421=[],rodDummy421=new THREE.Object3D();const rod=(a,b,r=1.5)=>{const v=new THREE.Vector3(...a),w=new THREE.Vector3(...b),d=w.clone().sub(v),m=rodDummy421;m.position.copy(v.add(w).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());m.scale.set(r,d.length(),r);m.updateMatrix();rods421.push(m.matrix.clone());if(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])>1){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);m.updateMatrix();colliders.push({x:m.position.x,z:m.position.z,w:Math.abs(dx)+2*r,d:Math.abs(dz)+2*r,top:Math.max(a[1],b[1])+r,bottom:Math.min(a[1],b[1])-r,rod420:{a:a.slice(),b:b.slice(),r,len}});}return m;};
    const ex=tx+280,ez=tz-265;
    structure(ex,14,ez,120,28,78,seam,true);
    for(const z of [ez-28,ez+28]){
@@ -3128,7 +3129,8 @@ function createStreamedTerrain(key){
    for(let x=ex-60;x<ex+350;x+=70){rod([x,130+(x-ex)*.12,ez-28],[x,130+(x-ex)*.12,ez+28],2);colliders.push({x,z:ez,w:6,d:65,top:135+(x-ex)*.12,bottom:125+(x-ex)*.12});}
    const wheelX=ex+355,wheelY=170,wheelR=65;
    const wheel=new THREE.Mesh(new THREE.TorusGeometry(wheelR,6,9,36),seam);wheel.position.set(wheelX,wheelY,ez);wheel.rotation.y=Math.PI/2;group.add(wheel);
-   for(let i=0;i<12;i++){const a=i*Math.PI/6;rod([wheelX,wheelY,ez],[wheelX,wheelY+wheelR*Math.cos(a),ez+wheelR*Math.sin(a)],2);const bucket=new THREE.Mesh(new THREE.BoxGeometry(14,17,21),metal);bucket.position.set(wheelX,wheelY+wheelR*Math.cos(a),ez+wheelR*Math.sin(a));bucket.rotation.x=a;group.add(bucket);}
+   for(let i=0;i<12;i++){const a=i*Math.PI/6;rod([wheelX,wheelY,ez],[wheelX,wheelY+wheelR*Math.cos(a),ez+wheelR*Math.sin(a)],2);const bucket=new THREE.Object3D();bucket.position.set(wheelX,wheelY+wheelR*Math.cos(a),ez+wheelR*Math.sin(a));bucket.rotation.x=a;bucket.scale.set(14,17,21);bucket.updateMatrix();buckets421.push(bucket.matrix.clone());}
+   for(const [list,geo,mat] of [[rods421,new THREE.CylinderGeometry(1,1,1,6),seam],[buckets421,new THREE.BoxGeometry(1,1,1),metal]]){const batch=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>batch.setMatrixAt(i,m));batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();group.add(batch);}
    // Physical blockers on excavator base and wheel hub; standable service deck.
    colliders.push({x:wheelX,z:ez,w:20,d:wheelR*2,top:wheelY+wheelR,bottom:wheelY-wheelR});
    platform(ex,ez,31,112,72);
@@ -3887,9 +3889,14 @@ mazeFloor(-10,-65,150,270,sy+142);
 skyRamp(80,-205,sy+142,0,-205,sy+142,30);
 mazeFloor(0,-211.25,35,32.5,sy+142);
 // Interior sanctuary with roof, open central doorway and ruined colonnade.
-for(const x of [-72,72])mazeBox(x,sy+166,-65,8,48,170,1);
-mazeBox(0,sy+194,-65,152,8,170,1);
-for(let i=0;i<6;i++)for(const x of [-45,45])mazeBox(x,sy+164,-135+i*28,8,44,8);
+// V421: replace stone sanctuary shell with a hollow ancient tree; preserve its floor and water.
+const ancientRoots421=[];
+{const bark=[],branches=[],crown=[],base=sy+142;for(let i=0;i<20;i++){const a=i*Math.PI/10;if(Math.abs(Math.cos(a))<.33)continue;const x=Math.cos(a)*73,z=-65+Math.sin(a)*92,h=145+18*Math.sin(i*2.3),r=15+2*Math.sin(i*1.7);bark.push({x,y:base+h/2,z,sx:r,hy:h,sz:r,ry:a});ancientRoots421.push({x,z,r:r*.94,h,base,upper:true});for(let k=0;k<2;k++){const end=new THREE.Vector3(x+Math.cos(a)*(36+k*23),base+h+24+k*10,z+Math.sin(a)*(35+k*25)),start=new THREE.Vector3(x,base+h*.65,z);branches.push([start,end,5.5-k]);crown.push([end.clone(),32+k*8]);}}
+ // Arch over the two open passages without filling the water chamber.
+ for(const z of [-157,27]){bark.push({x:0,y:base+112,z,sx:36,hy:48,sz:17,ry:0});}
+ skyBatch(rootGeo,rootMat,bark,p=>p,(d,p)=>{d.position.set(p.x,p.y,p.z);d.rotation.set(0,p.ry,0);d.scale.set(p.sx,p.hy,p.sz);},'tree');
+ const up=new THREE.Vector3(0,1,0);skyBatch(rootGeo,rootMat,branches,p=>p[0],(d,[a,b,r])=>{const v=b.clone().sub(a);d.position.copy(a).add(b).multiplyScalar(.5);d.quaternion.setFromUnitVectors(up,v.clone().normalize());d.scale.set(r,v.length(),r);},'root');skyBatch(leafGeo,leafMat,crown,p=>p[0],(d,[p,r],m,i)=>{d.position.copy(p);d.rotation.set(i*.7,i*1.3,0);d.scale.set(r,r*.8,r);},'leaf');
+}
 skyRamp(0,60,sy+142,0,145,sy+160,24);mazeFloor(0,157,55,24,sy+160);
 skyRamp(0,145,sy+160,117.5,154.038461538,sy+160,26);
 // V237: formal exterior grove and sheltered interior jungle.
@@ -3909,6 +3916,8 @@ skyRamp(0,145,sy+160,117.5,154.038461538,sy+160,26);
  for(let i=0;i<8;i++){const a=i*2.39996,r=18+seed(i+901)*37;tree(195+Math.cos(a)*r,160+Math.sin(a)*r,oy,19+seed(i+902)*18,i);}
  for(let i=0;i<12;i++){const a=i*2.39996+.7,r=43+seed(i+931)*25;tree(195+Math.cos(a)*r,160+Math.sin(a)*r,oy,14+seed(i+932)*22,i+10);}
  for(let i=0;i<1300;i++){const x=121+seed(i*3+1)*148,z=86+seed(i*3+2)*148;if(Math.abs(z-160)<7&&x<195)continue;if(Math.sin(x*.12)*Math.cos(z*.09)<-.15)continue;const h=.45+seed(i*3+3)*1.15;plant(3,x,oy+h/2,z,.22,h,.22,i,.22);if(i%5===0)plant(4,x,oy+h,z,.32,.2,.32,i,0,[0xf0db8a,0xf4e8df,0xb18acb,0xe7a1a4][i%4]);}
+ // Three planted outer terraces, using the same tree and foliage assets.
+ for(const [gx,gz] of [[-205,-205],[205,-205],[-205,155]]){mazeFloor(gx,gz,94,88,oy);ground(gx,gz,oy,94,88,0x3e5637);for(let j=0;j<8;j++){const a=j*2.39996,r=20+seed(j+gx+1000)*16;tree(gx+Math.cos(a)*r,gz+Math.sin(a)*r,oy,18+seed(j+gz+2000)*15,j+900);}for(let j=0;j<100;j++){const x=gx+(seed(j*2+gx+5000)-.5)*84,z=gz+(seed(j*2+gz+6000)-.5)*78;plant(3,x,oy+.45,z,.4,.9,.4,j,.2);}}
  // Interior pool sits off the central traversal corridor; no change to floor solver.
  ground(0,-65,iy,170,270,0x365b32);
  const poolX=-42,poolZ=-65,poolY=iy+.16;
@@ -5148,8 +5157,9 @@ const silverRoots=[];
 for(let i=0;i<7;i++)for(const x of [-110,-55,55,110])silverRoots.push({x,z:-215+i*50,r:10,h:96});
 for(let i=0;i<14;i++){const a=i*Math.PI/7;silverRoots.push({x:Math.cos(a)*48,z:-65+Math.sin(a)*48,r:7,h:110});}
 for(let ix=-5;ix<=5;ix++)for(let iz=-5;iz<=5;iz++){const x=ix*59,z=-65+iz*59;if(Math.abs(x)<150&&Math.abs(z+65)<175)continue;silverRoots.push({x,z,r:10,h:96});}
-function spawnSilver(root,i,high=false){const a=sfRand(i+200)*6.28,h=high?root.h-5:sfRand(i+300)*root.h*.85;const u={x:root.x+Math.cos(a)*root.r,z:root.z+Math.sin(a)*root.r,y:skyMazeY+h,root,angle:a,mode:'root',heading:a,visualHeading:a,turnAt:0,hp:3,dead:false,lastBite:0,seed:i,vy:0};silver.push(u);return u;}
+function spawnSilver(root,i,high=false){const a=sfRand(i+200)*6.28,h=high?root.h-5:sfRand(i+300)*root.h*.85;const u={x:root.x+Math.cos(a)*root.r,z:root.z+Math.sin(a)*root.r,y:(root.base??skyMazeY)+h,root,angle:a,mode:'root',heading:a,visualHeading:a,turnAt:0,hp:3,dead:false,lastBite:0,seed:i,vy:0};silver.push(u);return u;}
 for(let i=0;i<96;i++){const u=spawnSilver(silverRoots[i%silverRoots.length],i);if(i%4===0){u.mode='ground';u.y=skyMazeY+.34;}}
+ silverRoots.push(...ancientRoots421);for(let i=0;i<24;i++)spawnSilver(ancientRoots421[i%ancientRoots421.length],i+2000,i%3===0);
 for(let i=0;i<48;i++){const a=i*2.39996,r=25+sfRand(i+400)*125;skyWedges.push({x:195+Math.cos(a)*r,z:160+Math.sin(a)*r,y:skyMazeY+165+sfRand(i+500)*42,phase:a,waiting:i%3===0,hp:2,dead:false});}
 const skyLeviathan=new THREE.Group();skyFauna.add(skyLeviathan);
 const leviShape=[],leviathanCount=960,leviathanMesh=new THREE.InstancedMesh(escortMesh.geometry,escortChrome.clone(),leviathanCount);leviathanMesh.material.roughness=.29;leviathanMesh.material.metalness=.82;skyLeviathan.add(leviathanMesh);const leviFleshMesh=new THREE.InstancedMesh(escortMesh.geometry,new THREE.MeshStandardMaterial({color:0x49090e,emissive:0x780b16,emissiveIntensity:.65,roughness:.42,metalness:.18}),leviathanCount);leviFleshMesh.frustumCulled=false;leviFleshMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);leviathanMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);skyLeviathan.add(leviFleshMesh);const leviRadial355=new THREE.Vector3(),leviAxis355=new THREE.Vector3(),leviForward355=new THREE.Vector3(),leviBase355=new THREE.Vector3();
@@ -5347,8 +5357,8 @@ function hitSkyFauna(power,t){
  const test=(u,y,k)=>{if(u.dead||Math.abs(y-player.position.y)>5)return;const dx=u.x-player.position.x,dz=u.z-player.position.z,d=Math.hypot(dx,dz),a=Math.atan2(-dx,-dz),diff=Math.atan2(Math.sin(a-yaw),Math.cos(a-yaw));if(d<best&&(d<3.5||Math.abs(diff)<1.35)){best=d;target=u;kind=k;}};
  for(const u of silver)test(u,u.y,'silver');for(const u of skyWedges)test(u,u.y,'wedge');if(!target)return leviHit(power,t);
  if(kind==='silver'){
-  const nearby=silver.filter(u=>!u.dead&&Math.hypot(u.x-target.x,u.z-target.z)<=50);for(const u of nearby)skyAggro.add(u);
-  if(nearby.length<10){const root=silverRoots.reduce((a,b)=>Math.hypot(a.x-target.x,a.z-target.z)<Math.hypot(b.x-target.x,b.z-target.z)?a:b);for(let j=0;j<10&&silver.filter(u=>!u.dead).length<256;j++){const u=spawnSilver(root,silver.length+1000,true);u.angle=j*6.283/10;u.x=root.x+Math.cos(u.angle)*root.r;u.z=root.z+Math.sin(u.angle)*root.r;u.dropAt=t+350+j*140;skyAggro.add(u);}}
+  const nearby=silver.filter(u=>!u.dead&&!!u.root.upper===!!target.root.upper&&Math.hypot(u.x-target.x,u.z-target.z)<=50);for(const u of nearby)skyAggro.add(u);
+  if(nearby.length<10){const root=silverRoots.filter(r=>!!r.upper===!!target.root.upper).reduce((a,b)=>Math.hypot(a.x-target.x,a.z-target.z)<Math.hypot(b.x-target.x,b.z-target.z)?a:b);for(let j=0;j<10&&silver.filter(u=>!u.dead).length<256;j++){const u=spawnSilver(root,silver.length+1000,true);u.angle=j*6.283/10;u.x=root.x+Math.cos(u.angle)*root.r;u.z=root.z+Math.sin(u.angle)*root.r;u.dropAt=t+350+j*140;skyAggro.add(u);}}
   notify('SILVERFISH // LOCK ON '+skyAggro.size);
  }
  target.hp-=power;cellDamage+=power;impact(target.x,target.y,target.z);if(target.hp<=0){target.dead=true;skyAggro.delete(target);kills++;$('kills').textContent=kills;}return true;
@@ -5358,18 +5368,18 @@ function updateSkyFauna(t){
  const dt=Math.min(.1,(t-(skyFaunaPrev||t))/1000);skyFaunaPrev=t;
  const p=player.position,active=p.y>skyMazeY-100&&!done;skyTestShot.style.display=!race398&&(scopeActive||dogfight395())&&!done&&!window.fractureMenuOpen?'block':'none';skyFauna.visible=active;leviHud.style.display=active&&levi.aggro&&!levi.dead?'block':'none';if(!active)return;
  if(!race398&&levi.core&&!leviRare&&p.distanceTo(levi.core.position)<2.8&&window.fractureAwardLeviathan){window.fractureAwardLeviathan();scene.remove(levi.core);levi.core.geometry.dispose();levi.core.material.dispose();levi.core=null;notify('LEVIATHAN CORE / 残機 +1');}
- const lower=p.y<skyMazeY+142;silverMesh.visible=silverEyes.visible=lower;wedgeMesh.visible=!lower;skyLeviathan.visible=levi.dead?!leviBurstDone:true;
- if(lower){let n=0,e=0;for(const u of silver){if(u.dead)continue;const hostile=skyAggro.has(u),dist=Math.hypot(p.x-u.x,p.z-u.z);
+ const lower=p.y<skyMazeY+142;silverMesh.visible=silverEyes.visible=true;wedgeMesh.visible=!lower;skyLeviathan.visible=levi.dead?!leviBurstDone:true;
+ {let n=0,e=0;for(const u of silver){if(u.dead||!!u.root.upper===lower)continue;const floor=u.root.base??skyMazeY,hostile=skyAggro.has(u),dist=Math.hypot(p.x-u.x,p.z-u.z);
  if(u.mode==='root'){
-  if(!hostile&&dist<4&&p.y<u.y-1&&p.y>skyMazeY-2){skyAggro.add(u);u.dropAt=t;}
+  if(!hostile&&dist<4&&p.y<u.y-1&&p.y>floor-2){skyAggro.add(u);u.dropAt=t;}
   if(skyAggro.has(u)&&(!u.dropAt||t>=u.dropAt)){u.mode='fall';u.vy=0;}
-  else{u.angle+=dt*.16;u.y=skyMazeY+Math.max(2,Math.min(u.root.h-2,u.y-skyMazeY+Math.sin(t*.0007+u.seed)*dt*2));u.x=u.root.x+Math.cos(u.angle)*u.root.r;u.z=u.root.z+Math.sin(u.angle)*u.root.r;}
- }else if(u.mode==='fall'){u.vy-=35*dt;u.y+=u.vy*dt;if(u.y<=skyMazeY+.34){u.y=skyMazeY+.34;u.mode='ground';u.hp-=1.5;if(u.hp<=0){u.dead=true;skyAggro.delete(u);continue;}}}
+  else{u.angle+=dt*.16;u.y=floor+Math.max(2,Math.min(u.root.h-2,u.y-floor+Math.sin(t*.0007+u.seed)*dt*2));u.x=u.root.x+Math.cos(u.angle)*u.root.r;u.z=u.root.z+Math.sin(u.angle)*u.root.r;}
+ }else if(u.mode==='fall'){u.vy-=35*dt;u.y+=u.vy*dt;if(u.y<=floor+.34){u.y=floor+.34;u.mode='ground';u.hp-=1.5;if(u.hp<=0){u.dead=true;skyAggro.delete(u);continue;}}}
  else{
   if(hostile)u.heading=Math.atan2(p.z-u.z,p.x-u.x);else if(t>u.turnAt){u.heading+=(Math.random()-.5)*1.2;u.turnAt=t+4000+Math.random()*5000;}
   const delta=Math.atan2(Math.sin(u.heading-u.visualHeading),Math.cos(u.heading-u.visualHeading));u.visualHeading+=Math.max(-dt*2,Math.min(dt*2,delta));const speed=hostile?8:2.4,nx=u.x+Math.cos(u.visualHeading)*dt*speed,nz=u.z+Math.sin(u.visualHeading)*dt*speed;
-  if(Math.abs(nx)<328&&Math.abs(nz+65)<328){u.x=nx;u.z=nz;}else u.heading+=1.5;
-  if(hostile&&Math.abs(p.y-skyMazeY)<4&&dist<2.1&&t-u.lastBite>1100){u.lastBite=t;applyBeeDamage(10/3,t);}
+  if(u.root.upper?Math.abs(nx)<69&&Math.abs(nz+65)<132&&!skySolids().some(b=>skyBodyDepth(b,nx,nz,floor)>.01):Math.abs(nx)<328&&Math.abs(nz+65)<328){u.x=nx;u.z=nz;}else u.heading+=1.5;
+  if(hostile&&Math.abs(p.y-floor)<4&&dist<2.1&&t-u.lastBite>1100){u.lastBite=t;applyBeeDamage(10/3,t);}
  }
  if(dist>170||n+9>silverMesh.instanceMatrix.count)continue;
  for(let j=0;j<9;j++){const k=j/8,r=.48*Math.sin((k*.85+.12)*Math.PI),side=Math.sin(t*.012-k*9+u.seed)*.19;
@@ -5378,11 +5388,13 @@ function updateSkyFauna(t){
  sfDummy.updateMatrix();silverMesh.setMatrixAt(n++,sfDummy.matrix);}
  for(const side of [-1,1]){sfDummy.position.set(u.x+Math.cos(u.visualHeading)*.18-Math.sin(u.visualHeading)*side*.18,u.y+.18,u.z+Math.sin(u.visualHeading)*.18+Math.cos(u.visualHeading)*side*.18);sfDummy.scale.setScalar(1);sfDummy.updateMatrix();silverEyes.setMatrixAt(e++,sfDummy.matrix);}
  }silverMesh.count=n;silverEyes.count=e;silverMesh.instanceMatrix.needsUpdate=true;silverEyes.instanceMatrix.needsUpdate=true;
- }else{let n=0;for(const u of skyWedges){if(u.dead)continue;const a=u.phase+t*.00019;if(!u.waiting){u.x=195+Math.cos(a)*(65+35*Math.sin(u.phase));u.z=160+Math.sin(a)*(65+35*Math.sin(u.phase));u.y=skyMazeY+185+Math.sin(a*2)*18;}sfDummy.position.set(u.x,u.y,u.z);sfDummy.quaternion.setFromUnitVectors(sfUp,sfDir.set(-Math.sin(a),0,Math.cos(a)).normalize());sfDummy.scale.setScalar(1.6);sfDummy.updateMatrix();wedgeMesh.setMatrixAt(n++,sfDummy.matrix);}wedgeMesh.count=n;wedgeMesh.instanceMatrix.needsUpdate=true;
+ }if(!lower){let n=0;for(const u of skyWedges){if(u.dead)continue;const a=u.phase+t*.00019;if(!u.waiting){u.x=195+Math.cos(a)*(65+35*Math.sin(u.phase));u.z=160+Math.sin(a)*(65+35*Math.sin(u.phase));u.y=skyMazeY+185+Math.sin(a*2)*18;}sfDummy.position.set(u.x,u.y,u.z);sfDummy.quaternion.setFromUnitVectors(sfUp,sfDir.set(-Math.sin(a),0,Math.cos(a)).normalize());sfDummy.scale.setScalar(1.6);sfDummy.updateMatrix();wedgeMesh.setMatrixAt(n++,sfDummy.matrix);}wedgeMesh.count=n;wedgeMesh.instanceMatrix.needsUpdate=true;
  }
  if(levi.dead)return;
  // Idle patrol is intentional; skip expensive invisible body posing underground.
  const pos=leviHead;
+ const g421=race398?.c.gates[race398.index];if(race398&&g421?.[9]==='leviFlyby'&&!levi.dead){if(race398.leviPass421!==race398.index){race398.leviPass421=race398.index;levi.aggro=false;levi.phase='roam';levi.heading=0;levi.pitch=0;levi.dir.set(1,0,0);levi.bank=0;leviHead.set(g421[0]+2240,g421[1]+450,g421[2]+70);leviTrail.length=0;leviDistance=4480;for(let i=0;i<=112;i++)leviTrail.push({d:i*40,p:leviHead.clone().add(new THREE.Vector3(i*40-4480,0,0)),dir:levi.dir.clone(),bank:0});levi.poseAt=-Infinity;}
+ leviHead.addScaledVector(levi.dir,105*dt);poseLeviathan(t,0,dt);return;}
  if(levi.aggro&&levi.phase==='roam'){levi.phase='turn';levi.at=t;}
  let turn=0;
  function steer(goal,rate){const v=goal.clone().sub(pos),desired=Math.atan2(v.z,v.x),delta=Math.atan2(Math.sin(desired-levi.heading),Math.cos(desired-levi.heading));turn=Math.max(-rate,Math.min(rate,delta/Math.max(dt,.001)));levi.heading+=turn*dt;const pitch=Math.atan2(v.y,Math.hypot(v.x,v.z));levi.pitch+=Math.max(-rate*dt,Math.min(rate*dt,pitch-levi.pitch));levi.dir.set(Math.cos(levi.heading)*Math.cos(levi.pitch),Math.sin(levi.pitch),Math.sin(levi.heading)*Math.cos(levi.pitch));return Math.acos(Math.max(-1,Math.min(1,levi.dir.dot(v.normalize()))));}
@@ -5486,7 +5498,7 @@ function updateSkim398(t){
 // V398: local race trial. Same map/physics; ordered checkpoints and separate settlement.
 const raceCourses398={
  garden:{name:'SKYGARDEN / RESERVOIR',start:[-265,1510,-245],gold:180,silver:300,gates:[
-  [-265,1490,-105,35,30,'下層・西回廊'],[-265,1490,105,35,30,'下層・南回廊'],[-155,1490,225,40,30,'下層・出口'],[0,1490,225,45,30,'上層転送','upper'],[235,1655,208,42,40,'上層・出発'],[1125,630,1100,105,75,'タンク上空'],[1125,500,1100,105,35,'タンク内部'],[vortexCenter.x,489,vortexCenter.z,36,18,'渦入口','slide'],[575,23,125,40,35,'排出ゲート'],[640,5,133,30,16,'潜航艦下 / FINISH']]},
+  [-265,1490,-105,35,30,'下層・西回廊'],[-265,1490,105,35,30,'下層・南回廊'],[-155,1490,225,40,30,'下層・出口'],[0,1490,225,45,30,'上層転送','upper'],[235,1655,208,42,40,'上層・出発'],[1125,650,1100,52,22,'タンク開口部・上空'],[1125,570,1100,42,22,'割れ口を通過'],[1125,510,1100,65,17,'タンク内部'],[vortexCenter.x,489,vortexCenter.z,36,18,'渦入口','slide'],[575,23,125,40,35,'排出ゲート'],[640,5,133,30,16,'潜航艦下 / FINISH']]},
  fracture:{name:'FRACTURE / BRIDGE',start:[-270,1660,-170],gold:210,silver:360,gates:[
   [-750,1050,-480,120,190,'侵食地帯へ降下'],[-1180,520,-730,115,220,'侵食・外縁'],[-1450,160,-665,55,70,'侵食・巨大結晶北側'],[-1120,105,-550,100,100,'侵食・脱出'],[-170,95,-65,65,75,'BRIDGE 西'],[0,100,-245,65,65,'BRIDGE 北'],[170,105,-65,65,65,'BRIDGE 東'],[0,95,65,65,65,'BRIDGE 南'],[0,88,-65,42,24,'爆風転送','blast'],[0,1490,-65,45,35,'下層到着'],[25,1490,-130,24,30,'柱間 01'],[-25,1490,-180,24,30,'柱間 02'],[25,1490,-230,24,30,'柱間 03'],[0,1490,-265,38,35,'下層 / FINISH']]}
  ,
@@ -5495,15 +5507,16 @@ const raceCourses398={
  ,
  tankSlalom:{name:'RESERVOIR / EXCAVATOR RUN',start:[830,145,755],gold:150,silver:240,gates:[
   [920,170,755,32,30,'タンク北西・外周'],[1110,145,750,34,26,'北側支柱外縁'],[1320,95,765,32,24,'掘削機・北西'],[1410,82,835,19,17,'掘削機・梁の間'],[1530,92,835,18,19,'トラス内部'],[1650,105,835,19,20,'ホイール手前'],[1810,260,835,32,28,'巨大ホイール上方'],[1575,220,975,35,35,'掘削機南側'],[1475,255,1100,35,30,'タンク東外周'],[1400,350,1375,45,40,'南東外周'],[1125,310,1460,40,35,'タンク南側'],[800,295,1320,38,35,'西外周'],[790,400,1030,40,40,'パイプ外縁'],[830,485,830,35,35,'北西 / FINISH']]},
- infectionOrbit:{name:'INFECTION / THIRD LAYER ORBIT',start:[-1010,345,-700],gold:160,silver:260,gates:[
-  [-1160,270,-590,40,35,'第二層・北東'],[-1450,250,-535,35,30,'第三層・北側'],[-1725,255,-665,35,30,'西側結晶群'],[-1800,310,-930,35,35,'第三層・西'],[-1680,255,-1160,35,30,'南西・棘の間'],[-1450,240,-1265,35,30,'第三層・南'],[-1190,280,-1150,35,30,'南東・棘の間'],[-1095,315,-900,35,35,'第三層・東'],[-1195,340,-690,35,30,'大棘・北東'],[-1450,385,-650,34,35,'大棘・北面'],[-1685,460,-900,35,40,'大棘・西面'],[-1450,565,-1110,36,40,'大棘・南面'],[-1265,665,-900,35,35,'大棘上昇'],[-1450,710,-900,22,14,'第三層・大棘ポータル / FINISH',null,null,null,'crystalPortal']]},
- skyUpper:{name:'SKY CITY / UPPER GARDEN RUN',start:[-255,1660,-235],gold:130,silver:220,gates:[
-  [-190,1655,-235,28,22,'上層・西外縁'],[-115,1660,-230,26,20,'北西屋上'],[-105,1690,-65,26,20,'聖域西屋根'],[-5,1695,-70,24,18,'聖域上空'],[95,1685,-135,24,18,'東屋根端'],[160,1658,-175,26,22,'上層北東'],[250,1655,-90,28,22,'東外縁'],[245,1658,35,24,18,'庭園北側'],[245,1658,125,22,16,'庭園樹間 01'],[180,1658,185,22,16,'庭園樹間 02'],[145,1660,225,22,18,'庭園南端'],[40,1670,210,25,22,'南側回廊'],[-110,1660,170,28,22,'西回廊'],[-240,1658,95,28,20,'西外縁 / FINISH']]}
+ infectionOrbit:{name:'INFECTION / ASCENT',start:[-800,24,-550],gold:160,silver:260,gates:[
+ [-910,32,-610,38,18,'第一層・地表'],[-1050,65,-545,35,28,'第一層・棘間'],[-1200,100,-625,35,32,'第二層・上昇'],[-1335,160,-580,35,32,'第三層・北'],[-1620,230,-620,38,35,'西側結晶群'],[-1740,300,-930,40,38,'第三層・西面'],[-1645,385,-1135,40,40,'天空残骸へ'],[-1550,430,-1050,36,32,'浮遊残骸の上'],[-1400,460,-1100,35,35,'残骸間'],[-1250,505,-1025,38,35,'浮遊建築外縁'],[-1200,555,-810,38,40,'大棘・東面'],[-1345,630,-750,35,35,'大棘上昇'],[-1450,710,-900,22,14,'第三層・大棘ポータル / FINISH',null,null,null,'crystalPortal']]},
+ skyUpper:{name:'SKY CITY / ANCIENT TREE RUN',start:[-255,1660,-235],gold:130,silver:220,gates:[
+ [-205,1655,-205,26,20,'西庭園'],[-95,1650,-200,24,18,'古代樹北側'],[0,1642,-170,12,14,'幹・北入口'],[0,1630,-125,12,8,'樹内通路'],[-42,1630,-65,14,7,'水の間'],[0,1630,-25,14,8,'樹内・南側'],[0,1642,45,12,14,'幹・南出口'],[0,1660,157,24,18,'上層回廊'],[150,1665,160,24,18,'庭園樹間'],[245,1665,200,25,20,'庭園外縁'],[320,1740,200,34,30,'LEVIATHAN接近'],[425,1795,200,42,35,'LEVIATHAN腹側 / FINISH',null,null,null,'leviFlyby']]}
+
 };
 // V419: shuffle bag gives every district once before repeating. Each sector retains its original checkpoints.
 function raceShuffle419(ids,rng=Math.random){const a=ids.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function raceAppend419(c,id){const src=raceCourses398[id];if(c.gates.length){const g=c.gates[c.gates.length-1];g[6]='link';g[7]=src.start.slice();g[8]=src.name;g[5]=g[5].replace(/\s*\/\s*FINISH|FINISH/g,'')+' / NEXT SECTOR';}c.sectors.push(id);for(const g of src.gates)c.gates.push(g.slice());}
-function raceCircuit419(first='random',rng=Math.random){const ids=Object.keys(raceCourses398),order=raceShuffle419(ids,rng);if(ids.includes(first)){order.splice(order.indexOf(first),1);order.unshift(first);}if(order[order.length-1]==='infectionOrbit'){const j=1+Math.floor(rng()*(order.length-2));[order[j],order[order.length-1]]=[order[order.length-1],order[j]];}const c={name:'FRACTURE / RANDOM CIRCUIT',start:raceCourses398[order[0]].start.slice(),gates:[],sectors:[],gold:180,silver:360,minSeconds:180};for(const id of order)raceAppend419(c,id);return c;}
+function raceCircuit419(first='random',rng=Math.random){const ids=Object.keys(raceCourses398),order=raceShuffle419(ids,rng);if(ids.includes(first)){order.splice(order.indexOf(first),1);order.unshift(first);}order.splice(4);if(order[order.length-1]==='infectionOrbit'){const j=1+Math.floor(rng()*(order.length-2));[order[j],order[order.length-1]]=[order[order.length-1],order[j]];}const c={name:'FRACTURE / RANDOM CIRCUIT',start:raceCourses398[order[0]].start.slice(),gates:[],sectors:[],gold:180,silver:360,minSeconds:0};for(const id of order)raceAppend419(c,id);return c;}
 function raceExtend419(c,rng=Math.random){const last=c.sectors[c.sectors.length-1],bag=raceShuffle419(Object.keys(raceCourses398).filter(id=>id!==last),rng),old=c.gates.length;raceAppend419(c,bag[0]);racePrepare420(c,old-1);return bag[0];}
 function racePrepare420(c,from=0){
  // Only the three new sectors need additional preflight repositioning; preserve original sectors.
@@ -6138,7 +6151,7 @@ function raceUpdate398(t){
  const r=race398;if(!r||r.phase404!=='running'||r.finished||done||window.fractureMenuOpen)return;const p=player.position,sec=(t-r.start)/1000;if(sec>1500){raceFinish398(false,'TIME LIMIT');return;}const g=r.c.gates[r.index];if(!g){raceFinish398(true);return;}
  const crystal=g[9]==='crystalPortal';raceCrystalPortal420.visible=crystal&&!blastRunning&&waterslideProgress<0;if(raceCrystalPortal420.visible){raceCrystalPortal420.lookAt(p.x,710,p.z);raceCrystalPortal420.userData.clock.value=t*.001;}
  let [x,y,z,rad,dy,label,action]=g;const dist=Math.hypot(p.x-x,p.z-z);updateRaceGuide399(r,p,g,t);
- if(t-r.lastHud>=100){r.lastHud=t;const nav=r.nav400||[x,y,z],a=Math.atan2(-(nav[0]-p.x),-(nav[2]-p.z))-yaw,arrows=['↑','↗','→','↘','↓','↙','←','↖'];const arrow=arrows[((Math.round(-a/(Math.PI/4))%8)+8)%8];raceHUD398.textContent=r.c.name+' / '+sec.toFixed(1)+'s / '+raceRank404(r)+'/12\nSECTOR '+(1+r.c.gates.slice(0,r.index).filter(g=>g[6]==='link').length)+'/'+r.c.sectors.length+' · MIN 180s\nBOT '+(r.bots404.filter(b=>b.finish===null&&!b.dnf).length)+' / 11 · NEAR '+(r.near408??0)+(r.bots404.some(b=>b.transit405)?' · TRANSIT '+r.bots404.filter(b=>b.transit405).length:'')+'\nCP '+(r.index+1)+'/'+r.c.gates.length+' '+label+'\n'+(r.nav400?arrow+' '+Math.round(Math.hypot(nav[0]-p.x,nav[2]-p.z))+'m / 高度差 '+Math.round(nav[1]-p.y)+'m':'安全経路を探索中 / 方向 '+arrow)+(r.local401?' / 迂回案内':'')+(action==='blast'?' / 爆風転送 AUTO':'');}
+ if(t-r.lastHud>=100){r.lastHud=t;const nav=r.nav400||[x,y,z],a=Math.atan2(-(nav[0]-p.x),-(nav[2]-p.z))-yaw,arrows=['↑','↗','→','↘','↓','↙','←','↖'];const arrow=arrows[((Math.round(-a/(Math.PI/4))%8)+8)%8];raceHUD398.textContent=r.c.name+' / '+sec.toFixed(1)+'s / '+raceRank404(r)+'/12\nSECTOR '+(1+r.c.gates.slice(0,r.index).filter(g=>g[6]==='link').length)+'/'+r.c.sectors.length+' · TARGET 180s\nBOT '+(r.bots404.filter(b=>b.finish===null&&!b.dnf).length)+' / 11 · NEAR '+(r.near408??0)+(r.bots404.some(b=>b.transit405)?' · TRANSIT '+r.bots404.filter(b=>b.transit405).length:'')+'\nCP '+(r.index+1)+'/'+r.c.gates.length+' '+label+'\n'+(r.nav400?arrow+' '+Math.round(Math.hypot(nav[0]-p.x,nav[2]-p.z))+'m / 高度差 '+Math.round(nav[1]-p.y)+'m':'安全経路を探索中 / 方向 '+arrow)+(r.local401?' / 迂回案内':'')+(action==='blast'?' / 爆風転送 AUTO':'');}
  let hit=dist<=rad&&Math.abs(p.y-y)<=dy;
  // Segment check prevents skipping checkpoints at IAI speed; teleports never count as a sweep.
  const dx=p.x-r.prev.x,dz=p.z-r.prev.z,dd=dx*dx+dz*dz;if(!hit&&dd>0&&dd<160*160){const u=Math.max(0,Math.min(1,((x-r.prev.x)*dx+(z-r.prev.z)*dz)/dd));hit=Math.hypot(r.prev.x+dx*u-x,r.prev.z+dz*u-z)<=rad&&Math.abs(r.prev.y+(p.y-r.prev.y)*u-y)<=dy;}
@@ -6146,7 +6159,7 @@ function raceUpdate398(t){
  if(action==='blast'){if(blastFinished&&p.y>skyMazeY-10){r.index++;r.segmentStart.copy(p);r.prev.copy(p);notify('RACE // BLAST CHECKPOINT');}return;}
  if(action==='slide')hit=waterslideProgress>=0;
  if(!hit)return;
- if(r.index===r.c.gates.length-1&&(sec<r.c.minSeconds||crystal)){const oldCount=r.c.gates.length;raceExtend419(r.c);action=g[6];for(const b of r.bots404)if(b.finish!==null&&b.cp>=oldCount)b.finish=null;notify('RACE // BONUS SECTOR');}
+ // V421: hard cap four sectors; no time-based extensions.
  if(action==='upper'||action==='slide'||action==='link')raceTransferCapture414(r,r.index,[p.x,p.y,p.z]);r.index++;r.segmentStart.copy(p);notify('RACE // CP '+r.index+'/'+r.c.gates.length);
  if(action==='upper'){raceFlight398(195,1660,160,r.c.gates[r.index]);r.prev.copy(p);r.segmentStart.copy(p);}
  if(action==='link'){raceCrystalPortal420.visible=false;const dest=g[7];blastFinished=false;r.blastAuto405=false;r.slideStage410=undefined;slideCooldown=0;r.plan400=null;r.nav400=null;r.gateIndex402=-1;raceFlight398(...dest,r.c.gates[r.index]);r.prev.copy(p);r.segmentStart.copy(p);notify('NEXT SECTOR // '+g[8]);}
@@ -6584,7 +6597,7 @@ if(rampFloor>0&&feet<rampFloor&&(climbPrevFeet>=rampFloor-2.5||climbRamps.some(p
  playerBubbles.visible=fullySubmerged;
  if(playerBubbles.visible){for(let i=0;i<bubbleCount;i++){const phase=(t*.00047+i*.61803398875)%1,ang=i*2.399963;const radius=.3+(i%7)*.12;bubbleDummy.position.set(player.position.x+Math.cos(ang)*radius+Math.sin(t*.001+i)*.14,player.position.y+.2+phase*4.2,player.position.z+Math.sin(ang)*radius);bubbleDummy.scale.setScalar(.55+(i%5)*.19);bubbleDummy.updateMatrix();playerBubbles.setMatrixAt(i,bubbleDummy.matrix);}playerBubbles.instanceMatrix.needsUpdate=true;}
  for(let i=splashRings.length-1;i>=0;i--){const ring=splashRings[i],age=t-ring.born;if(age>1150){scene.remove(ring.mesh);ring.mesh.material.dispose();splashRings.splice(i,1);}else if(age>=0){ring.mesh.scale.setScalar(.6+age*.012);ring.mesh.material.opacity=.55*(1-age/1150);}}
- for(const surface of canalWaterSurfaces){if(surface.userData.tankSurface){const near=tankInterior312(player.position);surface.visible=near;for(const child of surface.parent?.children||[])if(child.userData.tankShaft)child.visible=near;}if(surface.userData.vortex){const nearVortex=tankInterior312(player.position);surface.visible=nearVortex;if(!nearVortex)continue;surface.rotation.y+=dt*2.5;surface.position.y=elevatedReservoir.waterY+.18+Math.sin(t*.003)*.18;const spray=surface.userData.spray,dummy=surface.userData.sprayDummy;if(spray&&!fractureDiag.tankSpray){for(let i=0;i<spray.count;i++){const phase=(i*.61803398875+t*.00048)%1,angle=i*2.399963+t*.003*(.5+phase),radius=2+22*(1-phase);dummy.position.set(Math.cos(angle)*radius,-2+phase*7+Math.sin(t*.008+i)*1.1,Math.sin(angle)*radius);dummy.scale.setScalar(.35+phase*.95);dummy.rotation.set(t*.003+i,t*.005+i*.7,0);dummy.updateMatrix();spray.setMatrixAt(i,dummy.matrix);}spray.instanceMatrix.needsUpdate=true;}}}
+ for(const surface of canalWaterSurfaces){if(surface.userData.tankSurface){const near=tankInterior312(player.position),approach=player.position.y>480&&player.position.y<760&&Math.hypot(player.position.x-1125,player.position.z-1100)<360;surface.visible=near||approach;for(const child of surface.parent?.children||[])if(child.userData.tankShaft)child.visible=near;}if(surface.userData.vortex){const nearVortex=tankInterior312(player.position);surface.visible=nearVortex;if(!nearVortex)continue;surface.rotation.y+=dt*2.5;surface.position.y=elevatedReservoir.waterY+.18+Math.sin(t*.003)*.18;const spray=surface.userData.spray,dummy=surface.userData.sprayDummy;if(spray&&!fractureDiag.tankSpray){for(let i=0;i<spray.count;i++){const phase=(i*.61803398875+t*.00048)%1,angle=i*2.399963+t*.003*(.5+phase),radius=2+22*(1-phase);dummy.position.set(Math.cos(angle)*radius,-2+phase*7+Math.sin(t*.008+i)*1.1,Math.sin(angle)*radius);dummy.scale.setScalar(.35+phase*.95);dummy.rotation.set(t*.003+i,t*.005+i*.7,0);dummy.updateMatrix();spray.setMatrixAt(i,dummy.matrix);}spray.instanceMatrix.needsUpdate=true;}}}
  if(!race398&&!testFlight&&t>portalCooldown&&waterslideProgress<0&&Math.hypot(player.position.x-industrialPortalLocation.x,player.position.z-industrialPortalLocation.z)<9&&climbFloor<15){resetTravel(1125,613,1100);portalCooldown=t+3000;notify('TANK CROWN // STEP OFF TO DIVE');}
 
  if(scene.fog){const nearSecret=Math.hypot(player.position.x-elevatedReservoir.x,player.position.z-elevatedReservoir.z)<226&&player.position.y>450&&player.position.y<510;const fogBlend=tier3FogBlend(player.position.x,player.position.z);tier3FogState.blend=fogBlend;
@@ -6709,7 +6722,7 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
   }
  }
  // V335: conservative distance-only render exclusion. Preserve simulation and tank interior.
- if(!tank305&&!pipe305)for(const [key,e] of streamedTerrain){if(!e.group.visible||key==='4,4')continue;for(const d of e.distanceDrawables335||[])if(d.b.distanceToPoint(cp305)>d.limit)hide307(d.o);}
+ if(!tank305&&!pipe305)for(const [key,e] of streamedTerrain){if(!e.group.visible)continue;for(const d of e.distanceDrawables335||[])if(d.b.distanceToPoint(cp305)>Math.min(d.limit,key==='4,4'?Math.max(220,Math.sqrt(-Math.log(.002))/Math.max(.001,scene.fog?.density||.001)+55):Infinity))hide307(d.o);}
  // V339: conservative single-solid-box occlusion. All eight target corners must be behind the same opaque box.
  if(!tank305&&!pipe305&&player.position.x>430&&player.position.x<2050&&Math.abs(player.position.z)<500&&player.position.y<220){
  const blockers=[];for(const e of streamedTerrain.values())if(e.group.visible)for(const d of e.occluders339||[])if(d.o.visible&&!d.b.containsPoint(cp305)&&d.b.distanceToPoint(cp305)<100)blockers.push(d);
@@ -6744,7 +6757,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V420</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V421</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -6813,4 +6826,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=420"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=421"></script></body></html>
