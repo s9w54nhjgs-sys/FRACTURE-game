@@ -34,7 +34,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V442 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V443 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2584,6 +2584,7 @@ terrainTileMat.onBeforeCompile=shader=>{
  vec2 world442=vec2(p.x,-p.y)*12.0;
  float range442=length(world442-vec2(-1450.0,-900.0));
  float infect442=(1.0-smoothstep(1180.0,1320.0,range442))*(1.0-smoothstep(-550.0,-490.0,world442.x));
+ float relief443=0.0;float wet443=0.0;
  if(infect442>0.001){
   float depth442=1.0-smoothstep(390.0,890.0,range442);
   vec2 u442=world442*.075;
@@ -2593,10 +2594,29 @@ terrainTileMat.onBeforeCompile=shader=>{
   float branch442=pow(1.0-abs(sin(u442.y*1.55-u442.x*.4+warp442)),22.0);
   vec3 tint442=mix(vec3(.66,.51,.66),vec3(.43,.28,.52),depth442);
   vec3 infected442=diffuseColor.rgb*tint442*(.73+.27*stain442)+vec3(.035,.012,.047)*(vein442+branch442*.5)*stain442;
+  // V443: shallow ridges, crevices and wet valleys share a height field.
+  float folds443=sin(u442.x*3.7+warp442*2.3)*sin(u442.y*2.9-warp442*1.7);
+  float pits443=smoothstep(.30,.92,folds443);
+  relief443=infect442*(.14*stain442+.22*vein442+.13*branch442-.12*pits443+.055*folds443);
+  wet443=infect442*clamp(.25+.40*stain442+.25*pits443,0.0,1.0);
+  infected442*=1.0-.24*pits443+.10*vein442;
   diffuseColor.rgb=mix(diffuseColor.rgb,infected442,infect442);
  }
  #endif
  `);
+ // Perturb the lit normal using view-space surface derivatives; no displacement or extra meshes.
+ shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ #ifdef USE_MAP
+ roughnessFactor=mix(roughnessFactor,0.30,wet443*.76);
+ #endif`);
+ shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ #ifdef USE_MAP
+ vec3 sx443=dFdx(-vViewPosition),sy443=dFdy(-vViewPosition);
+ vec3 r1443=cross(sy443,normal),r2443=cross(normal,sx443);
+ float det443=dot(sx443,r1443);
+ vec3 grad443=sign(det443)*(dFdx(relief443)*r1443+dFdy(relief443)*r2443);
+ if(abs(det443)>1e-10) normal=normalize(abs(det443)*normal-grad443);
+ #endif`);
 };
 
 // V178: ground stays intact; elevated tank contains the only water.
@@ -2872,6 +2892,20 @@ function buildIndustrialMaps320(kind){
  rgb=[rr*gain+accent,gg*gain+accent*.25,bb*gain+accent*.7];
  h[i]=mid*.16+fine*.09+(kind==='bioVein'?vein*.3+fold*.15:kind==='bioCrystal'?bands*.35+fold*.08:kind==='bioMud'?patch*.025:vein*.1+fold*.06)-pore*.12;
  rough[i]=clamp(255*(ro+(fine-.5)*.18-(kind==='bioFlesh'||kind==='bioEgg'||kind==='bioVein'?vein*.17+patch*.10:0)));metal=clamp(me*255);
+ // V443: correlated albedo cavities, height and wetness for organic surfaces.
+ if(kind!=='bioCrystal'){
+  const u=x/n,v=y/n,warp=(low-.5)*2.5+(mid-.5)*.7;
+  const ridge2=Math.pow(1-Math.abs(Math.sin(Math.PI*2*(u*7+v*3+warp))),9);
+  const branch2=Math.pow(1-Math.abs(Math.sin(Math.PI*2*(v*9-u*2-warp*.8))),12);
+  const cavity=THREE.MathUtils.smoothstep(mid*.65+fine*.35,.48,.80),micro=(grain-.5)*.045;
+  const tissue=kind==='bioVein'||kind==='bioFlesh'||kind==='bioShell'||kind==='bioChitin';
+  const ridgeHeight=(tissue?.35:.16)*ridge2+(tissue?.18:.09)*branch2;
+  h[i]+=ridgeHeight-cavity*(tissue?.30:.23)+(fine-.5)*.12+micro;
+  const shade=1-.28*cavity+.17*ridge2+.08*branch2;
+  rgb=rgb.map((v,k)=>v*shade+(k===0?5:k===2?7:1)*ridge2);
+  const wet=THREE.MathUtils.smoothstep(low*.55+cavity*.45,.34,.76);
+  rough[i]=clamp(rough[i]+(ridge2-.45)*32-wet*(tissue?58:45));
+ }
  }
  else if(kind==='wet'||kind==='oil'){
  const patch=THREE.MathUtils.smoothstep(low*.7+mid*.3,.40,.70),oil=kind==='oil'?patch:0;
@@ -2902,7 +2936,7 @@ function buildIndustrialMaps320(kind){
 const industrialMaps320={steel:buildIndustrialMaps320('steel'),rust:buildIndustrialMaps320('rust'),concrete:buildIndustrialMaps320('concrete'),wet:buildIndustrialMaps320('wet'),oil:buildIndustrialMaps320('oil'),plate:buildIndustrialMaps320('plate'),crack:buildIndustrialMaps320('crack'),rain:buildIndustrialMaps320('rain'),soot:buildIndustrialMaps320('soot'),weather:buildIndustrialMaps320('weather')};
 // V323: lazy shared biome textures; no startup generation for unused terrain materials.
 const bioMaps323=new Map();
-function bioMaterial323(kind,opts={}){if(!bioMaps323.has(kind))bioMaps323.set(kind,buildIndustrialMaps320(kind));return new THREE.MeshStandardMaterial({color:0xffffff,...bioMaps323.get(kind),roughness:1,metalness:1,normalScale:new THREE.Vector2(.65,.65),...opts});}
+function bioMaterial323(kind,opts={}){if(!bioMaps323.has(kind))bioMaps323.set(kind,buildIndustrialMaps320(kind));return new THREE.MeshStandardMaterial({color:0xffffff,...bioMaps323.get(kind),roughness:1,metalness:1,normalScale:new THREE.Vector2(kind==='bioCrystal'?.65:1.15,kind==='bioCrystal'?.65:1.15),...opts});}
 let infectionMaterials323;
 function getInfectionMaterials323(){return infectionMaterials323||(infectionMaterials323={
  flesh:bioMaterial323('bioFlesh'),shell:bioMaterial323('bioShell'),vein:bioMaterial323('bioVein'),crystal:bioMaterial323('bioCrystal',{emissive:0x250d3b,emissiveIntensity:.45}),mud:bioMaterial323('bioMud'),moss:bioMaterial323('bioMoss')
@@ -4137,7 +4171,11 @@ function grassSurface429(x,z,feet,tol=.7){if(feet<skyMazeY+140||feet>skyMazeY+16
   g.lineCap='round';for(let i=0;i<19000;i++){const x=seed(i*5+13000)*512,y=seed(i*5+13001)*512,a=seed(i*5+13002)*Math.PI*2,len=2+seed(i*5+13003)*7;g.strokeStyle=['#29491a','#30531d','#375e21','#3b6425','#426a28','#345820'][i%6];g.lineWidth=.55+seed(i*5+13004)*1.15;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*len,y+Math.sin(a)*len);g.stroke();}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=2;return t;}
  const turfMap428=turf428(),turfMats428=new Map();
- function ground(x,z,y,w,d,color){grassZones429.push({x,z,y,w,d});const key=w+','+d;let mat=turfMats428.get(key);if(!mat){const map=turfMap428.clone();map.repeat.set(w/13,d/13);map.needsUpdate=true;mat=new THREE.MeshStandardMaterial({map,color:0xffffff,roughness:1,metalness:0});turfMats428.set(key,mat);}const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),mat);m.position.set(x,y+.07,z);skyMaze.add(m);}
+ // V443: derive seamless tangent-space grass normals and roughness from the existing atlas.
+ // Color image remains untouched, and all ground panels share the generated pixels.
+ function turfRelief443(src){const n=src.image.width,mask=n-1,source=src.image.getContext('2d').getImageData(0,0,n,n).data,h=new Float32Array(n*n);const canvas=()=>{const c=document.createElement('canvas');c.width=c.height=n;return c;};const nc=canvas(),rc=canvas(),ng=nc.getContext('2d'),rg=rc.getContext('2d'),a=ng.createImageData(n,n),b=rg.createImageData(n,n);for(let i=0;i<h.length;i++){const j=i*4;h[i]=(source[j]*.25+source[j+1]*.65+source[j+2]*.10)/255;}const at=(x,y)=>h[(y&mask)*n+(x&mask)];for(let y=0;y<n;y++)for(let x=0;x<n;x++){const j=(y*n+x)*4,dx=(at(x+1,y)-at(x-1,y))*3.4,dy=(at(x,y+1)-at(x,y-1))*3.4,len=Math.hypot(dx,dy,1),rough=Math.max(178,Math.min(245,215+(at(x,y)-.27)*115));a.data.set([128-127*dx/len,128+127*dy/len,128+127/len,255],j);b.data.set([255,rough,0,255],j);}ng.putImageData(a,0,0);rg.putImageData(b,0,0);const tex=c=>{const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=2;return t;};return {normal:tex(nc),rough:tex(rc)};}
+ const turfReliefMaps443=turfRelief443(turfMap428);
+ function ground(x,z,y,w,d,color){grassZones429.push({x,z,y,w,d});const key=w+','+d;let mat=turfMats428.get(key);if(!mat){const map=turfMap428.clone();map.repeat.set(w/13,d/13);map.needsUpdate=true;const normalMap=turfReliefMaps443.normal.clone(),roughnessMap=turfReliefMaps443.rough.clone();for(const t of [normalMap,roughnessMap]){t.repeat.copy(map.repeat);t.needsUpdate=true;}mat=new THREE.MeshStandardMaterial({map,normalMap,roughnessMap,normalScale:new THREE.Vector2(.78,.78),color:0xffffff,roughness:1,metalness:0});turfMats428.set(key,mat);}const m=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),mat);m.position.set(x,y+.07,z);skyMaze.add(m);}
  function grassTuft428(x,z,y,i,shade=1){if(seed(i*3+15100)>.085)return;const h=(.055+seed(i*3+15000)*.09)*shade,w=.30+seed(i*3+15001)*.35;plant(3,x,y+.115,z,w,h,w,seed(i*3+15002)*Math.PI*2,0,[0xe0efcf,0xb3c99f,0xc6ddae,0xffffff][i%4]);}
  const oy=sy+160,iy=sy+142;
  ground(195,160,oy,155,155,0x426b36);
@@ -7137,7 +7175,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V442</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V443</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -7206,4 +7244,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=442"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=443"></script></body></html>
