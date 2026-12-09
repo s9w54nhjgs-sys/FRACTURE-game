@@ -15,7 +15,7 @@
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V421 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V422 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2571,10 +2571,35 @@ function segmentDistance420(p,q,a,b){
 function rodBody420(rod,x,z,feet){return segmentDistance420([x,feet+.25,z],[x,feet+1.85,z],rod.a,rod.b)<rod.r+.38;}
 function crystalPoint420(p,pad=0){const [x,y,z]=p;if(y< -pad||y>680+pad)return false;const R=175*Math.max(0,1-y/680),c=Math.cos(Math.PI/7);for(let i=0;i<7;i++){const a=(i+.5)*Math.PI*2/7;if((x+1450)*Math.sin(a)+(z+900)*Math.cos(a)>R*c+pad)return false;}return true;}
 function crystalSegment420(a,b,pad=0){let lo=0,hi=1;const clip=(v,w)=>{if(v<=0&&w<=0)return true;if(v>0&&w>0)return false;const t=v/(v-w);if(v>0)lo=Math.max(lo,t);else hi=Math.min(hi,t);return lo<=hi;};if(!clip(-a[1]-pad,-b[1]-pad)||!clip(a[1]-680-pad,b[1]-680-pad))return false;for(let i=0;i<7;i++){const t=(i+.5)*Math.PI*2/7,s=Math.sin(t),c=Math.cos(t),R=175*Math.cos(Math.PI/7),f=p=>(p[0]+1450)*s+(p[2]+900)*c-R*(1-p[1]/680)-pad;if(!clip(f(a),f(b)))return false;}return true;}
+let tankMesh422=null;
+function tankMeshBuild422(verts,indices,center=[1125,334,1100]){
+ const cells=new Map(),tris=[],size=40;
+ for(let j=0;j<indices.length;j+=3){
+  const p=[0,1,2].map(k=>{const i=indices[j+k]*3;return [verts[i]+center[0],verts[i+1]+center[1],verts[i+2]+center[2]];});
+  const a=p[0],u=p[1].map((v,i)=>v-a[i]),v=p[2].map((v,i)=>v-a[i]),lo=[0,1,2].map(i=>Math.min(...p.map(q=>q[i]))),hi=[0,1,2].map(i=>Math.max(...p.map(q=>q[i]))),id=tris.push({a,u,v,lo,hi})-1;
+  for(let x=Math.floor(lo[0]/size);x<=Math.floor(hi[0]/size);x++)for(let y=Math.floor(lo[1]/size);y<=Math.floor(hi[1]/size);y++)for(let z=Math.floor(lo[2]/size);z<=Math.floor(hi[2]/size);z++){const key=x+','+y+','+z;let list=cells.get(key);if(!list)cells.set(key,list=[]);list.push(id);}
+ }return {cells,tris,size};
+}
+function tankMeshHit422(a,b,mesh=tankMesh422){
+ if(!mesh)return null;const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],s=mesh.size,lo=a.map((n,i)=>Math.min(n,b[i])),hi=a.map((n,i)=>Math.max(n,b[i]));
+ if(hi[0]<839||lo[0]>1411||hi[1]<48||lo[1]>620||hi[2]<814||lo[2]>1386)return null;
+ const seen=new Set();let best=Infinity;
+ for(let x=Math.floor(Math.max(lo[0],839)/s);x<=Math.floor(Math.min(hi[0],1411)/s);x++)for(let y=Math.floor(Math.max(lo[1],48)/s);y<=Math.floor(Math.min(hi[1],620)/s);y++)for(let z=Math.floor(Math.max(lo[2],814)/s);z<=Math.floor(Math.min(hi[2],1386)/s);z++)for(const id of mesh.cells.get(x+','+y+','+z)||[]){
+  if(seen.has(id))continue;seen.add(id);const q=mesh.tris[id];if(q.hi.some((n,i)=>n<lo[i])||q.lo.some((n,i)=>n>hi[i]))continue;
+  const u=q.u,v=q.v,px=dy*v[2]-dz*v[1],py=dz*v[0]-dx*v[2],pz=dx*v[1]-dy*v[0],det=u[0]*px+u[1]*py+u[2]*pz;if(Math.abs(det)<1e-8)continue;
+  const tx=a[0]-q.a[0],ty=a[1]-q.a[1],tz=a[2]-q.a[2],m=(tx*px+ty*py+tz*pz)/det;if(m< -1e-7||m>1.0000001)continue;
+  const cx=ty*u[2]-tz*u[1],cy=tz*u[0]-tx*u[2],cz=tx*u[1]-ty*u[0],n=(dx*cx+dy*cy+dz*cz)/det;if(n< -1e-7||m+n>1.0000001)continue;
+  const t=(v[0]*cx+v[1]*cy+v[2]*cz)/det;if(t>=-1e-7&&t<=1.0000001)best=Math.min(best,Math.max(0,t));
+ }return Number.isFinite(best)?best:null;
+}
+function tankMeshDepth422(p,pad=0){
+ const c=[1125,334,1100],d=Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2]);if(d<270-pad||d>287+pad||!tankMesh422)return -Infinity;
+ const n=p.map((v,i)=>(v-c[i])/d),r=3+pad,a=p.map((v,i)=>v-n[i]*r),b=p.map((v,i)=>v+n[i]*r),t=tankMeshHit422(a,b);return t===null?-Infinity:r-Math.abs((2*t-1)*r);
+}
 function tankJag421(a){return .50+.105*Math.sin(a*7+1.2)+.065*Math.sin(a*13-1.1)+.032*Math.sin(a*23);}
 function tankOpening420(x,y,z){const dx=x-1125,dz=z-1100,a=(Math.atan2(dz,dx)+Math.PI*2)%(Math.PI*2),r=Math.hypot(dx,y-334,dz)||1,phi=Math.acos(Math.max(-1,Math.min(1,(y-334)/r))),step=Math.PI*2/56,i=Math.floor(a/step),f=a/step-i,jag=tankJag421(i*step)*(1-f)+tankJag421((i+1)*step)*f;return phi<jag+.012||x<1125&&Math.abs(z-slideEnd.z)<48&&Math.abs(y-slideEnd.y)<45;}
-function tankShellPoint420(p,pad=0){const [x,y,z]=p,d=Math.hypot(x-1125,y-334,z-1100);return Math.abs(d-282)<3+pad&&!tankOpening420(x,y,z);}
-function tankShellSegment420(a,b,pad=0){const u=a.map((n,i)=>n-[1125,334,1100][i]),d=b.map((n,i)=>n-a[i]),A=d.reduce((n,v)=>n+v*v,0);if(A<1e-8)return tankShellPoint420(a,pad);if(tankShellPoint420(a,pad)||tankShellPoint420(b,pad))return true;const B=2*u.reduce((n,v,i)=>n+v*d[i],0);for(const R of [282-2-pad,282,282+2+pad]){const C=u.reduce((n,v)=>n+v*v,0)-R*R,D=B*B-4*A*C;if(D<0)continue;for(const t of [(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)])if(t>=0&&t<=1&&!tankOpening420(...a.map((n,i)=>n+d[i]*t)))return true;}return false;}
+function tankShellPoint420(p,pad=0){if(tankMesh422)return tankMeshDepth422(p,pad)>0;const [x,y,z]=p,d=Math.hypot(x-1125,y-334,z-1100);return Math.abs(d-282)<3+pad&&!tankOpening420(x,y,z);}
+function tankShellSegment420(a,b,pad=0){if(tankMesh422)return tankMeshHit422(a,b)!==null||tankShellPoint420(a,pad)||tankShellPoint420(b,pad);const u=a.map((n,i)=>n-[1125,334,1100][i]),d=b.map((n,i)=>n-a[i]),A=d.reduce((n,v)=>n+v*v,0);if(A<1e-8)return tankShellPoint420(a,pad);if(tankShellPoint420(a,pad)||tankShellPoint420(b,pad))return true;const B=2*u.reduce((n,v,i)=>n+v*d[i],0);for(const R of [282-2-pad,282,282+2+pad]){const C=u.reduce((n,v)=>n+v*v,0)-R*R,D=B*B-4*A*C;if(D<0)continue;for(const t of [(-B-Math.sqrt(D))/(2*A),(-B+Math.sqrt(D))/(2*A)])if(t>=0&&t<=1&&!tankOpening420(...a.map((n,i)=>n+d[i]*t)))return true;}return false;}
 function streamedBuildingBlockers(x,z,feet){
  const cx=Math.floor(x/CHUNK_SIZE),cz=Math.floor(z/CHUNK_SIZE),hits=[];
  // V226: spatially indexed towers. Only check the nearest 3x3 cells,
@@ -3064,7 +3089,7 @@ function createStreamedTerrain(key){
    const pos=tornGeo.getAttribute('position'),index=tornGeo.getIndex(),kept=[];
    const holeCenter=new THREE.Vector3(entryX-tx,entryY-cy,entryZ-tz).normalize();
    for(let i=0;i<index.count;i+=3){let hole=false;for(let j=0;j<3;j++){const vi=index.getX(i+j),v=new THREE.Vector3(pos.getX(vi),pos.getY(vi),pos.getZ(vi)).normalize();if(v.dot(holeCenter)>.988)hole=true;}if(!hole)kept.push(index.getX(i),index.getX(i+1),index.getX(i+2));}
-   tornGeo.setIndex(kept);tornGeo.computeVertexNormals();
+   tornGeo.setIndex(kept);tornGeo.computeVertexNormals();tankMesh422=tankMeshBuild422(verts,kept,[tx,cy,tz]);
    for(const o of group.children.slice(tankStart312))o.userData.tankInterior312=true;
    // Tangible access scaffold and ring walkway.
    for(let a=0;a<Math.PI*2;a+=Math.PI/6){
@@ -3770,7 +3795,7 @@ function playerSafeMove(x,z,nx,nz){
  return true;
 }
 function skyVerticalContact(x,z,oldFeet,newFeet){
- let result=newFeet;if(Math.abs(x+1450)<=176&&Math.abs(z+900)<=176&&newFeet<oldFeet){let extent=0;for(let i=0;i<7;i++){const a=(i+.5)*Math.PI*2/7;extent=Math.max(extent,(x+1450)*Math.sin(a)+(z+900)*Math.cos(a));}const top=680*(1-extent/(175*Math.cos(Math.PI/7)));if(top>=0&&oldFeet>=top&&newFeet<=top)result=Math.max(result,top);}const rr=282*282-(x-1125)**2-(z-1100)**2;if(rr>0&&Math.min(oldFeet,newFeet)<620&&Math.max(oldFeet,newFeet)>48){const h=Math.sqrt(rr);for(const y of [334-h,334+h]){if(tankOpening420(x,y,z))continue;if(newFeet<oldFeet&&oldFeet>=y&&newFeet<=y)result=Math.max(result,y);if(newFeet>oldFeet&&oldFeet+2.1<=y&&newFeet+2.1>=y)result=Math.min(result,y-2.1);}}if(Math.min(oldFeet,newFeet)<350)for(const b of nearbyHulls(x,z)){if(!(b.bridge418||b.bridge419)||x<b.minX-.3||x>b.maxX+.3||z<b.minZ-.3||z>b.maxZ+.3)continue;const v=bridgeVertical419(b,x,z,.25);if(!v)continue;const top=v[1],bottom=v[0]-2.1;if(newFeet<oldFeet&&oldFeet>=top-.08&&newFeet<=top)result=Math.max(result,top);if(newFeet>oldFeet&&oldFeet<=bottom+.08&&newFeet>=bottom)result=Math.min(result,bottom);}if(newFeet>oldFeet&&oldFeet<560&&newFeet>340)for(const b of nearbyBoxes309(skyCitySolids,x,z)){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const bottom=b.bottom-2.1;if(oldFeet<=bottom&&newFeet>=bottom)result=Math.min(result,bottom);}if(Math.max(oldFeet,newFeet)<skyMazeY-140)return result;
+ let result=newFeet;if(Math.abs(x+1450)<=176&&Math.abs(z+900)<=176&&newFeet<oldFeet){let extent=0;for(let i=0;i<7;i++){const a=(i+.5)*Math.PI*2/7;extent=Math.max(extent,(x+1450)*Math.sin(a)+(z+900)*Math.cos(a));}const top=680*(1-extent/(175*Math.cos(Math.PI/7)));if(top>=0&&oldFeet>=top&&newFeet<=top)result=Math.max(result,top);}if(tankMesh422&&Math.hypot(x-1125,z-1100)<=285&&Math.min(oldFeet,newFeet)<620&&Math.max(oldFeet,newFeet)>48&&newFeet!==oldFeet){const head=newFeet>oldFeet?2.1:0,a=[x,oldFeet+head,z],b=[x,newFeet+head,z],hit=tankMeshHit422(a,b);if(hit!==null){const y=oldFeet+(newFeet-oldFeet)*hit;result=newFeet<oldFeet?Math.max(result,y):Math.min(result,y);}}if(Math.min(oldFeet,newFeet)<350)for(const b of nearbyHulls(x,z)){if(!(b.bridge418||b.bridge419)||x<b.minX-.3||x>b.maxX+.3||z<b.minZ-.3||z>b.maxZ+.3)continue;const v=bridgeVertical419(b,x,z,.25);if(!v)continue;const top=v[1],bottom=v[0]-2.1;if(newFeet<oldFeet&&oldFeet>=top-.08&&newFeet<=top)result=Math.max(result,top);if(newFeet>oldFeet&&oldFeet<=bottom+.08&&newFeet>=bottom)result=Math.min(result,bottom);}if(newFeet>oldFeet&&oldFeet<560&&newFeet>340)for(const b of nearbyBoxes309(skyCitySolids,x,z)){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const bottom=b.bottom-2.1;if(oldFeet<=bottom&&newFeet>=bottom)result=Math.min(result,bottom);}if(Math.max(oldFeet,newFeet)<skyMazeY-140)return result;
  for(const b of skySolids()){if(Math.abs(x-b.x)>b.w/2+.3||Math.abs(z-b.z)>b.d/2+.3)continue;const top=b.y+b.h/2,bottom=b.y-b.h/2-2.1;
  if(newFeet<oldFeet&&oldFeet>=top-.08&&newFeet<=top)result=Math.max(result,top);
  if(newFeet>oldFeet&&oldFeet<=bottom+.08&&newFeet>=bottom)result=Math.min(result,bottom);}
@@ -4229,7 +4254,7 @@ function activeBlockers(x,z){
 function hullDepth(b,x,z){
  if(b.crystal420){const feet=climbFloor+jumpHeight;return Math.max(0,175*(1-Math.max(0,feet)/680)-Math.hypot(x+1450,z+900));}
  if(b.rod420){const feet=climbFloor+jumpHeight;return b.rod420.r+.38-segmentDistance420([x,feet+.25,z],[x,feet+1.85,z],b.rod420.a,b.rod420.b);}
- if(b===reservoirWallBlocker){const feet=climbFloor+jumpHeight,rad=Math.hypot(x-1125,z-1100),rr=Math.sqrt(Math.max(0,282*282-(feet-334)*(feet-334)));return 2.8-Math.abs(rad-rr);}
+ if(b===reservoirWallBlocker){const feet=climbFloor+jumpHeight;return Math.max(tankMeshDepth422([x,feet+.35,z],.35),tankMeshDepth422([x,feet+1.65,z],.35));}
  if(b.inverse){
   const feet=climbFloor+jumpHeight;
   if(b.bridge419||b.bridge418){const v=bridgeVertical419(b,x,z,.38);if(!v)return -Infinity;const vertical=Math.min(v[1]-(feet+.18),feet+1.95-v[0]);return Math.min(vertical,b.maxX+.38-x,x-b.minX+.38,b.maxZ+.38-z,z-b.minZ+.38);}
@@ -5502,17 +5527,17 @@ function updateSkim398(t){
 // V398: local race trial. Same map/physics; ordered checkpoints and separate settlement.
 const raceCourses398={
  garden:{name:'SKYGARDEN / RESERVOIR',start:[-265,1510,-245],gold:180,silver:300,gates:[
-  [-265,1490,-105,35,30,'下層・西回廊'],[-265,1490,105,35,30,'下層・南回廊'],[-155,1490,225,40,30,'下層・出口'],[0,1490,225,45,30,'上層転送','upper'],[235,1655,208,42,40,'上層・出発'],[1125,650,1100,52,22,'タンク開口部・上空'],[1125,570,1100,42,22,'割れ口を通過'],[1125,510,1100,65,17,'タンク内部'],[vortexCenter.x,489,vortexCenter.z,36,18,'渦入口','slide'],[575,23,125,40,35,'排出ゲート'],[640,5,133,30,16,'潜航艦下 / FINISH']]},
+  [-265,1490,-105,35,30,'下層・西回廊'],[-265,1490,105,35,30,'下層・南回廊'],[-155,1490,225,40,30,'下層・出口'],[0,1490,225,45,30,'上層転送','upper'],[235,1655,208,42,40,'上層・出発'],[1125,650,1100,52,22,'タンク開口部・上空'],[1125,595,1100,24,5,'割れ口・中央ポータル',null,null,null,'tankMouth',{n:[0,-1,0],r:24}], [1125,510,1100,38,17,'タンク内部'],[vortexCenter.x,489,vortexCenter.z,36,18,'渦入口','slide'],[575,23,125,40,35,'排出ゲート'],[640,5,133,30,16,'潜航艦下 / FINISH']]},
  fracture:{name:'FRACTURE / BRIDGE',start:[-270,1660,-170],gold:210,silver:360,gates:[
   [-750,1050,-480,120,190,'侵食地帯へ降下'],[-1180,520,-730,115,220,'侵食・外縁'],[-1450,160,-665,55,70,'侵食・巨大結晶北側'],[-1120,105,-550,100,100,'侵食・脱出'],[-170,95,-65,65,75,'BRIDGE 西'],[0,100,-245,65,65,'BRIDGE 北'],[170,105,-65,65,65,'BRIDGE 東'],[0,95,65,65,65,'BRIDGE 南'],[0,88,-65,42,24,'爆風転送','blast'],[0,1490,-65,45,35,'下層到着'],[25,1490,-130,24,30,'柱間 01'],[-25,1490,-180,24,30,'柱間 02'],[25,1490,-230,24,30,'柱間 03'],[0,1490,-265,38,35,'下層 / FINISH']]}
  ,
- bridgeSlalom:{name:'BRIDGE / TERMINAL SLALOM',start:[0,112,350],gold:120,silver:220,gates:[[-65,112,240,30,22,'南ターミナル'],[-150,110,165,30,22,'西ビル間'],[-80,108,90,28,20,'中央回廊'],[-145,122,-15,28,24,'西塔の間'],[-65,112,-130,26,20,'BRIDGE 北西'],[30,126,-210,30,25,'北回廊'],[135,116,-140,30,22,'東タワー'],[75,110,-20,26,20,'東回廊'],[150,125,110,30,25,'南東ビル間'],[0,115,250,38,25,'FINISH']]},
+ bridgeSlalom:{name:'BRIDGE / TERMINAL SLALOM',start:[0,112,350],gold:120,silver:220,gates:[[-65,112,240,44,28,'南ターミナル'],[-150,110,165,46,28,'西ビル間'],[-80,108,90,44,25,'中央回廊'],[-145,122,-15,46,28,'西塔の間'],[-65,112,-130,44,26,'BRIDGE 北西'],[30,126,-210,46,27,'北回廊'],[135,116,-140,45,28,'東タワー'],[75,110,-20,44,26,'東回廊'],[150,125,110,45,28,'南東ビル間'],[0,115,250,42,25,'FINISH']]},
  skySlalom:{name:'SKY CITY / PILLAR SLALOM',start:[-265,1510,-245],gold:110,silver:200,gates:[[-265,1510,-155,25,20,'西ギャラリー'],[-185,1510,-125,22,20,'柱間 01'],[-185,1510,-25,22,20,'柱間 02'],[-80,1510,5,20,20,'柱間 03'],[-27,1510,-25,16,18,'中央北'],[25,1510,-102,16,18,'中央南'],[80,1510,-125,18,20,'東列'],[160,1510,-125,25,22,'東回廊'],[190,1510,25,25,22,'東ギャラリー'],[155,1510,115,25,22,'南回廊'],[30,1510,225,30,22,'FINISH']]}
  ,
  tankSlalom:{name:'RESERVOIR / EXCAVATOR RUN',start:[830,145,755],gold:150,silver:240,gates:[
   [920,170,755,32,30,'タンク北西・外周'],[1110,145,750,34,26,'北側支柱外縁'],[1320,95,765,32,24,'掘削機・北西'],[1410,82,835,19,17,'掘削機・梁の間'],[1530,92,835,18,19,'トラス内部'],[1650,105,835,19,20,'ホイール手前'],[1810,260,835,32,28,'巨大ホイール上方'],[1575,220,975,35,35,'掘削機南側'],[1475,255,1100,35,30,'タンク東外周'],[1400,350,1375,45,40,'南東外周'],[1125,310,1460,40,35,'タンク南側'],[800,295,1320,38,35,'西外周'],[790,400,1030,40,40,'パイプ外縁'],[830,485,830,35,35,'北西 / FINISH']]},
  infectionOrbit:{name:'INFECTION / ASCENT',start:[-800,24,-550],gold:160,silver:260,gates:[
- [-910,32,-610,38,18,'第一層・地表'],[-1050,65,-545,35,28,'第一層・棘間'],[-1200,100,-625,35,32,'第二層・上昇'],[-1335,160,-580,35,32,'第三層・北'],[-1620,230,-620,38,35,'西側結晶群'],[-1740,300,-930,40,38,'第三層・西面'],[-1645,385,-1135,40,40,'天空残骸へ'],[-1550,430,-1050,36,32,'浮遊残骸の上'],[-1400,460,-1100,35,35,'残骸間'],[-1250,505,-1025,38,35,'浮遊建築外縁'],[-1200,555,-810,38,40,'大棘・東面'],[-1345,630,-750,35,35,'大棘上昇'],[-1450,710,-900,22,14,'第三層・大棘ポータル / FINISH',null,null,null,'crystalPortal']]},
+ [-910,24,-610,38,18,'第一層・地表'],[-1050,34,-545,45,20,'棘間・低空ゲート',null,null,null,'spikeGap'],[-1200,65,-625,45,25,'棘間・潜り抜け',null,null,null,'spikeGap'],[-1335,100,-580,48,30,'第三層・棘間',null,null,null,'spikeGap'],[-1510,95,-600,50,35,'結晶の谷・低空',null,null,null,'spikeGap'],[-1620,145,-620,48,35,'西側結晶群',null,null,null,'spikeGap'],[-1740,235,-930,42,38,'第三層・西面',null,null,null,'spikeGap'],[-1645,385,-1135,40,40,'天空残骸へ'],[-1550,350,-1050,42,28,'浮遊残骸・下を潜る',null,null,null,'ruinGap'],[-1400,422,-1100,42,35,'残骸間・上昇ゲート',null,null,null,'ruinGap'],[-1250,475,-1025,40,35,'浮遊建築の間',null,null,null,'ruinGap'],[-1200,555,-810,38,40,'大棘・東面'],[-1345,630,-750,35,35,'大棘上昇'],[-1450,710,-900,22,14,'第三層・大棘ポータル / FINISH',null,null,null,'crystalPortal']]},
  skyUpper:{name:'SKY CITY / ANCIENT TREE RUN',start:[-255,1660,-235],gold:130,silver:220,gates:[
  [-205,1655,-205,26,20,'西庭園'],[-95,1650,-200,24,18,'古代樹北側'],[0,1642,-170,12,14,'幹・北入口'],[0,1630,-125,12,8,'樹内通路'],[-42,1630,-65,14,7,'水の間'],[0,1630,-25,14,8,'樹内・南側'],[0,1642,45,12,14,'幹・南出口'],[0,1660,157,24,18,'上層回廊'],[150,1665,160,24,18,'庭園樹間'],[245,1665,200,25,20,'庭園外縁'],[320,1740,200,34,30,'LEVIATHAN接近'],[425,1795,200,42,35,'LEVIATHAN腹側 / FINISH',null,null,null,'leviFlyby']]}
 
@@ -5521,12 +5546,35 @@ const raceCourses398={
 function raceShuffle419(ids,rng=Math.random){const a=ids.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function raceAppend419(c,id){const src=raceCourses398[id];if(c.gates.length){const g=c.gates[c.gates.length-1];g[6]='link';g[7]=src.start.slice();g[8]=src.name;g[5]=g[5].replace(/\s*\/\s*FINISH|FINISH/g,'')+' / NEXT SECTOR';}c.sectors.push(id);for(const g of src.gates)c.gates.push(g.slice());}
 function raceCircuit419(first='random',rng=Math.random){const ids=Object.keys(raceCourses398),order=raceShuffle419(ids,rng);if(ids.includes(first)){order.splice(order.indexOf(first),1);order.unshift(first);}order.splice(4);if(order[order.length-1]==='infectionOrbit'){const j=1+Math.floor(rng()*(order.length-2));[order[j],order[order.length-1]]=[order[order.length-1],order[j]];}const c={name:'FRACTURE / RANDOM CIRCUIT',start:raceCourses398[order[0]].start.slice(),gates:[],sectors:[],gold:180,silver:360,minSeconds:0};for(const id of order)raceAppend419(c,id);return c;}
+function raceStrictHit422(a,b,g){
+ const d=g[10];if(!d)return false;const n=d.n,q=g.slice(0,3),x=a.map((v,i)=>v-q[i]),y=b.map((v,i)=>v-q[i]),dot=v=>v[0]*n[0]+v[1]*n[1]+v[2]*n[2],f=dot(x),h=dot(y);
+ if(f>0&&h>0||f<0&&h<0||Math.abs(h-f)<1e-8)return false;
+ const t=-f/(h-f),v=x.map((k,i)=>k+(y[i]-k)*t);return Math.hypot(...v)<=d.r&&(!d.forward||h>f);
+}
+function raceGateNormal422(a,b){const n=b.map((v,i)=>v-a[i]),l=Math.hypot(...n);return l>.01?n.map(v=>v/l):[0,0,1];}
+function raceCorridor422(g,prev,next,kind){
+ const base=g.slice(0,3),boxes=raceObstacles400(base,base,2),normal=raceGateNormal422(prev,next),horizontal=Math.hypot(normal[0],normal[2])||1,side=[-normal[2]/horizontal,0,normal[0]/horizontal],options=raceGoal400(g,boxes,base);
+ const distance=(q,b)=>Math.hypot(Math.max(b[0]-q[0],0,q[0]-b[3]),Math.max(b[1]-q[1],0,q[1]-b[4]),Math.max(b[2]-q[2],0,q[2]-b[5]));
+ let best=null,score=-Infinity;const routeBoxes=raceObstacles400(prev,base,1.5);
+ for(const q of options){if(kind==='spikeGap'&&q[1]>base[1]+12)continue;const clear=raceGateClearance402(q,boxes);if(clear<4)continue;const r=Math.min(kind==='bridge'?12:9,Math.max(3,clear*.64));
+  const front=q.map((v,i)=>v+normal[i]*12),back=q.map((v,i)=>v-normal[i]*12);
+  if(!raceFree400(front,boxes)||!raceFree400(back,boxes)||raceFirstBlock400(back,front,boxes))continue;
+  let left=Infinity,right=Infinity;
+  for(const b of boxes){if(b.tank420||b.crystal420||q[1]<b[1]-6||q[1]>b[4]+6)continue;const d=distance(q,b);if(d>65)continue;const k=((b[0]+b[3])*.5-q[0])*side[0]+((b[2]+b[5])*.5-q[2])*side[2];if(k<0)left=Math.min(left,d);else right=Math.min(right,d);}
+  const corridor=Number.isFinite(left)&&Number.isFinite(right)?22-Math.abs(left-right)*.13-(left+right)*.12: -9;
+  const direct=!raceFirstBlock400(prev,q,routeBoxes,true);
+  const value=corridor+Math.min(clear,18)*.35-raceDist400(q,base)*.21+(direct?8:0);
+  if(value>score){score=value;best={q,r,n:normal};}
+ }return best;
+}
 function racePrepare420(c,from=0){
  // Only the three new sectors need additional preflight repositioning; preserve original sectors.
- const names=new Set(['tankSlalom','infectionOrbit','skyUpper']);let offset=0;
+ const names=new Set(['tankSlalom','infectionOrbit','skyUpper','bridgeSlalom','fracture']);let offset=0;
  for(const id of c.sectors){const src=raceCourses398[id],end=offset+src.gates.length;
   if(names.has(id)&&end>from){
-   for(let i=Math.max(offset,from);i<end;i++){const g=c.gates[i];if(g[9]==='crystalPortal')continue;const a=g.slice(0,3),boxes=raceObstacles400(a,a,2.5),options=raceGoal400(g,boxes,a);const good=options.find(q=>raceGateClearance402(q,boxes)>=4);if(good){g[0]=good[0];g[1]=good[1];g[2]=good[2];}}
+   for(let i=Math.max(offset,from);i<end;i++){const g=c.gates[i];if(g[9]==='crystalPortal'||g[6]==='blast'||g[6]==='upper'||g[6]==='slide')continue;const a=g.slice(0,3),prev=i===offset?(offset===0?c.start:c.gates[offset-1][7]):c.gates[i-1].slice(0,3),next=i+1<end?c.gates[i+1].slice(0,3):a.map((v,k)=>v+(v-prev[k]));const kind=id==='bridgeSlalom'||id==='fracture'&&g[5].startsWith('BRIDGE')?'bridge':g[9];
+    if(kind==='bridge'||kind==='spikeGap'||kind==='ruinGap'){const chosen=raceCorridor422(g,prev,next,kind);if(chosen){g.splice(0,3,...chosen.q);g[3]=chosen.r;g[4]=chosen.r;g[10]={n:chosen.n,r:chosen.r};continue;}}
+    const boxes=raceObstacles400(a,a,2.5),options=raceGoal400(g,boxes,a);const good=options.find(q=>raceGateClearance402(q,boxes)>=4);if(good){g[0]=good[0];g[1]=good[1];g[2]=good[2];if(kind==='bridge'||kind==='spikeGap'||kind==='ruinGap'){const radius=Math.min(10,raceGateClearance402(good,boxes)*.65);g[3]=g[4]=radius;g[10]={n:raceGateNormal422(prev,next),r:radius};}}}
    const start=offset===0?c.start:c.gates[offset-1][7],gate=c.gates[offset];if(start&&offset>=from){const boxes=raceObstacles400(start,start,2);const candidates=[start];for(const dy of [12,25,45,70])for(const dx of [0,16,-16,32,-32])for(const dz of [0,16,-16])candidates.push([start[0]+dx,start[1]+dy,start[2]+dz]);const safe=candidates.find(q=>raceGrid405(q,gate).slots.every(p=>raceFree400(p,boxes)));if(safe)start.splice(0,3,...safe);}
   }offset=end;
  }
@@ -5582,7 +5630,8 @@ function raceGateClearance402(q,boxes){let d=q[1]-.5;for(const b of boxes){if(b.
 function updateRaceGate402(r,p,g,t){
  // Do not depend on racePlan400 succeeding: the checkpoint itself has a separate placement.
  const base=g.slice(0,3),changed=r.gateIndex402!==r.index;
- if(changed||t-(r.gateAt402||0)>1100&&r.gateChunks402!==streamedTerrain.size){
+ if(g[10]){r.gateIndex402=r.index;r.gate402={q:base,radius:g[10].r};}
+ else if(changed||t-(r.gateAt402||0)>1100&&r.gateChunks402!==streamedTerrain.size){
   r.gateIndex402=r.index;r.gateAt402=t;r.gateChunks402=streamedTerrain.size;
   const boxes=raceObstacles400(base,base,1.5),candidates=raceGoal400(g,boxes,[p.x,p.y,p.z]);
   let best=null,bestScore=-Infinity;
@@ -5595,7 +5644,7 @@ function updateRaceGate402(r,p,g,t){
  }
  const gate=r.gate402;
  raceGate402.visible=!!gate&&g[9]!=='crystalPortal';
- if(gate){raceGate402.position.set(...gate.q);raceGate402.scale.setScalar(gate.radius);raceGate402.lookAt(p.x,gate.q[1],p.z);}
+ if(gate){raceGate402.position.set(...gate.q);raceGate402.scale.setScalar(gate.radius);if(g[10]){raceGate402.quaternion.setFromUnitVectors(raceAxis399,raceDir399.set(...g[10].n));raceGate402.material.color.setHex(g[9]==='spikeGap'?0xc68dff:g[9]==='tankMouth'?0x73e6ff:0x91f4ea);}else{raceGate402.lookAt(p.x,gate.q[1],p.z);raceGate402.material.color.setHex(0x91f4ea);}}
  // Screen-space direction cue is not a physical gate and never modifies the checkpoint.
  const q=gate?.q||base;raceGateScreen402.set(...q);raceGateScreen402.project(camera);
  const v=raceGateScreen402,behind=v.z>1||v.z< -1,off=behind||Math.abs(v.x)>.86||Math.abs(v.y)>.72;
@@ -5657,6 +5706,7 @@ function raceFirstBlock400(a,b,boxes,escape=false){
 }
 function raceFree400(p,boxes){return p[1]>=3&&Math.abs(p[0])<1975&&Math.abs(p[2])<1975&&!boxes.some(b=>raceInside400(p,b));}
 function raceGoal400(g,boxes,a){
+ if(g[10]){const q=g.slice(0,3);return raceFree400(q,boxes)?[q]:[];}
  const base=g.slice(0,3),candidates=[base],r=g[3],dy=g[4];
  for(const frac of [.3,.55,.8])for(let i=0;i<8;i++)for(const h of [0,-.45,.45]){const ang=i*Math.PI/4;candidates.push([base[0]+Math.cos(ang)*r*frac,Math.max(3,base[1]+dy*h),base[2]+Math.sin(ang)*r*frac]);}
  candidates.sort((p,q)=>raceDist400(p,base)*1.6+raceDist400(p,a)-raceDist400(q,base)*1.6-raceDist400(q,a));
@@ -5738,7 +5788,7 @@ function updateRaceGuide399(r,p,g,t){
  raceRay399.material.opacity=.68+.10*Math.sin(t*.003);
  if(r.guideAt400&&t-r.guideAt400<120&&r.guideBest400===next&&!r.local401)return;r.guideAt400=t;r.guideBest400=next;
  const route=[a,...path.slice(next)],spacing=g[3]<=55?8:12;let n=0;
- function ring(q,radius,color){if(n>=raceRingMax399||!raceFree400(q,plan.boxes))return;let size=Math.min(radius,Math.max(.7,q[1]-.5));for(const b of plan.boxes){const dx=Math.max(b[0]-q[0],0,q[0]-b[3]),dy=Math.max(b[1]-q[1],0,q[1]-b[4]),dz=Math.max(b[2]-q[2],0,q[2]-b[5]);size=Math.min(size,Math.max(.7,Math.hypot(dx,dy,dz)+.35));}raceDummy399.position.set(...q);raceDummy399.scale.setScalar(size);raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(color));}
+ function ring(q,radius,color){if(n>=raceRingMax399||!raceFree400(q,plan.boxes))return;let size=Math.min(radius,Math.max(.7,q[1]-.5));size=Math.min(size,Math.max(.7,raceGateClearance402(q,plan.boxes)+.35));raceDummy399.position.set(...q);raceDummy399.scale.setScalar(size);raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(color));}
  for(let i=0;i<route.length-1&&n<raceRingMax399-1;i++){
   const x=route[i],y=route[i+1],len=raceDist400(x,y);if(len<.1)continue;raceDir399.set(y[0]-x[0],y[1]-x[1],y[2]-x[2]).normalize();raceDummy399.quaternion.setFromUnitVectors(raceAxis399,raceDir399);
   for(let d=Math.min(spacing,Math.max(3,len*.5));d<len-1&&n<raceRingMax399-1;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780)continue;ring(q,3.6,0x69c7d6);}
@@ -5952,7 +6002,7 @@ function raceFollowBoxes410(r,t,p){
 function raceBotGate410(r,b,a,z,t){
  const g=r.c.gates[b.cp];if(!g)return;
  const dx=z[0]-a[0],dz=z[2]-a[2],dd=dx*dx+dz*dz,u=dd?Math.max(0,Math.min(1,((g[0]-a[0])*dx+(g[2]-a[2])*dz)/dd)):0;
- const hit=Math.hypot(a[0]+dx*u-g[0],a[2]+dz*u-g[2])<=g[3]&&Math.abs(a[1]+(z[1]-a[1])*u-g[1])<=g[4];
+ const hit=g[10]?raceStrictHit422(a,z,g):Math.hypot(a[0]+dx*u-g[0],a[2]+dz*u-g[2])<=g[3]&&Math.abs(a[1]+(z[1]-a[1])*u-g[1])<=g[4];
  if(!hit)return;
  if(g[6]){if(r.index<=b.cp)return;return;} // scripted transfer handled separately
  b.cp++;if(b.cp>=r.c.gates.length)b.finish=(t-r.start)/1000;
@@ -6080,7 +6130,7 @@ function raceBotTick404(r,t){
   const wave=Math.sin(t*.00065+b.id*1.7),ahead=pacing.gap;
   const side=sign*(3+lane*3.2+Math.min(12,speed*.025))*(.8+wave*.2),lift=(b.id%3-1)*2.6;
   const anchor=ahead<0?raceTrailGoal413(trail,p,-ahead):[p.x+f.x*ahead,p.y,p.z+f.z*ahead];
-  let goal=[anchor[0]-f.z*side,anchor[1]+lift,anchor[2]+f.x*side];
+  let goal=[anchor[0]-f.z*side,anchor[1]+lift,anchor[2]+f.x*side];const mandatory=r.c.gates[b.cp];if(mandatory?.[10]&&raceDist400(a,mandatory)<100&&Math.abs(r.index-b.cp)<=1){const q=mandatory.slice(0,3),n=mandatory[10].n,d=(a[0]-q[0])*n[0]+(a[1]-q[1])*n[1]+(a[2]-q[2])*n[2];goal=q.map((v,i)=>v+n[i]*(d<0?5:-5));if(mandatory[9]==='tankMouth')goal=q.map((v,i)=>v+n[i]*5);}
   if(b.recover410>t){b.velocity407=0;continue;}
   // Contract in narrow spaces; fall back to recent actual player trail.
   const clear=q=>raceFree400(q,boxes)&&!raceFirstBlock400(a,q,boxes,true);
@@ -6158,6 +6208,7 @@ function raceUpdate398(t){
  let hit=dist<=rad&&Math.abs(p.y-y)<=dy;
  // Segment check prevents skipping checkpoints at IAI speed; teleports never count as a sweep.
  const dx=p.x-r.prev.x,dz=p.z-r.prev.z,dd=dx*dx+dz*dz;if(!hit&&dd>0&&dd<160*160){const u=Math.max(0,Math.min(1,((x-r.prev.x)*dx+(z-r.prev.z)*dz)/dd));hit=Math.hypot(r.prev.x+dx*u-x,r.prev.z+dz*u-z)<=rad&&Math.abs(r.prev.y+(p.y-r.prev.y)*u-y)<=dy;}
+ if(g[10])hit=raceStrictHit422([r.prev.x,r.prev.y,r.prev.z],[p.x,p.y,p.z],g);
  r.prev.copy(p);
  if(action==='blast'){if(blastFinished&&p.y>skyMazeY-10){r.index++;r.segmentStart.copy(p);r.prev.copy(p);notify('RACE // BLAST CHECKPOINT');}return;}
  if(action==='slide')hit=waterslideProgress>=0;
@@ -6760,7 +6811,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V421</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V422</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -6829,4 +6880,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=421"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=422"></script></body></html>
