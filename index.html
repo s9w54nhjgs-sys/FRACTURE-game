@@ -3485,6 +3485,10 @@ if(tier===3){
   inst.instanceMatrix.needsUpdate=true;inst.computeBoundingSphere();inst.frustumCulled=true;group.add(inst);
  }
  const infectionLevel=infectionTier((cx+.5)*250,(cz+.5)*250);
+ if(key==='4,4'){
+ const bins=new Map();for(const o of group.children){if(!o.isMesh||o.isInstancedMesh||o.geometry!==terrainLandmarkGeo||o.children.length||Object.keys(o.userData).length||!o.material||Array.isArray(o.material)||o.material.transparent||o.material.opacity!==1)continue;const k=o.material.uuid+':'+Math.floor(o.position.x/140)+':'+Math.floor(o.position.y/140)+':'+Math.floor(o.position.z/140);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(o);}
+ for(const list of bins.values()){if(list.length<3)continue;const batch=new THREE.InstancedMesh(terrainLandmarkGeo,list[0].material,list.length);list.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);group.remove(o);});batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();group.add(batch);}
+ }
  const infectionMeshes=infectionLevel?[...group.children].filter(o=>o.isInstancedMesh):[];
  // V310: freeze only direct, opaque static box transforms; retain dynamic water and fauna.
  for(const o of group.children){if(o.isMesh&&!o.isInstancedMesh&&o.geometry===terrainLandmarkGeo&&!o.material.transparent){o.updateMatrix();o.matrixAutoUpdate=false;}}
@@ -4187,7 +4191,7 @@ function onUpperHighwayEntrance(x,z,feet){
 const reservoirWallBlocker={x:1125,z:1100,w:564,d:564,top:620,bottom:50};
 function reservoirWallHit(x,z,feet){
  const dx=x-elevatedReservoir.x,dz=z-elevatedReservoir.z,rad=Math.hypot(dx,dz),rr=Math.sqrt(Math.max(0,282*282-(feet-334)*(feet-334)));
- if(feet<53||feet>608||rr<10)return false;
+ if(feet<48||feet>622||rad>287)return false;
  return tankShellPoint420([x,feet+.35,z],.35)||tankShellPoint420([x,feet+1.65,z],.35);
 }
 // V310: lazy spatial buckets for immutable axis-aligned blockers.
@@ -5372,9 +5376,9 @@ function updateSkyFauna(t){
  {let n=0,e=0;for(const u of silver){if(u.dead||!!u.root.upper===lower)continue;const floor=u.root.base??skyMazeY,hostile=skyAggro.has(u),dist=Math.hypot(p.x-u.x,p.z-u.z);
  if(u.mode==='root'){
   if(!hostile&&dist<4&&p.y<u.y-1&&p.y>floor-2){skyAggro.add(u);u.dropAt=t;}
-  if(skyAggro.has(u)&&(!u.dropAt||t>=u.dropAt)){u.mode='fall';u.vy=0;}
+  if(skyAggro.has(u)&&(!u.dropAt||t>=u.dropAt)){u.mode='fall';u.vy=0;if(u.root.upper){u.dropTarget421=[u.root.x*.62,-65+(u.root.z+65)*.62];u.heading=u.visualHeading=Math.atan2(u.dropTarget421[1]-u.z,u.dropTarget421[0]-u.x);}}
   else{u.angle+=dt*.16;u.y=floor+Math.max(2,Math.min(u.root.h-2,u.y-floor+Math.sin(t*.0007+u.seed)*dt*2));u.x=u.root.x+Math.cos(u.angle)*u.root.r;u.z=u.root.z+Math.sin(u.angle)*u.root.r;}
- }else if(u.mode==='fall'){u.vy-=35*dt;u.y+=u.vy*dt;if(u.y<=floor+.34){u.y=floor+.34;u.mode='ground';u.hp-=1.5;if(u.hp<=0){u.dead=true;skyAggro.delete(u);continue;}}}
+ }else if(u.mode==='fall'){u.vy-=35*dt;u.y+=u.vy*dt;if(u.dropTarget421){const dx=u.dropTarget421[0]-u.x,dz=u.dropTarget421[1]-u.z,len=Math.hypot(dx,dz);if(len>.01){const step=Math.min(len,18*dt);u.x+=dx/len*step;u.z+=dz/len*step;}}if(u.y<=floor+.34){u.y=floor+.34;if(u.dropTarget421){u.x=u.dropTarget421[0];u.z=u.dropTarget421[1];u.dropTarget421=null;}u.mode='ground';u.hp-=1.5;if(u.hp<=0){u.dead=true;skyAggro.delete(u);continue;}}}
  else{
   if(hostile)u.heading=Math.atan2(p.z-u.z,p.x-u.x);else if(t>u.turnAt){u.heading+=(Math.random()-.5)*1.2;u.turnAt=t+4000+Math.random()*5000;}
   const delta=Math.atan2(Math.sin(u.heading-u.visualHeading),Math.cos(u.heading-u.visualHeading));u.visualHeading+=Math.max(-dt*2,Math.min(dt*2,delta));const speed=hostile?8:2.4,nx=u.x+Math.cos(u.visualHeading)*dt*speed,nz=u.z+Math.sin(u.visualHeading)*dt*speed;
@@ -5517,7 +5521,6 @@ const raceCourses398={
 function raceShuffle419(ids,rng=Math.random){const a=ids.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function raceAppend419(c,id){const src=raceCourses398[id];if(c.gates.length){const g=c.gates[c.gates.length-1];g[6]='link';g[7]=src.start.slice();g[8]=src.name;g[5]=g[5].replace(/\s*\/\s*FINISH|FINISH/g,'')+' / NEXT SECTOR';}c.sectors.push(id);for(const g of src.gates)c.gates.push(g.slice());}
 function raceCircuit419(first='random',rng=Math.random){const ids=Object.keys(raceCourses398),order=raceShuffle419(ids,rng);if(ids.includes(first)){order.splice(order.indexOf(first),1);order.unshift(first);}order.splice(4);if(order[order.length-1]==='infectionOrbit'){const j=1+Math.floor(rng()*(order.length-2));[order[j],order[order.length-1]]=[order[order.length-1],order[j]];}const c={name:'FRACTURE / RANDOM CIRCUIT',start:raceCourses398[order[0]].start.slice(),gates:[],sectors:[],gold:180,silver:360,minSeconds:0};for(const id of order)raceAppend419(c,id);return c;}
-function raceExtend419(c,rng=Math.random){const last=c.sectors[c.sectors.length-1],bag=raceShuffle419(Object.keys(raceCourses398).filter(id=>id!==last),rng),old=c.gates.length;raceAppend419(c,bag[0]);racePrepare420(c,old-1);return bag[0];}
 function racePrepare420(c,from=0){
  // Only the three new sectors need additional preflight repositioning; preserve original sectors.
  const names=new Set(['tankSlalom','infectionOrbit','skyUpper']);let offset=0;
