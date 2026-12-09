@@ -3039,8 +3039,7 @@ function createStreamedTerrain(key){
    const tornGeo=new THREE.BufferGeometry();tornGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));tornGeo.setIndex(indices);tornGeo.computeVertexNormals();
    const tankStart312=group.children.length;const shell=new THREE.Mesh(tornGeo,metal);
    shell.position.set(tx,cy,tz);group.add(shell);
-   const lipY=waterlineSupport426(),lipR=255; // External supports below the open flight path.
-   function waterlineSupport426(){return cy+155-18;}
+   const lipY=cy+155-18,lipR=255; // External supports below the open flight path.
    // Torn edge has uneven height: do not place a smooth circular lip over the damage.
    for(let i=0;i<56;i++){const a=i*Math.PI*2/56,b=(i+1)*Math.PI*2/56;
     const jag=tankJag421;
@@ -3097,7 +3096,9 @@ function createStreamedTerrain(key){
    // V426: move both support meshes and their colliders outside the water and open crown.
    for(let a=0;a<Math.PI*2;a+=Math.PI/6){
     const x=tx+Math.cos(a)*lipR,z=tz+Math.sin(a)*lipR;
-    structure(x,lipY/2,z,10,lipY,10,seam,true).userData.tankInterior312=true;
+    // The east support meets the relocated external landing; all others stay below water level.
+    const supportTop=a<.01?517:lipY;
+    structure(x,supportTop/2,z,10,supportTop,10,seam,true).userData.tankInterior312=true;
     for(let h=45;h<lipY;h+=45)platform(x,z,h,18,18).userData.tankInterior312=true;
    }
    // Elevated pipe from ground to reservoir rim: 8 climbable/slideable ramp sections.
