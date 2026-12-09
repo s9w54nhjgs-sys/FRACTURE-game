@@ -32,7 +32,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V432 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V433 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2912,6 +2912,8 @@ const industrialCylinderGeo=new THREE.CylinderGeometry(1,1,1,10);
 const processPipeUnitGeo=new THREE.CylinderGeometry(1,1,1,7),processTankUnitGeo=new THREE.CylinderGeometry(1,1,1,12),processRoofUnitGeo=new THREE.ConeGeometry(1,1,12);
 const canalWaterSurfaces=[],canalRipples=[];
 // V431: shared static organic tendrils; small surface roots, no collision proxies or frame animation.
+// V433: deterministic landmark descriptors shared by detailed chunks and the resident skyline.
+function infectionLandmark433(cx,cz,tier,i){const seed=n=>terrainHash(cx,cz,n),x=cx*250+125+(seed(210+i*3)-.5)*190,z=cz*250+125+(seed(211+i*3)-.5)*190,radius=(tier===1?5:tier===2?10:17)+seed(212+i*3)*(tier===3?18:9),height=(tier===1?15:tier===2?48:95)+seed(260+i)*(tier===3?125:40);return {x,z,radius,height,tilt:(seed(300+i)-.5)*.32,bulb:seed(920+i)<(tier===3?.65:.38)};}
 const infectionRootGeo431=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,.42,0),new THREE.Vector3(.18,.30,.04),new THREE.Vector3(.42,.14,-.035),new THREE.Vector3(.72,.045,.06),new THREE.Vector3(1,0,0)]),9,.038,5,false);
 
 // Distant giant silhouettes must remain visible inside the secret biome.
@@ -3471,17 +3473,15 @@ if(tier){
  const count=tier===1?6:tier===2?9:11;
  // Batch all organic trunks, spikes and mounds into three instanced draw calls per chunk.
  const trunkGeo=infectionTrunkGeo,spikeGeo=infectionSpikeGeo,moundGeo=infectionMoundGeo;
- const trunkBatch=new THREE.InstancedMesh(trunkGeo,flesh,count);
+ const trunkBatch=new THREE.InstancedMesh(trunkGeo,flesh,count);trunkBatch.userData.majorInfection433=true;
  const spikeBatch=new THREE.InstancedMesh(spikeGeo,crystal,count);spikeBatch.userData.largeSpikes349=true;
- const moundBatch=new THREE.InstancedMesh(moundGeo,base,count);
+ const moundBatch=new THREE.InstancedMesh(moundGeo,base,count);moundBatch.userData.majorInfection433=true;
  const bulbCount329=Array.from({length:count},(_,i)=>i).filter(i=>seed(920+i)<(tier===3?.65:.38)).length;
- const bulbBatch329=new THREE.InstancedMesh(infectionBulbGeo329,flesh,bulbCount329*3);let bulbIndex329=0;
+ const bulbBatch329=new THREE.InstancedMesh(infectionBulbGeo329,flesh,bulbCount329*3);bulbBatch329.userData.majorInfection433=true;let bulbIndex329=0;
  const d=new THREE.Object3D(),rootCount431=tier===1?3:tier===2?4:5,roots431=new THREE.InstancedMesh(infectionRootGeo431,bio.vein,count*rootCount431),rootColor431=new THREE.Color();let rootIndex431=0;
  for(let i=0;i<count;i++){
-  const x=ox+(seed(210+i*3)-.5)*190,z=oz+(seed(211+i*3)-.5)*190;
-  const radius=(tier===1?5:tier===2?10:17)+seed(212+i*3)*(tier===3?18:9);
-  const height=(tier===1?15:tier===2?48:95)+seed(260+i)*(tier===3?125:40);
-  d.position.set(x,height*.47,z);d.rotation.set(0,0,(seed(300+i)-.5)*.32);
+  const {x,z,radius,height,tilt}=infectionLandmark433(cx,cz,tier,i);
+  d.position.set(x,height*.47,z);d.rotation.set(0,0,tilt);
   d.scale.set(radius,height,radius);d.updateMatrix();trunkBatch.setMatrixAt(i,d.matrix);const tone431=.78+seed(1700+i)*.22;trunkBatch.setColorAt(i,rootColor431.setRGB(tone431,tone431*.96,tone431));
   d.position.set(x+radius*.12,height*.79,z);d.rotation.set((seed(380+i)-.5)*.48,seed(390+i)*Math.PI*2,(seed(350+i)-.5)*.85);
   d.scale.set(radius*(.28+seed(400+i)*.24),height*(.65+seed(420+i)*.55),radius*(.28+seed(440+i)*.24));d.updateMatrix();spikeBatch.setMatrixAt(i,d.matrix);
@@ -3560,6 +3560,24 @@ const ancientCrystalCollider420={x:-1450,z:-900,w:350,d:350,top:680,bottom:0,cry
 // V227F: third-layer fog is a visibility budget, not merely a shader tint.
 const tier3FogCenter=new THREE.Vector2(-1450,-900);
 const tier3FogState={blend:0,visibleRange:185};
+// V433: resident low-poly silhouette atlas. Exact seeds/transform of the detailed landmark;
+// all unloaded/culled chunks have a visual fallback, with no collision or extra terrain streaming.
+const infectionSkyline433=new THREE.Group(),infectionSkyTiles433=[],infectionSkyDummy433=new THREE.Object3D(),infectionSkyColor433=new THREE.Color();scene.add(infectionSkyline433);
+const infectionSkyGeos433=[new THREE.LatheGeometry(Array.from({length:7},(_,i)=>{const t=i/6;return new THREE.Vector2(.12+.88*Math.pow(1-t,1.35)+.13*Math.sin(t*Math.PI),t-.5);}),6),new THREE.ConeGeometry(1,1,6,4),new THREE.IcosahedronGeometry(1,0)];
+{const p=infectionSkyGeos433[1].attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),t=y+.5;p.setX(i,p.getX(i)+t*t*.48);p.setZ(i,p.getZ(i)+Math.sin(t*Math.PI)*.19);}infectionSkyGeos433[1].computeVertexNormals();}
+function infectionSkyTile433(cx,cz,tier){const seed=n=>terrainHash(cx,cz,n),parts=[[],[],[]],count=tier===1?6:tier===2?9:11;
+ for(let i=0;i<count;i++){const {x,z,radius:r,height:h,tilt,bulb}=infectionLandmark433(cx,cz,tier,i),tone=.78+seed(1700+i)*.22;parts[0].push({p:[x,h*.47,z],rot:[0,0,tilt],scale:[r,h,r],color:[tone,tone*.96,tone]});
+ if(!bulb){parts[1].push({p:[x+r*.12,h*.79,z],rot:[(seed(380+i)-.5)*.48,seed(390+i)*Math.PI*2,(seed(350+i)-.5)*.85],scale:[r*(.28+seed(400+i)*.24),h*(.65+seed(420+i)*.55),r*(.28+seed(440+i)*.24)],hsl:[.72+seed(460+i)*.12,.22+seed(480+i)*.32,.42+seed(490+i)*.42]});}
+ else for(let j=0;j<3;j++){const a=seed(940+i*3+j)*Math.PI*2,rr=r*(j===0?0:.55),size=r*(j===0?1.05:.52+seed(980+i*3+j)*.35);parts[2].push({p:[x+Math.cos(a)*rr,h*(j===0?.84:.69+j*.045),z+Math.sin(a)*rr],rot:[.2,a,.3],scale:[size,size*(.8+seed(1000+i*3+j)*.5),size*.9],hsl:[.78+seed(1040+i*3+j)*.12,.35,.48+seed(1080+i*3+j)*.35]});}
+ }return {key:cx+','+cz,x:cx*250+125,z:cz*250+125,tier,parts};}
+for(let cx=-CHUNK_HALF;cx<CHUNK_HALF;cx++)for(let cz=-CHUNK_HALF;cz<CHUNK_HALF;cz++){const tier=infectionTier((cx+.5)*250,(cz+.5)*250);if(tier&&outerChunk(cx,cz))infectionSkyTiles433.push(infectionSkyTile433(cx,cz,tier));}
+const infectionSkyMeshes433=infectionSkyGeos433.map((g,i)=>{const n=infectionSkyTiles433.reduce((a,b)=>a+b.parts[i].length,0),m=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:[0x352a3d,0x513864,0x392c40][i],roughness:.88,metalness:.06}),n);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);infectionSkyline433.add(m);return m;});
+let infectionSkySignature433='';
+function infectionTileDistance433(px,pz,cx,cz){return Math.hypot(Math.max(0,Math.abs(px-cx)-125),Math.max(0,Math.abs(pz-cz)-125));}
+function updateInfectionSky433(p,hide=false){infectionSkyline433.visible=!hide&&p.x<500;if(!infectionSkyline433.visible)return;
+ const tiles=infectionSkyTiles433.filter(q=>infectionTileDistance433(p.x,p.z,q.x,q.z)<850&&!streamedTerrain.get(q.key)?.group.visible),sig=tiles.map(q=>q.key).join(';');if(sig===infectionSkySignature433)return;infectionSkySignature433=sig;
+ for(let k=0;k<3;k++){const m=infectionSkyMeshes433[k];let n=0;for(const q of tiles)for(const a of q.parts[k]){infectionSkyDummy433.position.set(...a.p);infectionSkyDummy433.rotation.set(...a.rot);infectionSkyDummy433.scale.set(...a.scale);infectionSkyDummy433.updateMatrix();m.setMatrixAt(n,infectionSkyDummy433.matrix);if(a.hsl)infectionSkyColor433.setHSL(...a.hsl);else infectionSkyColor433.setRGB(...a.color);m.setColorAt(n++,infectionSkyColor433);}m.count=n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+}
 // V230: a single cheap atmospheric veil, no animated particle meshes or per-frame geometry.
 const infectionFogShell=new THREE.Mesh(
  new THREE.SphereGeometry(1,24,12),
@@ -3620,6 +3638,8 @@ function planChunks(t){
   }
  }
  enqueue(px,pz,0);enqueue(predictedX,predictedZ,4);
+ // Preload one extra ring of infected chunks, without expanding the normal city budget.
+ const pcx=Math.floor(px/250),pcz=Math.floor(pz/250);for(let ox=-2;ox<=2;ox++)for(let oz=-2;oz<=2;oz++){const ix=pcx+ox,iz=pcz+oz;if(ix< -CHUNK_HALF||ix>=CHUNK_HALF||iz< -CHUNK_HALF||iz>=CHUNK_HALF||!infectionTier((ix+.5)*250,(iz+.5)*250))continue;const key=ix+','+iz,score=7+Math.abs(ox)+Math.abs(oz);if(!targets.has(key))targets.set(key,score);}
  // Scope observation loads the target and its immediate neighborhood, not the whole world.
  if(scopeActive)enqueue(scopeFocusX,scopeFocusZ,1);
  chunkActiveKey=chunkKey(px,pz);chunkPredictedKey=chunkKey(predictedX,predictedZ);
@@ -3657,16 +3677,13 @@ function updateChunkStreaming(t){
   const chunkTier=entry.infectionLevel||0;
   // Cull only infected terrain chunks. Keep all non-infected world geometry intact.
   const fogRange=820-(820-345)*fogFactor;
-  const maxRange=chunkTier>0?fogRange:820;
-  entry.group.visible=dx*dx+dz*dz<maxRange*maxRange;
+  const maxRange=chunkTier>0?Math.max(420,fogRange):820;
+  entry.group.visible=chunkTier>0?infectionTileDistance433(p.x,p.z,(cx+.5)*250,(cz+.5)*250)<maxRange:dx*dx+dz*dz<maxRange*maxRange;
   if(entry.group.visible&&entry.infectionMeshes.length){
    const distance=Math.hypot(dx,dz),factor=distance<135?1:distance<260?.65:.3;
-   for(const mesh of entry.infectionMeshes){if(mesh.userData.rootVisual431){mesh.visible=distance<220;mesh.count=Math.max(1,Math.ceil(mesh.instanceMatrix.count*(distance<100?1:.55)));continue;}mesh.count=Math.max(1,Math.ceil(mesh.instanceMatrix.count*(mesh.userData.largeSpikes349?1:factor)));}
+   for(const mesh of entry.infectionMeshes){if(mesh.userData.rootVisual431){mesh.visible=distance<220;mesh.count=Math.max(1,Math.ceil(mesh.instanceMatrix.count*(distance<100?1:.55)));continue;}mesh.count=Math.max(1,Math.ceil(mesh.instanceMatrix.count*((mesh.userData.largeSpikes349||mesh.userData.majorInfection433)?1:factor)));}
   }
-  if(entry.group.visible&&chunkTier>0&&fogFactor>.45){
-   const ax=-1450-p.x,az=-900-p.z,dist2=ax*ax+az*az,bx=(cx+.5)*250-p.x,bz=(cz+.5)*250-p.z;
-   if(bx*bx+bz*bz>dist2+180*180&&dist2>100*100&&Math.abs(ax*bz-az*bx)<Math.sqrt(dist2)*85)entry.group.visible=false;
-  }
+  // V433: remove heuristic crystal occlusion; GPU depth testing handles true occlusion.
  }
  for(const [key,items] of chunkDecor){
   const loaded=chunkCache.get(key)?.loaded===true;
@@ -3677,7 +3694,7 @@ function updateChunkStreaming(t){
   }
  }
 }
-window.fractureFogStats=()=>({blend:+tier3FogState.blend.toFixed(2),visibleRange:Math.round(820-(820-220)*tier3FogState.blend),visibleInfectedChunks:[...streamedTerrain].filter(([key,e])=>{if(!e.group.visible)return false;const [cx,cz]=key.split(',').map(Number);return infectionTier((cx+.5)*250,(cz+.5)*250)>0;}).length});
+window.fractureFogStats=()=>({blend:+tier3FogState.blend.toFixed(2),visibleRange:Math.round(Math.max(420,820-(820-345)*tier3FogState.blend)),skylineInstances:infectionSkyMeshes433.reduce((n,m)=>n+m.count,0),visibleInfectedChunks:[...streamedTerrain].filter(([key,e])=>{if(!e.group.visible)return false;const [cx,cz]=key.split(',').map(Number);return infectionTier((cx+.5)*250,(cz+.5)*250)>0;}).length});
 window.fractureChunkStats=()=>({chunkSize:CHUNK_SIZE,worldChunks:256,active:chunkActiveKey,predicted:chunkPredictedKey,cached:chunkCache.size,loaded:[...chunkCache.values()].filter(c=>c.loaded).length,pending:chunkPending.length,terrainTiles:streamedTerrain.size});
 var climbFloor=0,climbPrevFeet=0;let fallPeak=0,fallGlideUsed=false;
 function resolveFallDamage(ground,t){
@@ -6884,7 +6901,7 @@ if(rampFloor>0&&feet<rampFloor&&(climbPrevFeet>=rampFloor-2.5||climbRamps.some(p
  const industrialBlend319=THREE.MathUtils.smoothstep(player.position.x,430,550)*(1-THREE.MathUtils.smoothstep(player.position.x,1850,2050))*(1-THREE.MathUtils.smoothstep(Math.abs(player.position.z),350,500))*(1-THREE.MathUtils.smoothstep(player.position.y,220,420));
  const originalFog=t<radioEventUntil[1]&&player.position.x>410&&player.position.x<1990&&player.position.z>-350&&player.position.z<800?.026:nearSecret?reservoirFogDensity:(player.position.x>430&&player.position.x<1600&&Math.abs(player.position.z)<470?.013:normalFogDensity);
  // The inner biome stays readable nearby but hides far-LOD transitions in dense haze.
- const outerKind=edgeZone(player.position.x,player.position.z);const desiredFog=Math.max(originalFog, .030*industrialBlend319,.037*fogBlend,outerKind?.085:0);
+ const outerKind=edgeZone(player.position.x,player.position.z);const desiredFog=Math.max(originalFog, .030*industrialBlend319,.019*fogBlend,outerKind?.085:0);
  infectionHaze.style.opacity=(fogBlend*.72).toFixed(3);
  infectionFogShell.visible=fogBlend<.22;
  infectionFogShell.material.uniforms.uTime.value=t*.001;
@@ -6992,7 +7009,7 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
  if(!pipe305&&scene.fog?.density>0){
   const outlet315=Math.hypot(player.position.x-slideStart.x,player.position.z-slideStart.z)<160&&player.position.y<65; if(outlet315)scene.fog.density=Math.max(scene.fog.density,.009);const fogLimit310=Math.max(180,Math.sqrt(-Math.log(.002))/scene.fog.density)+35;
   for(const [key,e] of streamedTerrain){if(key==='4,4'||!e.group.visible||!e.visualBounds||e.visualBounds.isEmpty())continue;
-   if(e.visualBounds.distanceToPoint(camera.position)>fogLimit310)hide307(e.group);
+   if(!e.infectionLevel&&e.visualBounds.distanceToPoint(camera.position)>fogLimit310)hide307(e.group);
    else if(!tank305&&player.position.x>430&&player.position.x<2050&&Math.abs(player.position.z)<500&&player.position.y<420&&scene.fog.density>.020){
     // FogExp2 uses view-space depth, not radial distance. Test the nearest box corner along the camera axis.
     const f=scene.fog.density,limit=Math.sqrt(-Math.log(.002))/f+12;
@@ -7017,6 +7034,7 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
  if(tankGroup314){if(!tankFXSlots315.length){const geo=new THREE.RingGeometry(.86,1,32),drops=new THREE.InstancedMesh(new THREE.SphereGeometry(.16,5,4),new THREE.MeshBasicMaterial({color:0xc9f8ff}),48);drops.frustumCulled=false;drops.count=0;tankFX315.add(drops);tankFX315.userData.drops=drops;tankFX315.userData.dummy=new THREE.Object3D();for(let i=0;i<8;i++){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xbcefff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.visible=false;tankFX315.add(m);tankFXSlots315.push({m,born:-1e6});}}const wet=Math.abs(player.position.y-elevatedReservoir.waterY)<5;const speed=Math.hypot(moveVX,moveVZ);if(wet&&(!tankFXWet315||speed>1.5&&t-tankFXLast315>(t<dashUntil?160:650))){const slot=tankFXSlots315.reduce((a,b)=>a.born<b.born?a:b);slot.born=t;slot.dash=t<dashUntil;if(slot.dash){waterLensUntil=Math.max(waterLensUntil,t+850);waterLensDashAt=t-300;}slot.m.position.set(player.position.x,elevatedReservoir.waterY+.35,player.position.z);tankFXLast315=t;}tankFXWet315=wet;let n=0;const drops=tankFX315.userData.drops,dummy=tankFX315.userData.dummy;for(const slot of tankFXSlots315){const age=(t-slot.born)/1000;slot.m.visible=age<1.2; if(!slot.m.visible)continue;slot.m.scale.setScalar(.7+age*(slot.dash?7:3));slot.m.material.opacity=(slot.dash?.65:.28)*(1-age/1.2);if(slot.dash&&age<.65)for(let j=0;j<6;j++){const a=j*1.047+slot.born*.01;dummy.position.set(slot.m.position.x+Math.cos(a)*age*5,slot.m.position.y+Math.max(0,age*8-age*age*12),slot.m.position.z+Math.sin(a)*age*5);dummy.updateMatrix();drops.setMatrixAt(n++,dummy.matrix);}}drops.count=n;drops.instanceMatrix.needsUpdate=true;}else tankFXWet315=false;
 
  if(waterslideProgress>=0&&slideIntake<=0&&!testFlight&&slideWarm313?.state==='chunks'){const cx=Math.floor(slideStart.x/CHUNK_SIZE),cz=Math.floor(slideStart.z/CHUNK_SIZE);let ready=true;for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)if(!chunkCache.get((cx+x)+','+(cz+z))?.loaded)ready=false;if(ready){slideWarm313.state='compile';const warm=slideWarm313,token=slideWarmToken313;const warmCam=camera.clone();warmCam.position.set(slideStart.x,25,slideStart.z);warmCam.updateMatrixWorld(true);Promise.resolve().then(()=>renderer.compileAsync?renderer.compileAsync(scene,warmCam):renderer.compile(scene,warmCam)).then(()=>{if(token===slideWarmToken313)warm.state='ready';}).catch(e=>{console.warn('Outlet warmup failed',e);if(token===slideWarmToken313)warm.state='ready';});}} 
+ updateInfectionSky433(camera.position,fractureDiag.hideCrystals||pipe305||tank305);
  const restore308=diagBefore308(t);const renderStart=performance.now();try{if(diag308.skip){renderer.info.reset();}else if(waterslideProgress>=0&&slideIntake<=0&&!testFlight){slideCinemaCamera.aspect=camera.aspect;slideCinemaCamera.updateProjectionMatrix();for(let i=0;i<20;i++){slideCinemaDummy.position.set(0,0,-((i*7+t*.065)%140)-2);slideCinemaDummy.updateMatrix();slideCinemaRings.setMatrixAt(i,slideCinemaDummy.matrix);}slideCinemaRings.instanceMatrix.needsUpdate=true;renderer.render(slideCinemaScene,slideCinemaCamera);}else if(tankGroup314){const roots=[...tankGroup314.children.filter(o=>o.userData.tankInterior312&&o.visible),player,playerBubbles,tankFX315,...tankRareMeshes318,raceMarker398,raceCrystalPortal420,raceBots404,skimGroup398,ambientSky,sun].filter(o=>o&&o.visible);tankScene314.children=roots;try{for(const o of roots)o.updateWorldMatrix(true,true);renderer.render(tankScene314,camera);}finally{tankScene314.children=[];}}else renderer.render(scene,camera);}finally{restore308();if(scene.fog&&fog312!==undefined)scene.fog.density=fog312;for(const o of hidden305)o.visible=true;}
  if(race398){if(!race398.finished&&race398.phase404==='running'&&!window.fractureMenuOpen&&!(waterslideProgress>=0&&slideIntake<=0&&!testFlight))raceBotLabelsUpdate408(race398);else raceBotHide408();}
  if(fractureDiag.open){const dt=performance.now()-renderStart;fractureDiag.metrics.render=(fractureDiag.metrics.render||0)*.92+dt*.08;}
@@ -7037,7 +7055,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V432</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V433</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -7106,4 +7124,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=432"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=433"></script></body></html>
