@@ -3927,7 +3927,7 @@ mazeFloor(0,-211.25,35,32.5,sy+142);
 const ancientRoots421=[],ancientBase423=sy+142,ancientLevels423=[0,12,24,36,48,60,80,105,130,155,180,205,230,255],ancientSides423=48;
 let ancientMesh423=null;
 // V427: the same cylinder defines the free-falling water mesh and its swept cooling volume.
-const ancientFall427={x:-30,z:-94,bottom:ancientBase423+.16,top:ancientBase423+238,r:7.5};
+const ancientFall427={x:-26,z:-76,bottom:ancientBase423+.16,top:ancientBase423+238,r:7.5};
 let waterfallWetUntil427=-Infinity,waterfallLastFX427=-Infinity;
 function waterfallSweep427(ax,ay,az,bx,by,bz,f=ancientFall427){
  const dx=bx-ax,dy=by-ay,dz=bz-az,R=f.r+.55,x=ax-f.x,z=az-f.z,A=dx*dx+dz*dz,B=2*(x*dx+z*dz),C=x*x+z*z-R*R;
