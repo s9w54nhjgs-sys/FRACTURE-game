@@ -34,7 +34,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V447 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V448 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -3125,18 +3125,36 @@ industrialWetFloor321.onBeforeCompile=shader=>{
  float floorHash328(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float floorNoise328(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(floorHash328(i),floorHash328(i+vec2(1,0)),f.x),mix(floorHash328(i+vec2(0,1)),floorHash328(i+vec2(1,1)),f.x),f.y);}
  float floorStain328(vec2 p){float a=floorNoise328(p*.22),b=floorNoise328(p*.81);return smoothstep(.72,.88,a*.78+b*.22);}
+ // V448: warped cellular fractures, uneven damp depressions, dry aggregate and oil edges.
+ vec2 floorDamage448(vec2 p){vec2 q=p*.72; q+=vec2(floorNoise328(p*1.7),floorNoise328(p*1.9+19.0))*.42;vec2 i=floor(q),f=fract(q);float a=9.0,b=9.0;for(int y=-1;y<=1;y++){for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),id=i+o;vec2 pt=o+.15+.70*vec2(floorHash328(id),floorHash328(id+37.0))-f;float d=dot(pt,pt);if(d<a){b=a;a=d;}else if(d<b)b=d;}}float edge=sqrt(b)-sqrt(a);float mask=smoothstep(.40,.73,floorNoise328(p*.24)+.12*(floorNoise328(p*2.0)-.5));float crack=(1.0-smoothstep(.009,.035,edge))*mask;float chip=(1.0-smoothstep(.035,.10,edge))*mask;return vec2(crack,chip);}
  `).replace('#include <map_fragment>',`#include <map_fragment>
  #ifdef USE_MAP
  float stain328=floorStain328(vMapUv);
  float tone328=floorNoise328(vMapUv*.065);
- diffuseColor.rgb*=mix(.70,1.19,tone328)*mix(vec3(1.0),vec3(.30,.29,.25),stain328);
+ vec2 wp448=vMapUv;
+ float poolShape448=floorNoise328(wp448*.47+9.0)*.65+floorNoise328(wp448*1.55-7.0)*.25+floorNoise328(wp448*4.0)*.10;
+ float pools448=smoothstep(.69,.76,poolShape448)*smoothstep(.43,.66,floorNoise328(wp448*.14+43.0));
+ float damp448=smoothstep(.58,.71,poolShape448)*smoothstep(.40,.60,floorNoise328(wp448*.14+43.0));
+ vec2 damage448=floorDamage448(wp448);
+ float gravel448=floorNoise328(wp448*11.0),patch448=floorNoise328(wp448*.93);
+ diffuseColor.rgb*=mix(.69,1.22,tone328)*mix(vec3(1.0),vec3(.30,.29,.25),stain328)*(1.0-.45*damage448.x-.12*damage448.y)*(1.0+.13*(patch448-.5)+.10*(gravel448-.5));
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.51,.58,.61),damp448*.68);
+ float oil448=smoothstep(.61,.83,floorNoise328(wp448*2.1+67.0));
+ vec3 wetColor448=mix(vec3(.045,.060,.065),vec3(.075,.056,.033),oil448);
+ float shimmer448=.5+.5*sin(wp448.x*4.0+wp448.y*3.0+floorNoise328(wp448*2.0)*5.0);
+ diffuseColor.rgb=mix(diffuseColor.rgb,wetColor448+vec3(.028,.035,.040)*shimmer448,pools448*.88);
+ float relief448=-.075*damage448.x-.018*damage448.y+.014*(gravel448-.5)*(1.0-pools448);
  #endif
  `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  #ifdef USE_MAP
- roughnessFactor=mix(roughnessFactor,.32,stain328);
+ roughnessFactor=mix(roughnessFactor,.32,stain328);roughnessFactor=mix(roughnessFactor,.48,damp448*.72);roughnessFactor=mix(roughnessFactor,.17,pools448);
+ #endif
+ `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ #ifdef USE_MAP
+ vec3 sx448=dFdx(-vViewPosition),sy448=dFdy(-vViewPosition);vec3 a448=cross(sy448,normal),b448=cross(normal,sx448);float det448=dot(sx448,a448);vec3 g448=sign(det448)*(dFdx(relief448)*a448+dFdy(relief448)*b448);if(abs(det448)>1e-10)normal=normalize(abs(det448)*normal-g448);
  #endif
  `);
-};industrialWetFloor321.customProgramCacheKey=()=>'industrial-floor-352';
+};industrialWetFloor321.customProgramCacheKey=()=>'industrial-floor-448';
 const industrialOilFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.oil,roughness:1,metalness:0,normalScale:new THREE.Vector2(.3,.3)});
 const industrialPlate321=new THREE.MeshStandardMaterial({color:0xb4c6ce,...industrialMaps320.plate,roughness:1,metalness:.85,normalScale:new THREE.Vector2(.5,.5)});
 addOuterFloor(sideWidth,outerSpan,-(centerWidth+sideWidth)/2,0);
@@ -4128,11 +4146,13 @@ const skyMazeY=1480,skyMazeX=0,skyMazeZ=-65;
 const skyMaze=new THREE.Group();skyMaze.name='SKY_LABYRINTH_V233';scene.add(skyMaze);
 // V447: render-only floating broken-rock silhouettes with hanging vegetation, viewed from infection ground.
 const skyInfectionProxy447=new THREE.Group();skyInfectionProxy447.visible=false;scene.add(skyInfectionProxy447);
+// V448: the same outer rock shell stays visible when approaching the islands; only the walkable interior uses its original meshes.
+function skyIslandDistance448(p,q){return Math.hypot(Math.max(0,Math.abs(p.x-q.x)-q.w*.5),Math.max(0,Math.abs(p.z-q.z)-q.d*.5),Math.max(0,q.h-p.y-80,p.y-q.h-80));}
 {const geo=new THREE.IcosahedronGeometry(1,1),p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=1+.16*Math.sin(x*13+y*9+z*7)+.10*Math.cos(x*17-z*11);p.setXYZ(i,x*v,y*v,z*v);}geo.computeVertexNormals();
- const rockMat=new THREE.MeshBasicMaterial({color:0xffffff,fog:false}),vineMat=new THREE.MeshBasicMaterial({color:0x525c54,fog:false});const sites=[...skyIslandLoot.map(q=>({x:q.x,y:q.h,z:q.z,w:q.w,d:q.d})),{x:0,y:skyMazeY,z:-65,w:680,d:680}];
+ const rockMat=envFinish326(new THREE.MeshStandardMaterial({color:0xd4d0c9,roughness:1,metalness:0,fog:false}),'envRock'),vineMat=new THREE.MeshBasicMaterial({color:0x52624a,fog:false});rockMat.normalScale.set(.72,.72);const sites=[...skyIslandLoot.map(q=>({x:q.x,y:q.h,z:q.z,w:q.w,d:q.d})),{x:0,y:skyMazeY,z:-65,w:680,d:680}];
  const rocks=new THREE.InstancedMesh(geo,rockMat,sites.length*5),vgeo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(.10,-.25,.04),new THREE.Vector3(-.05,-.53,.09),new THREE.Vector3(.08,-.79,-.04),new THREE.Vector3(0,-1,0)]),8,.016,4,false),vines=new THREE.InstancedMesh(vgeo,vineMat,sites.length*6),d=new THREE.Object3D(),color=new THREE.Color();let ri=0,vi=0;
- sites.forEach((q,i)=>{const rand=k=>terrainHash(i,77,k);for(let j=0;j<5;j++){const a=j*2.399963,r=j===0?0:.33;d.position.set(q.x+Math.cos(a)*q.w*r,q.y-q.w*(.12+rand(j)*.14),q.z+Math.sin(a)*q.d*r);d.rotation.set((rand(j+20)-.5)*.8,rand(j+30)*6.28,(rand(j+40)-.5)*.7);d.scale.set(q.w*(j===0?.53:.23+rand(j+50)*.13),q.w*(.18+rand(j+60)*.24),q.d*(j===0?.48:.20+rand(j+70)*.14));d.updateMatrix();rocks.setMatrixAt(ri,d.matrix);rocks.setColorAt(ri++,color.setHSL(.64+rand(j+80)*.06,.075,.39+rand(j+90)*.11));}
- for(let j=0;j<6;j++){const a=rand(j+100)*6.28,r=.20+rand(j+110)*.21,len=q.w*(.18+rand(j+120)*.56);d.position.set(q.x+Math.cos(a)*q.w*r,q.y-q.w*.18,q.z+Math.sin(a)*q.d*r);d.rotation.set(0,a,0);d.scale.set(q.w*.40,len,q.w*.40);d.updateMatrix();vines.setMatrixAt(vi++,d.matrix);}});
+ sites.forEach((q,i)=>{const rand=k=>terrainHash(i,77,k);for(let j=0;j<5;j++){const a=j*2.399963,r=j===0?0:.33;d.position.set(q.x+Math.cos(a)*q.w*r,q.y-q.w*(.12+rand(j)*.14),q.z+Math.sin(a)*q.d*r);d.rotation.set((rand(j+20)-.5)*.8,rand(j+30)*6.28,(rand(j+40)-.5)*.7);d.scale.set(q.w*(j===0?.53:.23+rand(j+50)*.13),q.w*(.18+rand(j+60)*.24),q.d*(j===0?.48:.20+rand(j+70)*.14));d.updateMatrix();const e=d.matrix.elements;const extent=Math.hypot(e[1],e[5],e[9])*1.27;d.position.y=Math.min(d.position.y,q.y-2-extent);d.updateMatrix();rocks.setMatrixAt(ri,d.matrix);rocks.setColorAt(ri++,color.setHSL(.64+rand(j+80)*.06,.075,.39+rand(j+90)*.11));}
+ for(let j=0;j<6;j++){const a=rand(j+100)*6.28,r=.20+rand(j+110)*.21,len=q.w*(.18+rand(j+120)*.56);d.position.set(q.x+Math.cos(a)*q.w*r,q.y-q.w*(.30+rand(j+130)*.18),q.z+Math.sin(a)*q.d*r);d.rotation.set(0,a,0);d.scale.set(q.w*.40,len,q.w*.40);d.updateMatrix();vines.setMatrixAt(vi++,d.matrix);}});
  for(const m of [rocks,vines]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.computeBoundingSphere();skyInfectionProxy447.add(m);}
 }
 const mazeRock=skyMaterial324('skyCeramic'),mazeDark=skyMaterial324('skyAlloy'),mazeGreen=new THREE.MeshStandardMaterial({color:0x42644b,roughness:1});
@@ -7302,7 +7322,7 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
   hide(architecture);hide(distantSkyline);hide(skyProxy);
  }
  const hide307=o=>{if(o&&o.visible){hidden305.push(o);o.visible=false;}};
- skyInfectionProxy447.visible=!tank305&&!pipe305&&cp305.y<245&&infectionTier(cp305.x,cp305.z)>0;if(skyInfectionProxy447.visible){hide307(skyCity);hide307(skyMaze);hide307(skyProxy);}
+ skyInfectionProxy447.visible=!tank305&&!pipe305;if(skyInfectionProxy447.visible){const nearIslands=skyIslandLoot.some(q=>skyIslandDistance448(cp305,q)<200),nearCitadel=skyIslandDistance448(cp305,{x:0,z:-65,h:skyMazeY+65,w:700,d:700})<300;if(!nearIslands)hide307(skyCity);if(!nearCitadel)hide307(skyMaze);if(cp305.y<245&&infectionTier(cp305.x,cp305.z)>0)hide307(skyProxy);}
  for(const surface of canalWaterSurfaces){
  if(surface.userData.tankSurface&&fractureDiag.tankWater)hide307(surface);
  if(surface.userData.vortex){const spray=surface.userData.spray;for(const child of surface.children){if(child===spray?fractureDiag.tankSpray:fractureDiag.tankVortex)hide307(child);}}
@@ -7358,7 +7378,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V447</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V448</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -7427,4 +7447,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=447"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=448"></script></body></html>
