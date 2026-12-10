@@ -34,7 +34,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V445 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V446 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2573,8 +2573,9 @@ float heartbeat444(float phase){
  float b=smoothstep(.32,.395,t)*(1.0-smoothstep(.395,.57,t));
  return a+.55*b;
 }
-// V445: common organic vessel field; channels are curved contours with traveling internal bulges.
-// x: height, y: moving internal mass, z: vessel mask, w: recessed edge.
+// V446: sparse irregular vessel runs, tapering ends and under/over crossings.
+// x: height, y: moving internal mass, z: visible vessel mask, w: recessed edge.
+float vesselHash446(float n){return fract(sin(n*127.1+71.7)*43758.5453);}
 vec4 vesselField445(vec2 world,float height,float distanceToEye){
  float r=length(world-vec2(-1450.0,-900.0));
  float infected=(1.0-smoothstep(1180.0,1320.0,r))*(1.0-smoothstep(-550.0,-490.0,world.x));
@@ -2583,29 +2584,54 @@ vec4 vesselField445(vec2 world,float height,float distanceToEye){
  float tier3=1.0-smoothstep(370.0,405.0,r);
  float near=1.0-smoothstep(105.0,230.0,distanceToEye);
  float motion=1.0-smoothstep(220.0,390.0,distanceToEye);
- vec2 p=world*.10+vec2(height*.047,height*.031);
- // Quiet intervals alternate with two slow lateral writhes; different patches are out of phase.
+ vec2 p=world*.063+vec2(height*.041,height*.027);
+ // Long, non-uniform bends on different spatial scales; no regular crosshatch.
+ p=vec2(.91*p.x+.414*p.y,-.414*p.x+.91*p.y);
+ p+=vec2(1.65*sin(p.y*.113+sin(p.x*.09)),1.10*sin(p.x*.137+p.y*.061));
  float phase=fract(infectionTime444*.089-dot(world,vec2(.002,.0013)));
  float burst=smoothstep(.12,.24,phase)*(1.0-smoothstep(.60,.78,phase));
- float bend=tier3*near*burst*.60*sin(phase*18.849556+p.y*.81);
- p.x+=bend; p.y+=tier3*near*burst*.22*sin(phase*12.56637+p.x*.73);
- float a=p.x*.86+1.15*sin(p.y*.63)+.32*sin(p.y*1.71);
- float b=p.y*1.22+.92*sin(p.x*.74)+.24*sin(p.x*1.9);
- float da=abs(sin(a)),db=abs(sin(b));
- float main=1.0-smoothstep(.055,.24,da);
- float branch=(1.0-smoothstep(.035,.15,db))*.62;
- float edge=max(1.0-smoothstep(.17,.34,da),(1.0-smoothstep(.10,.25,db))*.56);
+ p.x+=tier3*near*burst*.37*sin(phase*18.849556+p.y*.71);
+ p.y+=tier3*near*burst*.23*sin(phase*12.56637+p.x*.59);
+ float a=p.x+1.25*sin(p.y*.34)+.47*sin(p.y*.91+p.x*.12);
+ float b=p.y*.69+1.58*sin(p.x*.27)+.55*sin(p.x*.78-p.y*.08);
+ float ia=floor(a/3.141593+.5),ib=floor(b/3.141593+.5);
+ float ha=vesselHash446(ia+13.0),hb=vesselHash446(ib+159.0);
+ float sa=p.y*.64+ha*16.0,sb=p.x*.47+hb*18.0;
+ // Gradual, irregular starts and ends; skip some runs entirely.
+ float runA=smoothstep(-.24,.24,sin(sa*.38)+.58*sin(sa*.91+ha*6.28));
+ float runB=smoothstep(.06,.61,sin(sb*.31)+.64*sin(sb*.83+hb*6.28));
+ runA*=step(.20,ha);runB*=step(.53,hb);
+ float wa=mix(.095,.30,ha)*(.76+.24*sin(sa*.72+ha*6.28))*mix(.25,1.0,runA);
+ float wb=mix(.085,.23,hb)*(.79+.21*sin(sb*.69+hb*6.28))*mix(.25,1.0,runB);
+ float da=abs(a-ia*3.141593-(ha-.5)*1.25)/max(wa,.012);
+ float db=abs(b-ib*3.141593-(hb-.5)*1.25)/max(wb,.012);
+ // Rounded cross-section and softly recessed surrounding tissue.
+ float rawA=(1.0-smoothstep(.0,1.0,da))*runA;
+ float rawB=(1.0-smoothstep(.0,1.0,db))*runB;
+ float outerA=(1.0-smoothstep(.72,1.65,da))*runA;
+ float outerB=(1.0-smoothstep(.72,1.65,db))*runB;
+ // Stable per-intersection ordering: lower strand disappears under the upper one.
+ float upperA=step(.40,vesselHash446(ia*31.0+ib*79.0+7.0));
+ float hideA=(1.0-smoothstep(.48,1.85,db))*runB*(1.0-upperA);
+ float hideB=(1.0-smoothstep(.48,1.85,da))*runA*upperA;
+ float main=rawA*(1.0-hideA);
+ float branch=rawB*(1.0-hideB);
+ float edge=max(outerA*(1.0-hideA),outerB*(1.0-hideB));
  float body=max(main,branch);
  float rim=max(0.0,edge-body);
+ // The upper strand bulges locally where the lower one dives beneath it.
+ float bridgeA=upperA*rawA*runB*(1.0-smoothstep(.0,1.75,db));
+ float bridgeB=(1.0-upperA)*rawB*runA*(1.0-smoothstep(.0,1.75,da));
+ float crossing=max(bridgeA,bridgeB);
  float current=0.0;
  if(tier2*motion>.001){
-  float travelA=fract(p.y*.17+floor(a/3.141593+.5)*.173-infectionTime444*.62);
-  float travelB=fract(p.x*.19+floor(b/3.141593+.5)*.231-infectionTime444*.49);
-  float slugA=smoothstep(.05,.22,travelA)*(1.0-smoothstep(.30,.49,travelA));
-  float slugB=smoothstep(.05,.22,travelB)*(1.0-smoothstep(.30,.49,travelB));
+  float travelA=fract(p.y*.14+ha*.73-infectionTime444*.55);
+  float travelB=fract(p.x*.16+hb*.81-infectionTime444*.43);
+  float slugA=smoothstep(.05,.20,travelA)*(1.0-smoothstep(.28,.49,travelA));
+  float slugB=smoothstep(.05,.20,travelB)*(1.0-smoothstep(.28,.49,travelB));
   current=max(main*slugA,branch*slugB)*tier2*motion*mix(.60,1.0,tier3);
  }
- float relief=body*.23-rim*.075+current*.23*near;
+ float relief=body*.31-rim*.064+crossing*.22+current*.23*near;
  return infected*vec4(relief,current,body,rim);
 }
 `;
@@ -2644,8 +2670,8 @@ terrainTileMat.onBeforeCompile=shader=>{
   u442+=vec2(sin(u442.y*.71),cos(u442.x*.63))*.16*bulge444;
   float warp442=sin(u442.y*.67+sin(u442.x*.43)*2.0)+sin(u442.x*.31-u442.y*.26);
   float stain442=smoothstep(-.75,.85,sin(u442.x*.51+warp442)*sin(u442.y*.39-warp442));
-  float vein442=pow(1.0-abs(sin(u442.x*1.9+u442.y*.6+warp442*2.0)),18.0);
-  float branch442=pow(1.0-abs(sin(u442.y*1.55-u442.x*.4+warp442)),22.0);
+  float vein442=.13*stain442*pow(1.0-abs(sin(u442.x*1.9+u442.y*.6+warp442*2.0)),18.0);
+  float branch442=.07*stain442*pow(1.0-abs(sin(u442.y*1.55-u442.x*.4+warp442)),22.0);
   vec3 tint442=mix(vec3(.66,.51,.66),vec3(.43,.28,.52),depth442);
   vec3 infected442=diffuseColor.rgb*tint442*(.73+.27*stain442)+vec3(.035,.012,.047)*(vein442+branch442*.5)*stain442;
   vec4 vessels445=vesselField445(world442,0.0,length(vViewPosition));
@@ -2945,7 +2971,7 @@ function buildIndustrialMaps320(kind){
  rgb=[rr*(1+detail),gg*(1+detail),bb*(1+detail)];h[i]=relief;rough[i]=clamp(255*(ro+(fine-.5)*.08+(kind==='skyCeramic'||kind==='skyPanel'?patchSky345(low,mid)*.14:0)));metal=clamp(me*255);
  }
  else if(kind.startsWith('bio')){
- const ridge=1-Math.abs(Math.sin((x/n*6+low*1.8+mid*.45)*Math.PI)),vein=Math.pow(ridge,14),pore=Math.pow(fine,5),patch=THREE.MathUtils.smoothstep(low,.32,.72);
+ const ridge=1-Math.abs(Math.sin((x/n*6+low*1.8+mid*.45)*Math.PI)),organicGround446=['bioFlesh','bioShell','bioVein','bioMud'].includes(kind),vein=Math.pow(ridge,14)*(organicGround446?.12:1),pore=Math.pow(fine,5),patch=THREE.MathUtils.smoothstep(low,.32,.72);
  const palette={bioShell:[29,24,36,.48,.18],bioFlesh:[70,35,62,.67,.03],bioVein:[48,29,56,.58,.04],bioCrystal:[85,49,115,.25,.35],bioMud:[43,32,48,.38,0],bioMoss:[48,58,45,.86,0],bioEgg:[137,65,101,.42,0],bioChitin:[124,91,99,.37,.48]}[kind];
  const [rr,gg,bb,ro,me]=palette;
  const bands=kind==='bioCrystal'?Math.floor((mid*.6+low*.4)*5)/5:patch;
@@ -2956,8 +2982,8 @@ function buildIndustrialMaps320(kind){
  // V443: correlated albedo cavities, height and wetness for organic surfaces.
  if(kind!=='bioCrystal'){
   const u=x/n,v=y/n,warp=(low-.5)*2.5+(mid-.5)*.7;
-  const ridge2=Math.pow(1-Math.abs(Math.sin(Math.PI*2*(u*7+v*3+warp))),9);
-  const branch2=Math.pow(1-Math.abs(Math.sin(Math.PI*2*(v*9-u*2-warp*.8))),12);
+  const ridge2=Math.pow(1-Math.abs(Math.sin(Math.PI*2*(u*7+v*3+warp))),9)*(organicGround446?.12:1);
+  const branch2=Math.pow(1-Math.abs(Math.sin(Math.PI*2*(v*9-u*2-warp*.8))),12)*(organicGround446?.08:1);
   const cavity=THREE.MathUtils.smoothstep(mid*.65+fine*.35,.48,.80),micro=(grain-.5)*.045;
   const tissue=kind==='bioVein'||kind==='bioFlesh'||kind==='bioShell'||kind==='bioChitin';
   const ridgeHeight=(tissue?.35:.16)*ridge2+(tissue?.18:.09)*branch2;
@@ -3032,7 +3058,7 @@ function bioPulse444(mat){
   shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',chunk('metalnessmap_fragment','vMetalnessMapUv'));
   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>','vec3 baseNormal444=normal;\n'+chunk('normal_fragment_maps','vNormalMapUv')+'\nnormal=normalize(normal+(normal-baseNormal444)*(.42*swell444));\nvec3 sx445=dFdx(-vViewPosition),sy445=dFdy(-vViewPosition);\nvec3 r1445=cross(sy445,baseNormal444),r2445=cross(baseNormal444,sx445);\nfloat det445=dot(sx445,r1445);\nvec3 grad445=sign(det445)*(dFdx(vessels445.x)*r1445+dFdy(vessels445.x)*r2445);\nif(abs(det445)>1e-10)normal=normalize(abs(det445)*normal-grad445);');
  };
- mat.customProgramCacheKey=()=> 'bio-pulse-v445';
+ mat.customProgramCacheKey=()=> 'bio-pulse-v446';
  return mat;
 }
 function bioMaterial323(kind,opts={}){if(!bioMaps323.has(kind))bioMaps323.set(kind,buildIndustrialMaps320(kind));const mat=new THREE.MeshStandardMaterial({color:0xffffff,...bioMaps323.get(kind),roughness:1,metalness:1,normalScale:new THREE.Vector2(kind==='bioCrystal'?.65:1.15,kind==='bioCrystal'?.65:1.15),...opts});return ['bioFlesh','bioShell','bioVein','bioMud'].includes(kind)?bioPulse444(mat):mat;}
@@ -7274,7 +7300,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V445</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V446</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -7343,4 +7369,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=445"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=446"></script></body></html>
