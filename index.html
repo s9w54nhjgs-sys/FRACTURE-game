@@ -34,7 +34,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V443 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V444 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2563,7 +2563,20 @@ const asphalt303=fractureSurface('asphalt_01.webp'),concrete303=fractureSurface(
 asphalt303.wrapS=asphalt303.wrapT=THREE.MirroredRepeatWrapping;asphalt303.needsUpdate=true;
 const terrainTileMat=new THREE.MeshStandardMaterial({color:0xc4c9cc,map:asphalt303,metalness:.08,roughness:.82});
 asphalt303.wrapS=asphalt303.wrapT=THREE.RepeatWrapping;
+// V444: one shared clock, surface-only heartbeat. No geometry or collision deformation.
+const infectionPulseClock444={value:0};
+const infectionPulseGLSL444=`
+uniform float infectionTime444;
+float heartbeat444(float phase){
+ float t=fract(phase);
+ float a=smoothstep(.025,.105,t)*(1.0-smoothstep(.105,.30,t));
+ float b=smoothstep(.32,.395,t)*(1.0-smoothstep(.395,.57,t));
+ return a+.55*b;
+}
+`;
 terrainTileMat.onBeforeCompile=shader=>{
+ shader.uniforms.infectionTime444=infectionPulseClock444;
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+infectionPulseGLSL444);
  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
  #ifdef USE_MAP
  vec2 p=vMapUv;
@@ -2588,6 +2601,12 @@ terrainTileMat.onBeforeCompile=shader=>{
  if(infect442>0.001){
   float depth442=1.0-smoothstep(390.0,890.0,range442);
   vec2 u442=world442*.075;
+  float near444=1.0-smoothstep(95.0,235.0,length(vViewPosition));
+  float visible444=1.0-smoothstep(220.0,390.0,length(vViewPosition));
+  float deep444=mix(.10,.78,1.0-smoothstep(390.0,1040.0,range442));
+  float beat444=heartbeat444(infectionTime444*.68-dot(world442,vec2(.008,.005)))*deep444;
+  float bulge444=beat444*near444;
+  u442+=vec2(sin(u442.y*.71),cos(u442.x*.63))*.16*bulge444;
   float warp442=sin(u442.y*.67+sin(u442.x*.43)*2.0)+sin(u442.x*.31-u442.y*.26);
   float stain442=smoothstep(-.75,.85,sin(u442.x*.51+warp442)*sin(u442.y*.39-warp442));
   float vein442=pow(1.0-abs(sin(u442.x*1.9+u442.y*.6+warp442*2.0)),18.0);
@@ -2598,7 +2617,9 @@ terrainTileMat.onBeforeCompile=shader=>{
   float folds443=sin(u442.x*3.7+warp442*2.3)*sin(u442.y*2.9-warp442*1.7);
   float pits443=smoothstep(.30,.92,folds443);
   relief443=infect442*(.14*stain442+.22*vein442+.13*branch442-.12*pits443+.055*folds443);
-  wet443=infect442*clamp(.25+.40*stain442+.25*pits443,0.0,1.0);
+  relief443+=infect442*bulge444*(.32*stain442+.22*vein442+.12*branch442);
+  wet443=infect442*clamp(.25+.40*stain442+.25*pits443+.12*bulge444,0.0,1.0);
+  infected442*=1.0+beat444*visible444*(.09*vein442-.045*pits443);
   infected442*=1.0-.24*pits443+.10*vein442;
   diffuseColor.rgb=mix(diffuseColor.rgb,infected442,infect442);
  }
@@ -2936,7 +2957,41 @@ function buildIndustrialMaps320(kind){
 const industrialMaps320={steel:buildIndustrialMaps320('steel'),rust:buildIndustrialMaps320('rust'),concrete:buildIndustrialMaps320('concrete'),wet:buildIndustrialMaps320('wet'),oil:buildIndustrialMaps320('oil'),plate:buildIndustrialMaps320('plate'),crack:buildIndustrialMaps320('crack'),rain:buildIndustrialMaps320('rain'),soot:buildIndustrialMaps320('soot'),weather:buildIndustrialMaps320('weather')};
 // V323: lazy shared biome textures; no startup generation for unused terrain materials.
 const bioMaps323=new Map();
-function bioMaterial323(kind,opts={}){if(!bioMaps323.has(kind))bioMaps323.set(kind,buildIndustrialMaps320(kind));return new THREE.MeshStandardMaterial({color:0xffffff,...bioMaps323.get(kind),roughness:1,metalness:1,normalScale:new THREE.Vector2(kind==='bioCrystal'?.65:1.15,kind==='bioCrystal'?.65:1.15),...opts});}
+// V444: deform the material UVs and normal strength together, preserving every silhouette.
+function bioPulse444(mat){
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.infectionTime444=infectionPulseClock444;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vInfectionWorld444;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  vec4 pos444=vec4(transformed,1.0);
+  #ifdef USE_INSTANCING
+  pos444=instanceMatrix*pos444;
+  #endif
+  vInfectionWorld444=(modelMatrix*pos444).xyz;`);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vInfectionWorld444;\n'+infectionPulseGLSL444);
+  const chunk=(name,uv)=>THREE.ShaderChunk[name].replaceAll(uv,'('+uv+'+offset444)');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+   float dist444=length(vViewPosition);
+   float near444=1.0-smoothstep(95.0,235.0,dist444);
+   float visible444=1.0-smoothstep(220.0,390.0,dist444);
+   float depth444=mix(.12,1.0,1.0-smoothstep(390.0,1050.0,length(vInfectionWorld444.xz-vec2(-1450.0,-900.0))));
+   float beat444=heartbeat444(infectionTime444*.68-dot(vInfectionWorld444,vec3(.008,.002,.005)))*depth444;
+   float swell444=near444*beat444;
+   vec2 offset444=vec2(0.0);
+   #ifdef USE_MAP
+   vec2 wave444=vMapUv*6.2831853;
+   offset444=.025*swell444*vec2(sin(wave444.x)*cos(wave444.y),sin(wave444.y)*cos(wave444.x));
+   #endif
+   `+chunk('map_fragment','vMapUv')+`
+   diffuseColor.rgb*=1.0+.065*beat444*visible444;
+  `);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',chunk('roughnessmap_fragment','vRoughnessMapUv')+'\nroughnessFactor=clamp(roughnessFactor*(1.0-.15*swell444),.12,1.0);');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <metalnessmap_fragment>',chunk('metalnessmap_fragment','vMetalnessMapUv'));
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>','vec3 baseNormal444=normal;\n'+chunk('normal_fragment_maps','vNormalMapUv')+'\nnormal=normalize(normal+(normal-baseNormal444)*(.42*swell444));');
+ };
+ mat.customProgramCacheKey=()=> 'bio-pulse-v444';
+ return mat;
+}
+function bioMaterial323(kind,opts={}){if(!bioMaps323.has(kind))bioMaps323.set(kind,buildIndustrialMaps320(kind));const mat=new THREE.MeshStandardMaterial({color:0xffffff,...bioMaps323.get(kind),roughness:1,metalness:1,normalScale:new THREE.Vector2(kind==='bioCrystal'?.65:1.15,kind==='bioCrystal'?.65:1.15),...opts});return ['bioFlesh','bioShell','bioVein','bioMud'].includes(kind)?bioPulse444(mat):mat;}
 let infectionMaterials323;
 function getInfectionMaterials323(){return infectionMaterials323||(infectionMaterials323={
  flesh:bioMaterial323('bioFlesh'),shell:bioMaterial323('bioShell'),vein:bioMaterial323('bioVein'),crystal:bioMaterial323('bioCrystal',{emissive:0x250d3b,emissiveIntensity:.45}),mud:bioMaterial323('bioMud'),moss:bioMaterial323('bioMoss')
@@ -6580,7 +6635,7 @@ function raceClimbVelocity424(v,pitch,dt,mass){const lift=Math.max(0,Math.min(1,
  if(steep<=0)return v+(base-v)*(1-Math.exp(-3.2*dt));
  if(v<ceiling){const assist=Math.max(0,base-v)*(1-Math.exp(-3.2*dt))*(1-steep);return Math.min(ceiling,v+accel*dt+assist);}return v+(ceiling-v)*(1-Math.exp(-2.4*dt));}
 function raceClimbHorizontal424(pitch){return 1-.86*raceClimbFactor424(pitch);}
-let framePrev=0,frameSamples=[];function update(t){requestAnimationFrame(update);if(racePending398)raceBegin398(t);if(race398){if(raceLobby404(t))return;if(!done&&!race398.finished){raceTickSafe409(race398,t);raceShield418(race398,t);}}coreIdleWatch392(t);coreTick393(t);coreHud392(t);updateAir373(t);if(!race398)updateDrops376(t);if(framePrev&&t-framePrev<1000)frameSamples.push(t-framePrev);framePrev=t;if(skyMaze.userData.waterfallTime&&player.position.y>skyMazeY+100)skyMaze.userData.waterfallTime.value=t*.001;if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}updateSkyVegetation(t);updateSkySplash348(t);updateSkyFauna(t);updateLeviDeath(t);updateLegacyGuide(t);if(!race398)updateFieldMaterials(t);updateBlastAccess();if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}
+let framePrev=0,frameSamples=[];function update(t){requestAnimationFrame(update);infectionPulseClock444.value=(t*.001)%1000;if(racePending398)raceBegin398(t);if(race398){if(raceLobby404(t))return;if(!done&&!race398.finished){raceTickSafe409(race398,t);raceShield418(race398,t);}}coreIdleWatch392(t);coreTick393(t);coreHud392(t);updateAir373(t);if(!race398)updateDrops376(t);if(framePrev&&t-framePrev<1000)frameSamples.push(t-framePrev);framePrev=t;if(skyMaze.userData.waterfallTime&&player.position.y>skyMazeY+100)skyMaze.userData.waterfallTime.value=t*.001;if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}updateSkyVegetation(t);updateSkySplash348(t);updateSkyFauna(t);updateLeviDeath(t);updateLegacyGuide(t);if(!race398)updateFieldMaterials(t);updateBlastAccess();if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}
  if(fractureDiag.open){
   diagMeasure('radio',()=>updateRadioArray(t));
   if(!fractureDiag.pauseFlocks)diagMeasure('flocks',()=>updateIndustrialAerials(t));
@@ -7175,7 +7230,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V443</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V444</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -7244,4 +7299,4 @@ async function startupPrewarm(){
  loading.classList.add('hidden');notify('素材を3つ集め、緑の出口へ');requestAnimationFrame(update);
 }
 startupPrewarm().catch(e=>{console.error(e);$('loading').innerHTML='FRACTURE<br>PRELOAD ERROR<br><small>'+String(e.message||e)+'</small>';});
-</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=443"></script></body></html>
+</script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=444"></script></body></html>
