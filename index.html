@@ -2720,6 +2720,8 @@ terrainTileMat.onBeforeCompile=shader=>{
    vec3 meat447=mix(vec3(.025,.012,.030),vec3(.115,.034,.073),lobes447);
    meat447*=1.0-.48*pores447+.24*nodules447;
    meat447+=vec3(.041,.019,.029)*lace447;
+   float moss447=smoothstep(.59,.83,noise447(g447*.065+31.0))*smoothstep(.24,.65,grain447)*(1.0-core447*.62);
+   meat447=mix(meat447,vec3(.047,.064,.038)*(1.0-.35*pores447),moss447*.66);
    infected442=mix(infected442,meat447+vessels445.y*vec3(.045,.010,.025),mold447*.82);
    wet443=clamp(wet443+mold447*(.16+.21*lobes447-.11*pores447),0.0,1.0);
   }
@@ -3789,7 +3791,7 @@ if(tier){
 // V219: ancient-tree-scale permanent crystal landmark with broad collision.
 // V447: asymmetrical lobulated flesh organ; preserve the existing landmark's base, height and race collision.
 const ancientCrystalMat=bioMaterial323('bioFlesh',{color:0xb397a1,emissive:0x230b18,emissiveIntensity:.14,metalness:.18,roughness:.82,flatShading:false,normalScale:new THREE.Vector2(1.3,1.3)});
-const ancientMassProfile447=Array.from({length:33},(_,i)=>{const u=i/32,base=175*(1-u);return new THREE.Vector2(Math.max(i===32?0:4,base*(1.08+.12*Math.sin(u*19)+.065*Math.sin(u*41)) + 16*Math.sin(Math.PI*u)),680*u-340);});
+const ancientMassProfile447=Array.from({length:41},(_,i)=>{const u=i/40,base=175*(1-u),cap=u>.84?Math.sqrt(Math.max(0,1-((u-.84)/.16)**2)):1;const bulge=base*(1.06+.15*Math.sin(u*19)+.08*Math.sin(u*41))+22*Math.sin(Math.PI*u)+32*Math.exp(-(((u-.81)/.115)**2));return new THREE.Vector2(i===40?0:Math.max(3,bulge*cap),680*u-340);});
 const ancientMassGeo447=new THREE.LatheGeometry(ancientMassProfile447,40);
 {const p=ancientMassGeo447.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=(y+340)/680,a=Math.atan2(z,x),r=1+.085*Math.sin(a*3+u*11)*Math.sin(Math.PI*u)+.045*Math.sin(a*7-u*16);p.setXYZ(i,x*r+9*Math.sin(u*6)*Math.sin(Math.PI*u),y,z*r+7*Math.sin(u*9)*Math.sin(Math.PI*u));}ancientMassGeo447.computeVertexNormals();ancientMassGeo447.computeBoundingSphere();}
 const ancientCrystal=new THREE.Mesh(ancientMassGeo447,ancientCrystalMat);
@@ -6749,7 +6751,7 @@ function raceClimbVelocity424(v,pitch,dt,mass){const lift=Math.max(0,Math.min(1,
  if(v<ceiling){const assist=Math.max(0,base-v)*(1-Math.exp(-3.2*dt))*(1-steep);return Math.min(ceiling,v+accel*dt+assist);}return v+(ceiling-v)*(1-Math.exp(-2.4*dt));}
 function raceClimbHorizontal424(pitch){return 1-.86*raceClimbFactor424(pitch);}
 // V447: soft root traversal volume; collision remains unchanged and checks only nearby loaded chunks.
-let rootBeat447=-1,rootPush447=0,rootSign447=1;
+let rootBeat447=null,rootPush447=0,rootSign447=1,rootLastPush447=-Infinity;
 function rootContact447(x,z,feet){
  if(feet>34||feet<-.5||infectionTier(x,z)===0)return false;
  const cx=Math.floor(x/250),cz=Math.floor(z/250);
@@ -6758,7 +6760,7 @@ function rootContact447(x,z,feet){
   else for(let k=1;k<q.path.length;k++){const a=q.path[k-1],b=q.path[k],dx=b[0]-a[0],dz=b[2]-a[2],d=dx*dx+dz*dz,u=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/(d||1)));if(Math.hypot(x-a[0]-u*dx,z-a[2]-u*dz)<q.r+.45&&Math.abs(feet+.65-a[1]-(b[1]-a[1])*u)<q.h+1.1)return true;}
  }}return false;
 }
-function rootMotion447(t,dt,contact){if(!contact){rootBeat447=-1;rootPush447=0;return;}const p=player.position,phase=t*.00068-p.x*.008-p.z*.005,beat=Math.floor(phase*2);if(rootBeat447<0)rootBeat447=beat;if(beat!==rootBeat447){rootBeat447=beat;rootSign447*=-1;rootPush447=rootSign447*2.1;}if(Math.abs(rootPush447)>.015){const dx=Math.cos(yaw)*rootPush447*dt,dz=-Math.sin(yaw)*rootPush447*dt;if(playerSafeMove(p.x,p.z,p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;}rootPush447*=Math.exp(-dt*7);}}
+function rootMotion447(t,dt,contact){if(!contact){rootBeat447=null;rootPush447=0;return;}const p=player.position,phase=t*.00068-p.x*.008-p.z*.005,u=phase-Math.floor(phase),beat=Math.floor(phase)*2+(u>=.395?1:u>=.105?0:-1);if(rootBeat447===null)rootBeat447=beat;if(beat!==rootBeat447&&t-rootLastPush447>180){rootBeat447=beat;rootLastPush447=t;rootSign447*=-1;rootPush447=rootSign447*(u>=.395?1.4:2.5);}if(Math.abs(rootPush447)>.015){const dx=Math.cos(yaw)*rootPush447*dt,dz=-Math.sin(yaw)*rootPush447*dt;if(playerSafeMove(p.x,p.z,p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;}rootPush447*=Math.exp(-dt*7);}}
 let framePrev=0,frameSamples=[];function update(t){requestAnimationFrame(update);infectionPulseClock444.value=t*.001;if(racePending398)raceBegin398(t);if(race398){if(raceLobby404(t))return;if(!done&&!race398.finished){raceTickSafe409(race398,t);raceShield418(race398,t);}}coreIdleWatch392(t);coreTick393(t);coreHud392(t);updateAir373(t);if(!race398)updateDrops376(t);if(framePrev&&t-framePrev<1000)frameSamples.push(t-framePrev);framePrev=t;if(skyMaze.userData.waterfallTime&&player.position.y>skyMazeY+100)skyMaze.userData.waterfallTime.value=t*.001;if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}updateSkyVegetation(t);updateSkySplash348(t);updateSkyFauna(t);updateLeviDeath(t);updateLegacyGuide(t);if(!race398)updateFieldMaterials(t);updateBlastAccess();if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}
  if(fractureDiag.open){
   diagMeasure('radio',()=>updateRadioArray(t));
