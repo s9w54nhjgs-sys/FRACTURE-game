@@ -50,7 +50,7 @@ function init(){
  const sectionBy=id=>document.getElementById(id)?.closest('section');
  const workshop=sectionBy('frParts'),reinforce=sectionBy('frUpgradeTarget'),craft=sectionBy('cellInventory'),archive=sectionBy('frArchiveList'),shop=old.find(n=>n.querySelector('h2')?.textContent.includes('COMBAT ASSIST')),levi=document.getElementById('frLeviWarehouse'),life=document.getElementById('frLegacyLife'),dev=old.find(n=>n.tagName==='DETAILS'&&n.textContent.includes('DEV CORE CATALOG'));
  const controls=deploy?.parentElement,oldHeader=gen?.parentElement;
- const header=el('header','frSHead396'),brand=el('div');brand.append(el('h1','','FRACTURE'),el('div','frMark396','SANCTUARY // V445'));const stats=el('div','frSStats396');header.append(brand,stats);
+ const header=el('header','frSHead396'),brand=el('div');brand.append(el('h1','','FRACTURE'),el('div','frMark396','SANCTUARY // V446'));const stats=el('div','frSStats396');header.append(brand,stats);
  const body=el('div','frSBody396'),nav=el('nav','frSNav396'),pages=el('main','frSPages396');body.append(nav,pages);
  const foot=el('footer','frSFoot396'),footTag=el('span','frMuted','LOCAL PROTOTYPE');foot.append(notice,footTag);if(gen){gen.hidden=true;header.append(gen);}
  panel.append(header,body,foot);
