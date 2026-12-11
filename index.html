@@ -35,7 +35,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V474 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V475 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -1976,24 +1976,43 @@ function startDash(){const now=performance.now();if(now<coreX393.debtUntil&&dash
 function updateDashDisplay(){if($('dash').dataset.od474==='1')return;const b=$('dash');b.textContent='DASH '+('◆'.repeat(dashCharges))+('◇'.repeat(2-dashCharges));b.style.opacity=dashCharges?1:.55;}
 updateDashDisplay();
 // V474: charge without touching flight physics; release spends proportional HEAT headroom.
-let overdrive473=null,dashHold473=null,overdriveRecover474=null,overdriveLabel474='';
+let overdrive473=null,dashHold473=null,overdriveRecover474=null,overdriveLabel474='',overdriveFold475=null;
 function overdriveCost474(ms,heat){return Math.max(0,Math.min(.99*Math.max(0,Math.min(1,ms/1000)),.99-heat));}
 function overdriveAllowed474(){return !!race398&&race398.phase404==='running'&&!done&&!window.fractureMenuOpen&&!blastRunning&&!seaPlunge470&&waterslideProgress<0&&!testFlight;}
 function overdriveActive473(t){return !!overdrive473&&race398===overdrive473.r&&overdriveAllowed474()&&t<overdrive473.until;}
 function overdriveCharge474(t){return dashHold473&&dashHold473.r===race398&&overdriveAllowed474()?Math.max(0,Math.min(1,(t-dashHold473.start)/1000)):0;}
-function beginOverdrive473(ms){const t=performance.now(),r=race398;if(!overdriveAllowed474()||t<impactLock||overdriveActive473(t))return false;
+function launchOverdrive475(ms,t){const r=race398;if(!overdriveAllowed474()||t<impactLock||overdriveActive473(t))return false;
  const cost=overdriveCost474(ms,sharedHeat465),power=cost/.99;if(power<.025){notify('OVERDRIVE // NO HEAT HEADROOM');return false;}
  const resume={yaw,pitch,vx:moveVX,vz:moveVZ,coast:iaiCoast456};releaseNeedle();resume.coast=resume.coast||iaiCoast456;releaseImpact();releaseAirBrake437();airBrakeActive437=false;airHover438=false;airStopRemaining438=0;iaiCoast456=false;dashUntil=dashBurstUntil=iaiUntil=radioLaunchUntil=0;landingSkidUntil=0;
  sharedHeat465=Math.min(.99,sharedHeat465+cost);needleHeatFlash=0;ventStart341=-Infinity;climbFloor=Math.max(0,climbFloor);jumpHeight=Math.max(.1,jumpHeight);jumpCount=1;glideAutoHold=gliding=glideFlightActive=true;glideInterrupted=false;moveVX=moveVZ=0;pitch=1.48;stopFreeLook();
  const velocity=1450*1.65*power;overdriveRecover474=null;overdrive473={r,start:t,until:t+650+350*power,velocity,resume,charge:Math.min(1,ms/1000)};jumpVelocity=velocity;notify('OVERDRIVE // HEAT +'+Math.round(cost*100)+'%');return true;}
-function finishOverdrive474(t){const o=overdrive473;if(!o)return;overdrive473=null;if(!overdriveAllowed474()||race398!==o.r)return;const v=o.resume;yaw=v.yaw;pitch=v.pitch;moveVX=v.vx;moveVZ=v.vz;jumpVelocity=0;iaiCoast456=v.coast||Math.hypot(v.vx,v.vz)>65;glideAutoHold=gliding=glideFlightActive=true;glideInterrupted=false;overdriveRecover474={r:o.r,t,until:t+320};cameraReady=false;}
-function tickOverdrive474(t){if(dashHold473&&(!overdriveAllowed474()||dashHold473.r!==race398))dashHold473=null;if(overdrive473&&!overdriveActive473(t))finishOverdrive474(t);if(overdriveRecover474&&(!overdriveAllowed474()||overdriveRecover474.r!==race398||t>=overdriveRecover474.until))overdriveRecover474=null;
- const q=overdriveCharge474(t),cost=overdriveCost474(q*1000,sharedHeat465),label=dashHold473?'OD '+Math.floor(cost*100+.00001)+'%':overdriveActive473(t)?'OVERDRIVE':'';
+function beginOverdrive473(ms){const t=performance.now();if(!overdriveAllowed474()||t<impactLock||overdriveActive473(t)||overdriveFold475)return false;if(overdriveCost474(ms,sharedHeat465)<.02475){notify('OVERDRIVE // NO HEAT HEADROOM');return false;}overdriveRecover474=null;overdriveFold475={r:race398,t,until:t+210,ms,charge:Math.min(1,ms/1000)};return true;}
+function finishOverdrive474(t){const o=overdrive473;if(!o)return;overdrive473=null;if(!overdriveAllowed474()||race398!==o.r)return;const v=o.resume;yaw=v.yaw;pitch=v.pitch;moveVX=v.vx;moveVZ=v.vz;jumpVelocity=0;iaiCoast456=v.coast||Math.hypot(v.vx,v.vz)>65;glideAutoHold=gliding=glideFlightActive=true;glideInterrupted=false;overdriveRecover474={r:o.r,t,until:t+450};cameraReady=false;}
+function tickOverdrive474(t){if(overdriveFold475){const f=overdriveFold475;if(!overdriveAllowed474()||f.r!==race398||t<impactLock){overdriveFold475=null;}else if(t>=f.until){overdriveFold475=null;if(!launchOverdrive475(f.ms,t))overdriveRecover474={r:f.r,t,until:t+450};}}if(dashHold473&&(!overdriveAllowed474()||dashHold473.r!==race398))dashHold473=null;if(overdrive473&&!overdriveActive473(t))finishOverdrive474(t);if(overdriveRecover474&&(!overdriveAllowed474()||overdriveRecover474.r!==race398||t>=overdriveRecover474.until))overdriveRecover474=null;
+ const q=overdriveCharge474(t),cost=overdriveCost474(q*1000,sharedHeat465),label=dashHold473?'OD '+Math.floor(cost*100+.00001)+'%':overdriveFold475?'OD // LOCK':overdriveActive473(t)?'OVERDRIVE':'';
  if(label!==overdriveLabel474){overdriveLabel474=label;$('dash').dataset.od474=label?'1':'0';if(label){$('dash').textContent=label;$('dash').style.opacity='1';}else updateDashDisplay();}
 }
-function holdDash473(key){if(dashHold473||overdriveActive473(performance.now()))return;const r=race398;if(!r||r.phase404!=='running'){startDash();return;}if(!overdriveAllowed474())return;dashHold473={key,r,start:performance.now()};}
+function holdDash473(key){if(dashHold473||overdriveFold475||overdriveActive473(performance.now())||overdriveRecover474)return;const r=race398;if(!r||r.phase404!=='running'){startDash();return;}if(!overdriveAllowed474())return;dashHold473={key,r,start:performance.now()};}
 function releaseDash473(key,tap=true){const h=dashHold473;if(!h||h.key!==key)return;dashHold473=null;const ms=performance.now()-h.start;if(!tap||race398!==h.r||!overdriveAllowed474())return;if(ms<120)startDash();else beginOverdrive473(ms);}
-function overdrivePose474(t){const q=overdriveCharge474(t),ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};const spread=.28*ease(q*3)+.34*ease(q*3-1)+.38*ease(q*3-2);if(overdriveActive473(t)){const o=overdrive473,u=ease((t-o.start)/100);return {spread:o.charge*(1-u),needle:u};}if(overdriveRecover474)return {spread:0,needle:1-ease((t-overdriveRecover474.t)/320)};return {spread,needle:0};}
+// V475: three successive linear mechanical tracks, not a whole-body elastic scale.
+function odTrack475(q,i){return Math.max(0,Math.min(1,q*3-i));}
+function overdrivePose474(t){
+ const q=overdriveCharge474(t),spread=[0,0,0],needle=[0,0,0];
+ if(overdriveFold475){const f=overdriveFold475,u=Math.max(0,Math.min(1,(t-f.t)/(f.until-f.t)));for(let i=0;i<3;i++){needle[i]=odTrack475(u,i);spread[i]=odTrack475(f.charge,i)*(1-needle[i]);}}
+ else if(overdriveActive473(t)){needle.fill(1);}
+ else if(overdriveRecover474){const u=Math.max(0,Math.min(1,(t-overdriveRecover474.t)/450));for(let i=0;i<3;i++)needle[i]=1-odTrack475(u,2-i);}
+ else for(let i=0;i<3;i++)spread[i]=odTrack475(q,i);
+ return {spread:(spread[0]+spread[1]+spread[2])/3,needle:(needle[0]+needle[1]+needle[2])/3,s:spread,n:needle};
+}
+const odDir475=new THREE.Vector3(),odQuat475=new THREE.Quaternion(),odEuler475=new THREE.Euler(),odAxis475=new THREE.Vector3(0,1,0);
+function odPart475(o,pose){
+ const ud=o.userData,data=ud.cellArmor||ud.hover||ud.cellSpike;if(!data||!data.base||!data.direction)return;
+ const group=ud.cellArmor?0:ud.hover?1:2,k=pose.s[group],n=pose.n[group];if(k<=0&&n<=0)return;
+ const b=data.base,d=data.direction,side=b.x>=0?1:-1,up=b.y>=0?1:-1;
+ // Each panel slides on its own track, then turns into its longitudinal docking position.
+ if(k>0){o.position.lerp(odDir475.set(b.x+d.x*1.8+side*.22,b.y+d.y*2.1+up*.48,b.z+d.z*1.65),k);if(ud.cellSpike){odDir475.set(d.x,d.y,d.z).normalize();odQuat475.setFromUnitVectors(odAxis475,odDir475);}else{odEuler475.set((data.rotation?data.rotation._x:0)+up*.45,(data.rotation?data.rotation._y:0)+side*.3,(data.rotation?data.rotation._z:0)-side*.38);odQuat475.setFromEuler(odEuler475);}o.quaternion.slerp(odQuat475,k);}
+ if(n>0){o.position.lerp(odDir475.set(b.x*.66,b.y*.66,b.z*1.12+(group-1)*.32),n);if(ud.cellSpike){odDir475.set(0,0,-1);odQuat475.setFromUnitVectors(odAxis475,odDir475);}else{odEuler475.set(0,0,0);odQuat475.setFromEuler(odEuler475);}o.quaternion.slerp(odQuat475,n);}
+}
 const dashInput473=$('dash');dashInput473.addEventListener('pointerdown',e=>{e.preventDefault();dashInput473.setPointerCapture(e.pointerId);holdDash473(e.pointerId);});dashInput473.addEventListener('pointerup',e=>releaseDash473(e.pointerId));for(const ev of ['pointercancel','lostpointercapture'])dashInput473.addEventListener(ev,e=>releaseDash473(e.pointerId,false));
 window.addEventListener('keydown',e=>{if(e.code==='ShiftLeft'&&!e.repeat)holdDash473('keyboard');});window.addEventListener('keyup',e=>{if(e.code==='ShiftLeft')releaseDash473('keyboard');});window.addEventListener('blur',()=>{if(dashHold473)releaseDash473(dashHold473.key,false);});
 // V100: preserve the original city. The climb is relocated rather than deleting
@@ -6504,7 +6523,7 @@ function raceWarp425(r,dest,next,speed=Math.hypot(moveVX,moveVZ,jumpVelocity),ab
  r.momentum425={at:now,speed,vertical:jumpVelocity};r.prev.copy(player.position);r.segmentStart.copy(player.position);r.plan400=null;r.gateIndex402=-1;r.nav400=null;r.guideCheck464=null;r.localPlan401=null;
  camera.position.set(dest[0]+Math.sin(yaw)*8,dest[1]+3.2-Math.sin(pitch)*2,dest[2]+Math.cos(yaw)*8);camera.lookAt(dest[0],dest[1]+.5+Math.tan(Math.min(1.48,pitch))*13,dest[2]);camera.updateMatrixWorld();cloudSky.position.copy(camera.position);updateChunkStreaming.lastVisual=-Infinity;raceCrystalPortal420.visible=false;
 }
-function raceFlight398(x,y,z,next){overdrive473=null;dashHold473=null;overdriveRecover474=null;releaseAirBrake437();airBrakeActive437=false;airBrakeOpen437=0;releaseNeedle();releaseImpact();radioLaunchUntil=0;waterslideProgress=-1;waterPlungeUntil=0;dashUntil=iaiUntil=0;resetTravel(x,0,z);climbFloor=0;jumpHeight=y-1.35;jumpCount=1;jumpVelocity=-3;fallPeak=y;player.position.set(x,y,z);yaw=Math.atan2(-(next[0]-x),-(next[2]-z));pitch=0;freeYaw=freePitch=0;moveVX=-Math.sin(yaw)*32;moveVZ=-Math.cos(yaw)*32;glideAutoHold=true;gliding=true;glideFlightActive=true;glideInterrupted=false;glideAccelerateAt=performance.now()-1800;cameraReady=false;}
+function raceFlight398(x,y,z,next){overdrive473=null;dashHold473=null;overdriveRecover474=null;overdriveFold475=null;releaseAirBrake437();airBrakeActive437=false;airBrakeOpen437=0;releaseNeedle();releaseImpact();radioLaunchUntil=0;waterslideProgress=-1;waterPlungeUntil=0;dashUntil=iaiUntil=0;resetTravel(x,0,z);climbFloor=0;jumpHeight=y-1.35;jumpCount=1;jumpVelocity=-3;fallPeak=y;player.position.set(x,y,z);yaw=Math.atan2(-(next[0]-x),-(next[2]-z));pitch=0;freeYaw=freePitch=0;moveVX=-Math.sin(yaw)*32;moveVZ=-Math.cos(yaw)*32;glideAutoHold=true;gliding=true;glideFlightActive=true;glideInterrupted=false;glideAccelerateAt=performance.now()-1800;cameraReady=false;}
 // V404: local 12-slot race prototype, shared navigation and two instanced draw calls.
 const raceSize404=12,raceWait404=60000;
 function raceBotLabelsUpdate408(r,cam=camera){
@@ -7011,7 +7030,7 @@ function rootMotion447(t,dt,contact){if(!contact){rootBeat447=null;rootPush447=0
 const perf464={phase:'boot',at:0,lastSave:0,ms:{},peak:{},error:'',previous:null};try{perf464.previous=JSON.parse(sessionStorage.getItem('fracturePerf464')||'null');}catch(e){}
 function phase464(name){const now=performance.now(),dt=now-perf464.at;if(perf464.at&&dt>=0){const p=perf464.phase;perf464.ms[p]=(perf464.ms[p]||0)*.9+dt*.1;perf464.peak[p]=Math.max(perf464.peak[p]||0,dt);}perf464.phase=name;perf464.at=now;}
 function savePerf464(t,error=''){try{sessionStorage.setItem('fracturePerf464',JSON.stringify({phase:perf464.phase==='idle'?(perf464.lastWork||'idle'):perf464.phase,error,cp:race398?.index+1,pos:player.position.toArray().map(Math.round),ms:perf464.ms,peak:perf464.peak,chunks:streamedTerrain.size,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,calls:renderer.info.render.calls}));}catch(e){}}
-function update(t){requestAnimationFrame(update);phase464('frame');try{updateFrame464(t);}catch(e){perf464.error=String(e?.stack||e).slice(0,400);savePerf464(t,perf464.error);console.error('V464 frame failure',e);const hud=document.getElementById('diagToggle');if(hud)hud.textContent='DIAG V474 / ERROR';if(raceHUD398&&race398)raceHUD398.textContent='FRAME ERROR / '+perf464.phase+'\n'+String(e?.message||e).slice(0,120);last=t;}finally{updateWaterLens472(t);perf464.lastWork=perf464.phase;phase464('idle');if(t-perf464.lastSave>2000){perf464.lastSave=t;savePerf464(t,perf464.error);}}}
+function update(t){requestAnimationFrame(update);phase464('frame');try{updateFrame464(t);}catch(e){perf464.error=String(e?.stack||e).slice(0,400);savePerf464(t,perf464.error);console.error('V464 frame failure',e);const hud=document.getElementById('diagToggle');if(hud)hud.textContent='DIAG V475 / ERROR';if(raceHUD398&&race398)raceHUD398.textContent='FRAME ERROR / '+perf464.phase+'\n'+String(e?.message||e).slice(0,120);last=t;}finally{updateWaterLens472(t);perf464.lastWork=perf464.phase;phase464('idle');if(t-perf464.lastSave>2000){perf464.lastSave=t;savePerf464(t,perf464.error);}}}
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();perf464.error='WEBGL CONTEXT LOST';savePerf464(performance.now(),perf464.error);if(raceHUD398&&race398)raceHUD398.textContent='GPU CONTEXT LOST / reload to recover';});
 let framePrev=0,frameSamples=[];function updateFrame464(t){tickOverdrive474(t);if(race398?.finished&&race398.aftermath456){const q=race398.aftermath456;raceRenderFinish468(q,Math.min(4.5,Math.max(2.35,(t-q.t)/1000)));return;}if(race398?.cinema455&&raceCinemaTick455(race398,t))return;if(racePending398)raceBegin398(t);infectionMotion449.value=(race398||diag308.staticBio451)?0:1;if(!race398)infectionPulseClock444.value=t*.001;if(race398){if(raceLobby404(t))return;if(!done&&!race398.finished){raceTickSafe409(race398,t);raceShield418(race398,t);}}if(seaPlunge470&&tickSeaPlunge470(t))return;coreIdleWatch392(t);coreTick393(t);coreHud392(t);updateAir373(t);if(!race398)updateDrops376(t);if(framePrev&&t-framePrev<1000)frameSamples.push(t-framePrev);framePrev=t;if(!race398&&skyMaze.userData.waterfallTime&&player.position.y>skyMazeY+100)skyMaze.userData.waterfallTime.value=t*.001;if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}updateSkyVegetation(t);updateSkySplash348(t);updateWarden452(t);updateSkyFauna(t);updateLeviDeath(t);updateLegacyGuide(t);if(!race398)updateFieldMaterials(t);updateBlastAccess();if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}
  if(fractureDiag.open){
@@ -7089,13 +7108,13 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  const scatter=Math.max(rollScatter,combatScatter);
  const glideFrame391=glidePrev391?Math.max(0,Math.min(.05,(t-glidePrev391)/1000)):1/60;glidePrev391=t;
  glideMorph=THREE.MathUtils.lerp(glideMorph,gliding&&(jumpVelocity<0||!!race398)&&jumpCount>0&&!done?1:0,1-Math.exp(-8*glideFrame391));
- glideVisual391=needleActive||t<dashUntil||t<iaiUntil||charging||strike>.05?0:glideMorph*(1-overdrivePose474(t).needle)*(1-overdrivePose474(t).spread*.8);
- const odPose474=overdrivePose474(t),odSpread474=odPose474.spread,odNeedle474=odPose474.needle;const brakeForm437=needleActive||impactHeld?0:airBrakeOpen437;playerRig.scale.set(needleActive?.22:1+brakeForm437*.45,needleActive?.22:(1-glideVisual391*.12)*(1-brakeForm437*.70),needleActive?3.8:1+glideVisual391*.06+brakeForm437*.32);
+ const odPose474=overdrivePose474(t),odSpread474=odPose474.spread,odNeedle474=odPose474.needle;
+ glideVisual391=needleActive||t<dashUntil||t<iaiUntil||charging||strike>.05?0:glideMorph;const brakeForm437=needleActive||impactHeld?0:airBrakeOpen437;playerRig.scale.set(needleActive?.22:1+brakeForm437*.45,needleActive?.22:(1-glideVisual391*.12)*(1-brakeForm437*.70),needleActive?3.8:1+glideVisual391*.06+brakeForm437*.32);
  playerRig.rotation.z=(rollActive&&!verticalDoubleJump?Math.PI*2*rollEase:0)+brakeForm437*airBrakeTurn437*.42;
  impactPitch460+=((impactHeld&&gliding&&jumpCount>0&&!done&&!window.fractureMenuOpen?-Math.max(.28,Math.min(Math.PI/2,Math.atan2(-jumpVelocity,Math.hypot(moveVX,moveVZ)))):0)-impactPitch460)*(1-Math.exp(-14*glideFrame391));
  playerRig.rotation.x=(rollActive&&!verticalDoubleJump?Math.sin(Math.PI*rollP)*.1:race398&&glideFlightActive&&!needleActive&&!impactHeld?Math.max(0,pitch-.25)*.85*glideMorph:0)+(!needleActive?impactPitch460:0);
  playerRig.rotation.y=rollActive&&verticalDoubleJump?Math.PI*2*rollEase:0;
- if(odSpread474>0||odNeedle474>0){const k=odSpread474,n=odNeedle474;playerRig.scale.set(THREE.MathUtils.lerp(playerRig.scale.x*(1+k*.65),.22,n),THREE.MathUtils.lerp(playerRig.scale.y*(1+k*1.65),.22,n),THREE.MathUtils.lerp(playerRig.scale.z*(1+k*.48),3.8,n));playerRig.rotation.x=THREE.MathUtils.lerp(playerRig.rotation.x,Math.PI/2,n);playerRig.rotation.z*=1-n;playerRig.rotation.y*=1-n;}
+ if(odSpread474>0||odNeedle474>0){const k=odSpread474,n=odNeedle474;playerRig.scale.set(THREE.MathUtils.lerp(playerRig.scale.x*(1+k*.12),.22,n),THREE.MathUtils.lerp(playerRig.scale.y*(1+k*.38),.22,n),THREE.MathUtils.lerp(playerRig.scale.z*(1+k*.12),3.8,n));playerRig.rotation.x=THREE.MathUtils.lerp(playerRig.rotation.x,Math.PI/2,n);playerRig.rotation.z*=1-n;playerRig.rotation.y*=1-n;}
  if(equippedCellMesh){
  const velocity=Math.min(1,Math.hypot(moveVX,moveVZ)/7);
  equippedCellMesh.rotation.y+=(equippedCellMesh.userData.cellAuraSpin?.008+velocity*.018:0);
@@ -7107,7 +7126,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  const phase=(t*.001)%2.15;
  const beat=Math.exp(-Math.pow((phase-.18)/.095,2))+.72*Math.exp(-Math.pow((phase-.48)/.11,2));
  for(const h of equippedHeart){h.material.emissiveIntensity=.3+beat*5;h.scale.setScalar(1+beat*.28)}
- const drive=Math.min(1,Math.max(morph,rollScatter,combatScatter,odSpread474*.88));
+ const drive=Math.min(1,Math.max(morph,rollScatter,combatScatter));
  // Spring-like separation lingers after the action; stagger each panel for Mk42-style reassembly.
  const breakupTarget=THREE.MathUtils.smoothstep(drive,.06,.7);
  cellBreakup+= (breakupTarget-cellBreakup)*(breakupTarget>cellBreakup?.38:.115);
@@ -7221,6 +7240,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
    o.rotation.y+=.004+drive*.025;o.rotation.z=Math.sin(t*.002+hover.phase)*.1+extend*.42;
   }
   deployGlidePart391(o,glideVisual391);if(brakeForm437>.001&&ud.glide391){const p=ud.glide391,g=brakeForm437;o.position.x=THREE.MathUtils.lerp(o.position.x,p.side*(1.05+p.u*4.25),g);o.position.y=THREE.MathUtils.lerp(o.position.y,(p.u-.5)*.22,g);o.position.z=THREE.MathUtils.lerp(o.position.z,-.8+p.u*2.6,g);if(ud.cellSpike){glideDir391.set(p.side*.93,.015,.36).normalize();glideQuat391.setFromUnitVectors(glideUp391,glideDir391);}else{glideEuler391.set(0,p.side*.45,0);glideQuat391.setFromEuler(glideEuler391);}o.quaternion.slerp(glideQuat391,g);}
+  if(odSpread474>0||odNeedle474>0)odPart475(o,odPose474);
  }
  }
 
@@ -7231,12 +7251,12 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  f.mesh.rotation.y=f.side*(.12+rollScatter*.5+combatScatter*.7);
  f.mesh.position.x+=f.side*glideVisual391*(f.baseX*f.side>.9?1.12:.56);
  f.mesh.position.z+=glideVisual391*(f.baseX*f.side>.9?.72:.35);
- f.mesh.rotation.y-=f.side*glideVisual391*.55;f.mesh.position.x+=f.side*brakeForm437*.85;f.mesh.position.z+=brakeForm437*.35;f.mesh.position.x*=1+odSpread474*.6;f.mesh.position.y+=(f.baseX*f.side>.9?1:-1)*odSpread474*.7;
+ f.mesh.rotation.y-=f.side*glideVisual391*.55;f.mesh.position.x+=f.side*brakeForm437*.85;f.mesh.position.z+=brakeForm437*.35;const group=f.baseX*f.side>.9?2:1,k=odPose474.s[group],n=odPose474.n[group];f.mesh.position.x*=1+k*.75;f.mesh.position.y+=(group===2?1:-1)*k*.7;f.mesh.position.x*=1-n*.65;f.mesh.position.y*=1-n*.6;f.mesh.rotation.y*=1-n;
 }
  for(const p of petals){const r=.52+vent341(t)*1.5+morph*.45+rollScatter*(verticalDoubleJump?1.4:.75)+combatScatter*1.2;p.m.position.set(Math.cos(p.a)*r,Math.sin(p.a*2)*morph*.12+combatScatter*(Math.cos(p.a*2)*.48)+(verticalDoubleJump?rollScatter*(.6+Math.sin(p.a)*.55):0),Math.sin(p.a)*r-combatScatter*.5);p.m.rotation.y=p.a+morph*.7+scatter*1.2;p.m.rotation.z=morph*.45+scatter*.7;
  if(glideVisual391>.001){const idx=Math.round(p.a/(Math.PI/2)),side=idx<2?1:-1,outer=idx%2===0,g=glideVisual391;p.m.position.x=THREE.MathUtils.lerp(p.m.position.x,side*(outer?1.32:.72),g);p.m.position.y=THREE.MathUtils.lerp(p.m.position.y,outer?-.12:.13,g);p.m.position.z=THREE.MathUtils.lerp(p.m.position.z,outer?.7:.28,g);p.m.rotation.y=THREE.MathUtils.lerp(p.m.rotation.y,side*.55,g);p.m.rotation.z=THREE.MathUtils.lerp(p.m.rotation.z,side*.25,g);}
  if(brakeForm437>.001){const idx=Math.round(p.a/(Math.PI/2)),side=idx<2?1:-1,g=brakeForm437;p.m.position.x=THREE.MathUtils.lerp(p.m.position.x,side*(idx%2?1.35:2.0),g);p.m.position.y*=1-g;p.m.rotation.z*=1-g;}
- if(odSpread474>0){p.m.position.x*=1+odSpread474*.8;p.m.position.z*=1+odSpread474*.8;p.m.position.y+=Math.cos(p.a*2)*odSpread474*.65;}}updateBrakeArmorHeat437();shell.scale.set(1-morph*.32+hitPulse*.18-scatter*.14,1-morph*.32-hitPulse*.32-scatter*.14,1-morph*.32+hitPulse*.12-scatter*.14);core.scale.setScalar(1+morph*.45+chargeLevel*.3+hitPulse*.25+scatter*.14);spike.scale.set(.15+strike*.9*attackPower,.05+strike*1.15*attackPower,.15+strike*.9*attackPower);spike.position.z=-.5-strike*.8-iaiMorph*.9;for(let i=sparks.length-1;i>=0;i--){const s=sparks[i],age=(t-s.born)/(s.life||430);if(age<0)continue;if(s.delayed){s.m.visible=true;s.delayed=false}if(age>=1){scene.remove(s.m);sparks.splice(i,1)}else{const step=Math.min(.05,Math.max(0,(t-(s.prev||s.born))/1000));s.prev=t;s.m.position.x+=s.vx*step;s.m.position.y+=(s.vy-(s.gravity||8)*age)*step;
+ {const k=odPose474.s[0],n=odPose474.n[0];p.m.position.x*=1+k*.8;p.m.position.z*=1+k*.8;p.m.position.y+=Math.cos(p.a*2)*k*.65;p.m.position.x*=1-n*.65;p.m.position.y*=1-n*.6;p.m.rotation.z*=1-n;}}updateBrakeArmorHeat437();shell.scale.set(1-morph*.32+hitPulse*.18-scatter*.14,1-morph*.32-hitPulse*.32-scatter*.14,1-morph*.32+hitPulse*.12-scatter*.14);core.scale.setScalar(1+morph*.45+chargeLevel*.3+hitPulse*.25+scatter*.14);spike.scale.set(.15+strike*.9*attackPower,.05+strike*1.15*attackPower,.15+strike*.9*attackPower);spike.position.z=-.5-strike*.8-iaiMorph*.9;for(let i=sparks.length-1;i>=0;i--){const s=sparks[i],age=(t-s.born)/(s.life||430);if(age<0)continue;if(s.delayed){s.m.visible=true;s.delayed=false}if(age>=1){scene.remove(s.m);sparks.splice(i,1)}else{const step=Math.min(.05,Math.max(0,(t-(s.prev||s.born))/1000));s.prev=t;s.m.position.x+=s.vx*step;s.m.position.y+=(s.vy-(s.gravity||8)*age)*step;
  if(s.m.position.y<.1){
   s.m.position.y=.1;
   if(s.slimy){s.vy=0;s.vx*=Math.exp(-3.6*step);s.vz*=Math.exp(-3.6*step);s.m.scale.x+=step*.55;s.m.scale.z+=step*.55;s.m.scale.y=Math.max(.035,s.m.scale.y*(1-5*step))}
@@ -7614,7 +7634,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V474</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V475</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
