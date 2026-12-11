@@ -35,7 +35,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V463 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V464 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -3911,7 +3911,7 @@ function evictStreamedTerrain(key){
  if(entry.platforms.some(p=>Math.abs(player.position.x-p.x)<p.w/2+3&&Math.abs(player.position.z-p.z)<p.d/2+3&&Math.abs(feet-p.h)<8))return;
  scene.remove(entry.group);
  // Release only the new per-chunk instance buffer; geometry and material are shared.
- for(const o of entry.group.children)if(o.userData.rootVisual431)o.dispose();
+ entry.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
  for(const p of entry.platforms){const i=climbDecks.indexOf(p);if(i>=0)climbDecks.splice(i,1);}
  for(const p of entry.ramps){const i=climbRamps.indexOf(p);if(i>=0)climbRamps.splice(i,1);}
  streamedTerrain.delete(key);
@@ -3958,11 +3958,13 @@ function planChunks(t){
  }
  chunkPending.sort((a,b)=>(chunkCache.get(a)?.score??99)-(chunkCache.get(b)?.score??99));
  // Keep recently visited chunks warm for turns and rapid direction changes.
- for(const [key,entry] of chunkCache){
-  if(t-entry.lastSeen>(entry.prewarmed?90000:12000)&&key!=='4,4'&&!race398?.warm425?.pinned.has(key)){
+ let evicted464=0;for(const [key,entry] of chunkCache){
+  if(evicted464>=1)break;
+  if(race398?.phase404==='running'&&race398.warm425.pinned.has(key)&&!targets.has(key)){const [cx,cz]=key.split(',').map(Number),x=cx*250+125,z=cz*250+125;if(Math.hypot(x-px,z-pz)>1100&&!race398.c.gates.slice(race398.index,race398.index+5).some(g=>Math.hypot(g[0]-x,g[2]-z)<650||g[7]&&Math.hypot(g[7][0]-x,g[7][2]-z)<650))race398.warm425.pinned.delete(key);}
+  if(t-entry.lastSeen>(race398?.phase404==='running'?18000:entry.prewarmed?90000:12000)&&key!=='4,4'&&!race398?.warm425?.pinned.has(key)){
    evictStreamedTerrain(key);
    if(streamedTerrain.has(key))continue;
-   entry.loaded=false;chunkCache.delete(key);
+   entry.loaded=false;chunkCache.delete(key);evicted464++;
    const objects=chunkDecor.get(key);
    if(objects)for(const d of objects)d.mesh.visible=false;
   }
@@ -6053,31 +6055,32 @@ let skimLast398=-Infinity,skimNext398=0,skimPrev415=null,skimGround416=null;
 const skimView417=new THREE.Vector3();
 function skimGroundSample417(p,feet,vx,vz,t){
  const speed=Math.hypot(vx,vz)||1,fx=vx/speed,fz=vz/speed;
- const floor=climbDeckUnder(p.x,p.z,feet),h=feet-floor;
+ const ocean=edgeZone(p.x,p.z)===1;const floor=ocean?-.3:climbDeckUnder(p.x,p.z,feet),h=feet-floor;
  // Near ground is automatic; higher passes require a projected surface in the camera view.
  let visible=h<=10&&h>=-.08;
  if(!visible&&h<=120){const reach=Math.min(160,Math.max(24,h*1.4));for(const [forward,side] of [[6,0],[24,0],[reach,0],[reach*.65,-7],[reach*.65,7]]){
   const x=p.x+fx*forward-fz*side,z=p.z+fz*forward+fx*side,y=climbDeckUnder(x,z,feet);if(feet-y<-.08||feet-y>120)continue;
   skimView417.set(x,y+.2,z).project(camera);if(skimView417.z>-1&&skimView417.z<1&&Math.abs(skimView417.x)<1.06&&Math.abs(skimView417.y)<1.06){visible=true;break;}
  }}
- return {x:p.x,z:p.z,feet,floor,t,wet:inIndustrialWater(p.x,p.z),visible};
+ return {x:p.x,z:p.z,feet,floor,t,wet:inIndustrialWater(p.x,p.z),visible,ocean};
 }
 function skimLivePose416(x,z,vx,vz,floor){const speed=Math.hypot(vx,vz)||1;return {x:x-vx/speed*4,z:z-vz/speed*4,y:floor+.065,yaw:Math.atan2(vx,vz),length:20};}
 function skimMode415(speed,clearance,iai=false,visible=false){return (iai||speed*3.6>=1000)&&clearance>=-.08&&clearance<=120&&(clearance<=10||visible)?2:clearance>=-.08&&clearance<=2.2?1:0;}
 function updateSkim398(t){
  const p=player.position,speed=Math.hypot(moveVX,moveVZ),feet=climbFloor+jumpHeight,fast=needleActive||speed*3.6>=1000;
+ const ocean=edgeZone(p.x,p.z)===1,seaH=feet+.3,seaSkim=ocean&&seaH>=-.08&&seaH<=8&&speed>35;
  const active=!done&&!window.fractureMenuOpen&&!testFlight&&!blastRunning&&waterslideProgress<0&&jumpCount>0&&(glideFlightActive||needleActive)&&speed>18;
  if(!active)skimPrev415=null;
  // Sample support at a bounded rate, but move the near crest with the player every frame.
- if(active&&fast){
+ if(active&&(fast||seaSkim)){
   const g=skimGround416;
   if(!g||t-g.t>=65||Math.hypot(p.x-g.x,p.z-g.z)>35||Math.abs(feet-g.feet)>3){skimGround416=skimGroundSample417(p,feet,moveVX,moveVZ,t);}
   const ground=skimGround416,h=feet-ground.floor;
-  if(skimMode415(speed,h,needleActive,ground.visible)===2&&!ground.wet){const m=skimLive416,pose=skimLivePose416(p.x,p.z,moveVX,moveVZ,ground.floor);m.position.set(pose.x,pose.y,pose.z);m.rotation.y=pose.yaw;const wall=speed*3.6>=1000;m.scale.set(wall?1.12:1,wall?11:3.6+Math.sin(t*.018)*.65,wall?pose.length:14);m.material.uniforms.age.value=(t*.001)%628.31853;m.material.uniforms.strength.value=wall?1:.62;m.visible=true;}else skimLive416.visible=false;
+  if((seaSkim||skimMode415(speed,h,needleActive,ground.visible)===2)&&!ground.wet){const m=skimLive416,pose=skimLivePose416(p.x,p.z,moveVX,moveVZ,ground.floor);m.position.set(pose.x,pose.y,pose.z);m.rotation.y=pose.yaw;const wall=speed*3.6>=1000,seaFade=seaSkim?1-THREE.MathUtils.smoothstep(seaH,5,8):1;m.scale.set(seaSkim?1.25:wall?1.12:1,seaSkim?(wall?6:2.8)*Math.max(.15,seaFade):wall?11:3.6+Math.sin(t*.018)*.65,wall?pose.length:14);m.material.uniforms.age.value=(t*.001)%628.31853;m.material.uniforms.strength.value=(wall?1:.62)*seaFade;m.visible=true;}else skimLive416.visible=false;
  }else{skimLive416.visible=false;skimGround416=null;}
  const interval=fast?80:Math.max(48,125-speed*.55);
  if(active&&t-skimLast398>interval){
-  const elapsed=t-skimLast398;skimLast398=t;const floor=fast&&skimGround416?skimGround416.floor:climbDeckUnder(p.x,p.z,feet),h=feet-floor,mode=skimMode415(speed,h,needleActive,!!skimGround416?.visible);
+  const elapsed=t-skimLast398;skimLast398=t;const floor=ocean?-.3:fast&&skimGround416?skimGround416.floor:climbDeckUnder(p.x,p.z,feet),h=feet-floor,mode=seaSkim?2:skimMode415(speed,h,needleActive,!!skimGround416?.visible);
   if(mode&&!inIndustrialWater(p.x,p.z)){
    const a=skimSlots398[skimNext398++%7],m=a.m,boom=mode===2;
    a.at=t;a.speed=speed;a.boom=boom;m.geometry=boom?skimCrestGeo415:skimGeo398;m.material.uniforms.boom.value=boom?1:0;
@@ -6085,7 +6088,7 @@ function updateSkim398(t){
    const continuous=boom&&old?.boom&&elapsed<200&&Math.abs(floor-old.floor)<1.4&&d>1&&d<Math.min(150,speed*elapsed*.001*1.8);
    m.position.set(continuous?(p.x+old.x)*.5:p.x-moveVX/speed*.85,floor+.065,continuous?(p.z+old.z)*.5:p.z-moveVZ/speed*.85);
    m.rotation.y=continuous?Math.atan2(dx,dz):Math.atan2(moveVX,moveVZ);
-   if(boom){const power=Math.max(.85,Math.min(2.2,speed/(1000/3.6)));const wall=speed*3.6>=1000;m.scale.set((wall?11:5)*power,wall?11*Math.max(1,Math.min(1.35,power)):4,continuous?d*1.22:Math.min(75,Math.max(12,speed*.092)));m.material.uniforms.strength.value=wall?.98:.58;}
+   if(boom){const power=Math.max(.85,Math.min(2.2,speed/(1000/3.6)));const wall=speed*3.6>=1000;m.scale.set((wall?11:5)*power,wall?11*Math.max(1,Math.min(1.35,power)):4,continuous?d*1.22:Math.min(75,Math.max(12,speed*.092)));m.material.uniforms.strength.value=(wall?.98:.58)*(seaSkim?1-THREE.MathUtils.smoothstep(seaH,5,8):1);if(seaSkim)m.scale.y=Math.min(m.scale.y,wall?6:2.8);}
    else m.material.uniforms.strength.value=Math.min(1,(speed-12)/50)*(1-Math.max(0,h)/2.5);
    m.material.uniforms.age.value=0;m.visible=true;skimPrev415={x:p.x,z:p.z,floor,boom};
   }else skimPrev415=null;
@@ -6208,6 +6211,7 @@ raceRings399.count=0;raceRings399.renderOrder=10;raceRings399.frustumCulled=fals
 // V402: original large checkpoint ring, independent of the route planner.
 raceGate402=new THREE.Mesh(raceRingGeo435(true),new THREE.MeshBasicMaterial({color:0xffe8ae,transparent:true,opacity:.94,depthWrite:false,depthTest:true,fog:false,toneMapped:false,side:THREE.DoubleSide}));
 raceGate402.visible=false;raceGate402.frustumCulled=false;raceGate402.renderOrder=10;raceMarker398.add(raceGate402);
+ const preview=new THREE.Mesh(raceGate402.geometry,new THREE.MeshBasicMaterial({color:0xb6a0ff,transparent:true,opacity:.75,depthWrite:false,depthTest:true,fog:false,toneMapped:false,side:THREE.DoubleSide}));preview.visible=false;preview.frustumCulled=false;preview.renderOrder=10;raceMarker398.add(preview);raceMarker398.userData.preview464=preview;
  // V455: two concentric rows of alternating checker plates, cyan registration rails.
  raceFinishRing455=new THREE.Group();raceFinishRing455.name='FINAL FRACTURE // SHIELD CRYSTAL';raceFinishRing455.visible=false;scene.add(raceFinishRing455);
  {const geo=new THREE.OctahedronGeometry(1,0),mat=new THREE.MeshStandardMaterial({color:0x8ceaff,emissive:0x2a879e,emissiveIntensity:.65,roughness:.19,metalness:.18,transparent:true,opacity:.92,flatShading:true,side:THREE.DoubleSide,fog:false});geo.rotateZ(Math.PI/4);const crystal=new THREE.Mesh(geo,mat);crystal.scale.set(1.35,1.35,.72);raceFinishRing455.add(crystal);const wire=new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0xc5faff,transparent:true,opacity:.6,fog:false}));wire.scale.copy(crystal.scale);raceFinishRing455.add(wire);raceFinishRing455.userData.crystal=crystal;raceFinishRing455.userData.wire=wire;
@@ -6258,6 +6262,7 @@ function updateRaceGate402(r,p,g,t){
   }
   r.gate402=best;
  }
+ const preview=raceMarker398.userData.preview464,upcoming=r.c.gates[r.index+1];if(preview){preview.visible=!!upcoming&&!g[6]&&waterslideProgress<0&&!blastRunning&&!done;if(preview.visible){preview.position.set(...upcoming.slice(0,3));preview.scale.setScalar(upcoming[10]?.r??Math.min(upcoming[3],upcoming[4],26));preview.quaternion.setFromUnitVectors(raceAxis399,raceDir399.set(...(upcoming[10]?.n||raceCourseNormal440(r.c,r.index+1))));}}
  const gate=r.gate402,finish=r.index===r.c.gates.length-1&&!g[6];if(finish&&gate){raceFinishRing455.userData.crystal.visible=true;raceFinishRing455.userData.wire.visible=true;raceFinishRing455.userData.crystal.rotation.z=t*.00022;raceFinishRing455.userData.wire.rotation.z=t*.00022;}
  raceFinishRing455.visible=!!gate&&finish;raceGate402.visible=!!gate&&g[9]!=='crystalPortal'&&!finish;
  if(gate){raceGate402.position.set(...gate.q);raceGate402.scale.setScalar(gate.radius);if(g[10]){raceGate402.quaternion.setFromUnitVectors(raceAxis399,raceDir399.set(...g[10].n));raceGate402.material.color.setHex(0xffe8ae);}else{raceGate402.quaternion.setFromUnitVectors(raceAxis399,raceDir399.set(...raceCourseNormal440(r.c,r.index)));raceGate402.material.color.setHex(0xffe8ae);}}
@@ -6365,15 +6370,15 @@ function racePlan400(a,g,pad=3){
  return {path:[a],boxes,goal,complete:false};
 }
 function raceLocal401(a,g,boxes){
- const goal=g.slice(0,3),d0=raceDist400(a,goal),ang=Math.atan2(goal[2]-a[2],goal[0]-a[0]),pitch=Math.atan2(goal[1]-a[1],Math.hypot(goal[0]-a[0],goal[2]-a[2])),candidates=[];
+ const goal=g.slice(0,3),d0=raceDist400(a,goal),ang=Math.atan2(goal[2]-a[2],goal[0]-a[0]),pitch=Math.atan2(goal[1]-a[1],Math.hypot(goal[0]-a[0],goal[2]-a[2])),candidates=[],deadline=performance.now()+4;
  // Probe short paths in 3D, including lateral escape when the direct route is blocked.
- for(const d of [48,24,12,6])for(const yaw of [0,.4,-.4,.85,-.85,1.57,-1.57,Math.PI])for(const tilt of [pitch,0,.48,-.48,1.15,-1.15]){
+ probe464:for(const d of [48,24,12,6])for(const yaw of [0,.4,-.4,.85,-.85,1.57,-1.57,Math.PI])for(const tilt of [pitch,0,.48,-.48,1.15,-1.15]){if(performance.now()>deadline)break probe464;
   const q=[a[0]+Math.cos(ang+yaw)*Math.cos(tilt)*d,a[1]+Math.sin(tilt)*d,a[2]+Math.sin(ang+yaw)*Math.cos(tilt)*d];
   if(!raceFree400(q,boxes))continue;
   candidates.push({q,score:raceDist400(q,goal)-d*.22+Math.max(0,q[1]-a[1])*.65});
  }
  candidates.sort((x,y)=>x.score-y.score);
- for(const {q} of candidates.slice(0,110))if(!raceFirstBlock400(a,q,boxes,true))return {path:[a,q],boxes,goal:q,complete:false};
+ for(const {q} of candidates.slice(0,32)){if(performance.now()>deadline+2)break;if(!raceFirstBlock400(a,q,boxes,true))return {path:[a,q],boxes,goal:q,complete:false};}
  return null;
 }
 function racePathValid401(a,path,boxes){if(path.length<2)return false;return path.slice(1).every((q,i)=>raceFree400(q,boxes)&&!raceFirstBlock400(i===0?a:path[i],q,boxes,i===0));}
@@ -6382,37 +6387,37 @@ function updateRaceGuide399(r,p,g,t){
  raceMarker398.visible=!done&&!blastRunning&&waterslideProgress<0;if(!raceMarker398.visible){raceGateHud402.style.display='none';return;}
  updateRaceGate402(r,p,g,t);
  const a=[p.x,p.y,p.z];let plan=r.plan400;const changed=r.planIndex400!==r.index;
- const age=t-(r.planAt400||0),moved=r.planPos400?raceDist400(a,r.planPos400):Infinity;
- if(changed||!plan&&age>450||plan&&age>650&&(moved>35||r.planChunks400!==streamedTerrain.size||!plan.complete)){
+ const age=t-(r.planAt400||0),moved=r.planPos400?raceDist400(a,r.planPos400):Infinity;const guideBudget464=performance.now();
+ if(changed||!plan&&age>650||plan&&age>1100&&(moved>60||!plan.complete)){
   const previous=changed?null:plan;
   r.planIndex400=r.index;r.planAt400=t;r.planPos400=a;r.planChunks400=streamedTerrain.size;
   let fresh=racePlan400(a,g);
-  if(!fresh.complete&&fresh.path.length<2){const narrow=racePlan400(a,g,1.35);if(narrow.path.length>1)fresh=narrow;}
+  if(!fresh.complete&&fresh.path.length<2&&performance.now()-guideBudget464<6){const narrow=racePlan400(a,g,1.35);if(narrow.path.length>1)fresh=narrow;}
   // Keep a usable previous route if a new complete search fails.
-  if(!fresh.complete&&previous?.complete){
+  if(!fresh.complete&&previous?.complete&&performance.now()-guideBudget464<9){
    for(let i=previous.path.length-1;i>0;i--){const remaining=[a,...previous.path.slice(i)];if(racePathValid401(a,remaining,fresh.boxes)){fresh={path:remaining,boxes:fresh.boxes,goal:previous.goal,complete:true};break;}}
   }
-  if(fresh.path.length<2)fresh=raceLocal401(a,g,fresh.boxes)||fresh;
+  if(fresh.path.length<2&&performance.now()-guideBudget464<9)fresh=raceLocal401(a,g,fresh.boxes)||fresh;
   r.plan400=plan=fresh;r.guideAt400=0;
  }
  if(!plan||plan.path.length<2){r.nav400=null;r.local401=true;raceWriteLine400([]);raceRings399.count=0;return;}
  let path=plan.path,best=0,dist=Infinity;
  for(let i=0;i<path.length-1;i++){const x=path[i],y=path[i+1],v=y.map((n,k)=>n-x[k]),dd=v.reduce((n,q)=>n+q*q,0),u=dd?Math.max(0,Math.min(1,v.reduce((n,q,k)=>n+q*(a[k]-x[k]),0)/dd)):0,d=raceDist400(a,x.map((n,k)=>n+v[k]*u));if(d<dist){dist=d;best=i;}}
- let next=best+1;while(next+1<path.length&&!raceFirstBlock400(a,path[next+1],plan.boxes,true))next++;
- if(raceFirstBlock400(a,path[next],plan.boxes,true)){
+ let next=best+1;const check=!r.guideCheck464||r.guideCheck464.index!==r.index||r.guideCheck464.plan!==plan||t-r.guideCheck464.t>=160;if(check){while(next+1<path.length&&performance.now()-guideBudget464<10&&!raceFirstBlock400(a,path[next+1],plan.boxes,true))next++;r.guideCheck464={t,index:r.index,plan,blocked:raceFirstBlock400(a,path[next],plan.boxes,true),next};}else next=Math.max(best+1,Math.min(path.length-1,r.guideCheck464.next));
+ if(r.guideCheck464.blocked){
   // Recover a visible, short, clear segment instead of erasing navigation.
-  if(!r.localPlan401||t-(r.localAt401||0)>240){r.localAt401=t;r.localPlan401=raceLocal401(a,g,plan.boxes);}
+  if((!r.localPlan401||t-(r.localAt401||0)>650)&&performance.now()-guideBudget464<12){r.localAt401=t;r.localPlan401=raceLocal401(a,g,plan.boxes);}
   const local=r.localPlan401;
   if(local&&racePathValid401(a,local.path,local.boxes)){plan=local;path=local.path;next=1;best=0;}else{r.nav400=null;r.local401=true;raceWriteLine400([]);raceRings399.count=0;return;}
  }
  r.nav400=path[next];r.local401=!plan.complete;raceWriteLine400([a,...path.slice(next)]);
  raceRay399.material.opacity=.88;
- if(r.guideAt400&&t-r.guideAt400<120&&r.guideBest400===next&&!r.local401)return;r.guideAt400=t;r.guideBest400=next;
- const route=[a,...path.slice(next)],spacing=g[3]<=55?8:12;let n=0;
- function ring(q,radius,color,normal=null){if(normal)raceDummy399.quaternion.setFromUnitVectors(raceAxis399,raceDir399.set(...normal));const gate=r.gate402;if(gate&&raceDist400(q,gate.q)<Math.max(3,Math.min(7,gate.radius*.48)))return;if(n>=raceRingMax399||!raceFree400(q,plan.boxes))return;let size=Math.min(radius,Math.max(.7,q[1]-.5));size=Math.min(size,Math.max(.7,raceGateClearance402(q,plan.boxes)+.35));raceDummy399.position.set(...q);raceDummy399.scale.setScalar(size);raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(color));}
+ if(r.guideAt400&&t-r.guideAt400<250&&r.guideBest400===next)return;r.guideAt400=t;r.guideBest400=next;
+ const route=[a,...path.slice(next)],spacing=g[3]<=55?10:15;let n=0;
+ function ring(q,radius,color,normal=null){if(normal)raceDummy399.quaternion.setFromUnitVectors(raceAxis399,raceDir399.set(...normal));const gate=r.gate402;if(gate&&raceDist400(q,gate.q)<Math.max(3,Math.min(7,gate.radius*.48)))return;if(n>=Math.min(48,raceRingMax399)||!raceFree400(q,plan.boxes))return;let size=Math.min(radius,Math.max(.7,q[1]-.5));raceDummy399.position.set(...q);raceDummy399.scale.setScalar(size);raceDummy399.updateMatrix();raceRings399.setMatrixAt(n,raceDummy399.matrix);raceRings399.setColorAt(n++,raceColor399.setHex(color));}
  for(let i=0;i<route.length-1&&n<raceRingMax399-1;i++){
   const x=route[i],y=route[i+1],len=raceDist400(x,y);if(len<.1)continue;raceDir399.set(y[0]-x[0],y[1]-x[1],y[2]-x[2]).normalize();raceDummy399.quaternion.setFromUnitVectors(raceAxis399,raceDir399);
-  for(let d=Math.min(spacing,Math.max(3,len*.5));d<len-1&&n<raceRingMax399-1;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780)continue;ring(q,3.6,0x85f5ff);}
+  for(let d=Math.min(spacing,Math.max(3,len*.5));d<len-1&&n<Math.min(48,raceRingMax399-1)&&performance.now()-guideBudget464<15;d+=spacing){const q=[x[0]+raceDir399.x*d,x[1]+raceDir399.y*d,x[2]+raceDir399.z*d];if(raceDist400(q,a)>780)continue;ring(q,3.6,0x85f5ff);}
   if(i<route.length-2)ring(y,3.6,0x85f5ff,raceTangent440(x,y,route[i+2]));
  }
  const q=route[route.length-1];if(!plan.complete||!r.gate402)ring(q,3.6,0x85f5ff);
@@ -6427,7 +6432,7 @@ function raceWarp425(r,dest,next,speed=Math.hypot(moveVX,moveVZ,jumpVelocity),ab
  const now=performance.now();iaiHeat418=ability.heat;impactHeat=ability.impactHeat;iaiCoast456=ability.coast;abilityWarpGrace461=now+550;
  if(ability.needle&&ability.needleLimit>ability.needleDistance&&ability.heat<1){needleActive=needleHeld=true;needleReady=true;needleDistance=ability.needleDistance;needleLimit=ability.needleLimit;needleEntrySpeed423=ability.needleEntrySpeed423;iaiHeatRate418=ability.iaiHeatRate418;needleStartClearance=ability.needleStartClearance;needleLow=ability.needleLow;needleSpent=ability.needleSpent;needleVX=moveVX=-Math.sin(yaw)*speed;needleVZ=moveVZ=-Math.cos(yaw)*speed;jumpVelocity=-.01;iaiCoast456=false;}
  if(ability.impact&&impactPower()>0&&!needleActive){impactHeld=true;impactReady=true;}
- r.momentum425={at:now,speed,vertical:jumpVelocity};r.prev.copy(player.position);r.segmentStart.copy(player.position);r.plan400=null;r.gateIndex402=-1;r.nav400=null;
+ r.momentum425={at:now,speed,vertical:jumpVelocity};r.prev.copy(player.position);r.segmentStart.copy(player.position);r.plan400=null;r.gateIndex402=-1;r.nav400=null;r.guideCheck464=null;r.localPlan401=null;
  camera.position.set(dest[0]+Math.sin(yaw)*8,dest[1]+3.2-Math.sin(pitch)*2,dest[2]+Math.cos(yaw)*8);camera.lookAt(dest[0],dest[1]+.5+Math.tan(Math.min(1.48,pitch))*13,dest[2]);camera.updateMatrixWorld();cloudSky.position.copy(camera.position);updateChunkStreaming.lastVisual=-Infinity;raceCrystalPortal420.visible=false;
 }
 function raceFlight398(x,y,z,next){releaseAirBrake437();airBrakeActive437=false;airBrakeOpen437=0;releaseNeedle();releaseImpact();radioLaunchUntil=0;waterslideProgress=-1;waterPlungeUntil=0;dashUntil=iaiUntil=0;resetTravel(x,0,z);climbFloor=0;jumpHeight=y-1.35;jumpCount=1;jumpVelocity=-3;fallPeak=y;player.position.set(x,y,z);yaw=Math.atan2(-(next[0]-x),-(next[2]-z));pitch=0;freeYaw=freePitch=0;moveVX=-Math.sin(yaw)*32;moveVZ=-Math.cos(yaw)*32;glideAutoHold=true;gliding=true;glideFlightActive=true;glideInterrupted=false;glideAccelerateAt=performance.now()-1800;cameraReady=false;}
@@ -6911,7 +6916,11 @@ function rootContact447(x,z,feet){
  }}return false;
 }
 function rootMotion447(t,dt,contact){if(!contact){rootBeat447=null;rootPush447=0;return;}const p=player.position,phase=t*.00068-p.x*.008-p.z*.005,u=phase-Math.floor(phase),beat=Math.floor(phase)*2+(u>=.395?1:u>=.105?0:-1);if(rootBeat447===null)rootBeat447=beat;if(beat!==rootBeat447&&t-rootLastPush447>180){rootBeat447=beat;rootLastPush447=t;rootSign447*=-1;rootPush447=rootSign447*(u>=.395?1.4:2.5);}if(Math.abs(rootPush447)>.015){const dx=Math.cos(yaw)*rootPush447*dt,dz=-Math.sin(yaw)*rootPush447*dt;if(playerSafeMove(p.x,p.z,p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;}rootPush447*=Math.exp(-dt*7);}}
-let framePrev=0,frameSamples=[];function update(t){requestAnimationFrame(update);if(race398?.finished&&race398.aftermath456){const q=race398.aftermath456;raceShards456(q,Math.max(2,(t-q.t)/1000-.68));renderer.render(scene,camera);return;}if(race398?.cinema455&&raceCinemaTick455(race398,t))return;if(racePending398)raceBegin398(t);infectionMotion449.value=(race398||diag308.staticBio451)?0:1;if(!race398)infectionPulseClock444.value=t*.001;if(race398){if(raceLobby404(t))return;if(!done&&!race398.finished){raceTickSafe409(race398,t);raceShield418(race398,t);}}coreIdleWatch392(t);coreTick393(t);coreHud392(t);updateAir373(t);if(!race398)updateDrops376(t);if(framePrev&&t-framePrev<1000)frameSamples.push(t-framePrev);framePrev=t;if(!race398&&skyMaze.userData.waterfallTime&&player.position.y>skyMazeY+100)skyMaze.userData.waterfallTime.value=t*.001;if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}updateSkyVegetation(t);updateSkySplash348(t);updateWarden452(t);updateSkyFauna(t);updateLeviDeath(t);updateLegacyGuide(t);if(!race398)updateFieldMaterials(t);updateBlastAccess();if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}
+const perf464={phase:'boot',at:0,lastSave:0,ms:{},peak:{},error:''};
+function phase464(name){const now=performance.now(),dt=now-perf464.at;if(perf464.at&&dt>=0){const p=perf464.phase;perf464.ms[p]=(perf464.ms[p]||0)*.9+dt*.1;perf464.peak[p]=Math.max(perf464.peak[p]||0,dt);}perf464.phase=name;perf464.at=now;}
+function savePerf464(t,error=''){try{sessionStorage.setItem('fracturePerf464',JSON.stringify({phase:perf464.phase,error,cp:race398?.index+1,pos:player.position.toArray().map(Math.round),ms:perf464.ms,peak:perf464.peak,chunks:streamedTerrain.size,geo:renderer.info.memory.geometries,tex:renderer.info.memory.textures,calls:renderer.info.render.calls}));}catch(e){}}
+function update(t){requestAnimationFrame(update);phase464('frame');try{updateFrame464(t);}catch(e){perf464.error=String(e?.stack||e).slice(0,400);savePerf464(t,perf464.error);console.error('V464 frame failure',e);const hud=document.getElementById('diagToggle');if(hud)hud.textContent='DIAG V464 / ERROR';if(raceHUD398&&race398)raceHUD398.textContent='FRAME ERROR / '+perf464.phase+'\n'+String(e?.message||e).slice(0,120);last=t;}finally{phase464('idle');if(t-perf464.lastSave>2000){perf464.lastSave=t;savePerf464(t,perf464.error);}}}
+let framePrev=0,frameSamples=[];function updateFrame464(t){if(race398?.finished&&race398.aftermath456){const q=race398.aftermath456;raceShards456(q,Math.max(2,(t-q.t)/1000-.68));renderer.render(scene,camera);return;}if(race398?.cinema455&&raceCinemaTick455(race398,t))return;if(racePending398)raceBegin398(t);infectionMotion449.value=(race398||diag308.staticBio451)?0:1;if(!race398)infectionPulseClock444.value=t*.001;if(race398){if(raceLobby404(t))return;if(!done&&!race398.finished){raceTickSafe409(race398,t);raceShield418(race398,t);}}coreIdleWatch392(t);coreTick393(t);coreHud392(t);updateAir373(t);if(!race398)updateDrops376(t);if(framePrev&&t-framePrev<1000)frameSamples.push(t-framePrev);framePrev=t;if(!race398&&skyMaze.userData.waterfallTime&&player.position.y>skyMazeY+100)skyMaze.userData.waterfallTime.value=t*.001;if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}updateSkyVegetation(t);updateSkySplash348(t);updateWarden452(t);updateSkyFauna(t);updateLeviDeath(t);updateLegacyGuide(t);if(!race398)updateFieldMaterials(t);updateBlastAccess();if(blastRunning){if(race398){raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceGateHud402.style.display='none';raceBotHide408();}renderBlast(t);return;}
  if(fractureDiag.open){
   diagMeasure('radio',()=>updateRadioArray(t));
   if(!fractureDiag.pauseFlocks)diagMeasure('flocks',()=>updateIndustrialAerials(t));
@@ -7167,7 +7176,7 @@ updateBlackTransit(t);chargeLevel=charging?Math.min(1,(t-chargeStart)/1000):0;if
  // A glide hits a wall only if the COMPLETE forward sweep is blocked.
  // On a diagonal, retain tangential movement instead of killing both axes.
  const sx=player.position.x,sz=player.position.z;
- const full=playerSafeMove(sx,sz,nx,nz);
+ phase464('collision-horizontal');const full=playerSafeMove(sx,sz,nx,nz);
  if(full){player.position.x=nx;player.position.z=nz;}
  else {
   const canX=playerSafeMove(sx,sz,nx,sz);
@@ -7209,7 +7218,7 @@ if(t<iaiUntil&&dt>0){const step=(iaiPower>1?18:11)*dt*rootSlow447;const ix=playe
  // before integrating gravity. This preserves world-space height across the edge.
  if(climbFloor>=skyMazeY-1&&jumpCount===0){const h=skyWalkSupport(player.position.x,player.position.z,climbFloor);if(h>0){climbFloor=h;jumpHeight=0;climbPrevFeet=h;}}
  if(climbFloor>0&&climbDeckUnder(player.position.x,player.position.z,climbFloor+jumpHeight)<climbFloor-.85&&!(climbFloor>=skyMazeY-1&&jumpCount===0&&skyWalkSupport(player.position.x,player.position.z,climbFloor)>0)){jumpHeight+=climbFloor;climbFloor=0;}
- gliding=glideAutoHold&&jumpCount>0;fallPeak=Math.max(fallPeak,climbFloor+jumpHeight);const glideActive=gliding&&(jumpVelocity<0||!!race398)&&(climbFloor+jumpHeight)>1.5;if(glideActive)fallGlideUsed=true;const gravity=(glideActive?5:25)*(t<coreX393.until&&coreX393.mode==='ZERO MASS'?.12:t<coreX393.until&&coreX393.mode==='DENSITY'?(coreX393.parity?1.6:.55):1);if(airBrakeActive437&&(airStopRemaining438>0||airHover438)){/* V438: suppress gravity and pitch thrust until release. */}else if(impactHeld&&glideActive){/* V461: curved 3D dive already integrated in the movement branch. */}else if(glideActive){if(glideDive>.05)jumpVelocity=Math.max(-350,jumpVelocity-(8+glideDive*95)*glideDive*dt);else if(race398&&!needleActive){jumpVelocity=raceClimbVelocity424(jumpVelocity,pitch,dt,massCurve);}else{const target=glideVerticalTarget403(!!race398,glideLift);jumpVelocity+=(target-jumpVelocity)*(1-Math.exp(-3.2*dt));}}else jumpVelocity=Math.max(-34,jumpVelocity-gravity*dt);if(glideActive&&airBrakeActive437&&!airHover438&&airStopRemaining438<=0){const limit=8,target=Math.sign(jumpVelocity)*Math.min(Math.abs(jumpVelocity),limit);jumpVelocity+=(target-jumpVelocity)*(1-Math.exp(-massCurve(3.8,3.2,2.6)*dt));}const oldSkyFeet=climbFloor+jumpHeight;const slamVelocity=Math.hypot(moveVX,moveVZ,jumpVelocity);const slamArmed=impactHeld&&impactPower()>0&&jumpVelocity<0;if(slamArmed)impactHeat=THREE.MathUtils.clamp((slamVelocity*3.6-1000)/500,0,1);if(needleActive){const descent=needleLow?Math.max(.05,needleStartClearance)/needleLimit:.008;jumpVelocity=-Math.max(.001,needleStep*descent/Math.max(dt,.00001));fallGlideUsed=true;}if(t<coreX393.until&&coreX393.mode==='ANCHOR'){jumpVelocity=0;jumpHeight=Math.max(0,coreX393.anchorY-climbFloor);}else jumpHeight=Math.max(0,jumpHeight+jumpVelocity*dt);const newSkyFeet=climbFloor+jumpHeight,contact=skyVerticalContact(player.position.x,player.position.z,oldSkyFeet,newSkyFeet);if(contact!==newSkyFeet){if(jumpVelocity<0){if(slamArmed)heavyImpact(t,contact,slamVelocity);else resolveFallDamage(contact,t);climbFloor=contact;jumpHeight=0;jumpCount=0;climbPrevFeet=contact;}else jumpHeight=contact-climbFloor;jumpVelocity=0;}
+ gliding=glideAutoHold&&jumpCount>0;fallPeak=Math.max(fallPeak,climbFloor+jumpHeight);const glideActive=gliding&&(jumpVelocity<0||!!race398)&&(climbFloor+jumpHeight)>1.5;if(glideActive)fallGlideUsed=true;const gravity=(glideActive?5:25)*(t<coreX393.until&&coreX393.mode==='ZERO MASS'?.12:t<coreX393.until&&coreX393.mode==='DENSITY'?(coreX393.parity?1.6:.55):1);if(airBrakeActive437&&(airStopRemaining438>0||airHover438)){/* V438: suppress gravity and pitch thrust until release. */}else if(impactHeld&&glideActive){/* V461: curved 3D dive already integrated in the movement branch. */}else if(glideActive){if(glideDive>.05)jumpVelocity=Math.max(-350,jumpVelocity-(8+glideDive*95)*glideDive*dt);else if(race398&&!needleActive){jumpVelocity=raceClimbVelocity424(jumpVelocity,pitch,dt,massCurve);}else{const target=glideVerticalTarget403(!!race398,glideLift);jumpVelocity+=(target-jumpVelocity)*(1-Math.exp(-3.2*dt));}}else jumpVelocity=Math.max(-34,jumpVelocity-gravity*dt);if(glideActive&&airBrakeActive437&&!airHover438&&airStopRemaining438<=0){const limit=8,target=Math.sign(jumpVelocity)*Math.min(Math.abs(jumpVelocity),limit);jumpVelocity+=(target-jumpVelocity)*(1-Math.exp(-massCurve(3.8,3.2,2.6)*dt));}const oldSkyFeet=climbFloor+jumpHeight;const slamVelocity=Math.hypot(moveVX,moveVZ,jumpVelocity);const slamArmed=impactHeld&&impactPower()>0&&jumpVelocity<0;if(slamArmed)impactHeat=THREE.MathUtils.clamp((slamVelocity*3.6-1000)/500,0,1);if(needleActive){const descent=needleLow?Math.max(.05,needleStartClearance)/needleLimit:.008;jumpVelocity=-Math.max(.001,needleStep*descent/Math.max(dt,.00001));fallGlideUsed=true;}if(t<coreX393.until&&coreX393.mode==='ANCHOR'){jumpVelocity=0;jumpHeight=Math.max(0,coreX393.anchorY-climbFloor);}else jumpHeight=Math.max(0,jumpHeight+jumpVelocity*dt);phase464('collision-vertical');const newSkyFeet=climbFloor+jumpHeight,contact=skyVerticalContact(player.position.x,player.position.z,oldSkyFeet,newSkyFeet);if(contact!==newSkyFeet){if(jumpVelocity<0){if(slamArmed)heavyImpact(t,contact,slamVelocity);else resolveFallDamage(contact,t);climbFloor=contact;jumpHeight=0;jumpCount=0;climbPrevFeet=contact;}else jumpHeight=contact-climbFloor;jumpVelocity=0;}
  // Detect the descending crossing BEFORE the generic ground solver can land the player.
  const tankDist=Math.hypot(player.position.x-elevatedReservoir.x,player.position.z-elevatedReservoir.z);
  const waterCrossing=waterslideProgress<0&&!testFlight&&tankDist<226&&jumpCount>0&&jumpVelocity<0&&climbFloor+jumpHeight<=elevatedReservoir.waterY+1.5&&climbPrevFeet>=elevatedReservoir.waterY-2;
@@ -7395,7 +7404,7 @@ else if(u.phase==='recover'){u.tell.material.opacity=0;u.body.scale.lerp(new THR
 }
 for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];if(dt>0&&!(t<coreX393.until&&coreX393.mode==='STASIS'&&p.m.position.distanceTo(player.position)<24)){p.m.position.x+=p.vx*dt;p.m.position.z+=p.vz*dt;p.m.rotation.y+=dt*7}const distance=p.m.position.distanceTo(player.position);if(intercept395(p,t)){scene.remove(p.m);projectiles.splice(i,1);continue;}if(t<coreX393.until&&coreX393.mode==='REFLECT'&&!p.coreReflected&&distance<5){p.vx*=-1;p.vz*=-1;p.coreReflected=true;p.born=t;}if(p.coreReflected){const a=coreTargets393(1.3,p.m.position)[0];if(a){coreHit393(a,2,t);scene.remove(p.m);projectiles.splice(i,1);continue;}}if(!p.coreReflected&&distance<1.05&&t>=dashInvulnerableUntil&&!done){assistRecordAttacker395(p.source,t);let damage=absorbExtra(12);const shielded=shield>=damage;if(shield>0){const absorbed=Math.min(shield,damage);shield-=absorbed;damage-=absorbed}hp-=damage;drawDamageGlass(false,shielded);glassUntil=t;glassDuration=1350;hitReactionAt=t;hitReactionPower=.85;impact(player.position.x,player.position.y,player.position.z);$('hp').textContent=Math.max(0,Math.round(hp));$('shield').textContent=Math.round(shield);if(hp<=0)finish(false);scene.remove(p.m);projectiles.splice(i,1)}else if(t-p.born>3200||collides(p.m.position.x,p.m.position.z)){scene.remove(p.m);projectiles.splice(i,1)}}}if(rangedHeld)fireRanged(t);updateFlightHUD(t);const viewYaw=needleActive?Math.atan2(-needleVX,-needleVZ):yaw+freeYaw,viewPitch=pitch+freePitch;needleCameraBlend=THREE.MathUtils.clamp(needleCameraBlend+(needleActive?1:-1)*Math.min(.05,Math.max(0,(t-cameraFrameTime)/1000))/.6,0,1);const needleCamEase=needleCameraBlend*needleCameraBlend*(3-2*needleCameraBlend);const camDist=THREE.MathUtils.lerp(8,2.2,needleCamEase),cy=player.position.y+THREE.MathUtils.lerp(3.2-Math.sin(viewPitch)*2,-.28,needleCamEase);const desiredCam=new THREE.Vector3(player.position.x+Math.sin(viewYaw)*camDist,cy,player.position.z+Math.cos(viewYaw)*camDist);if(!cameraReady){camera.position.copy(desiredCam);cameraReady=true}else{const follow=1-Math.exp(-7*Math.min((t-cameraFrameTime)/1000,.05));if(needleCameraBlend>0)camera.position.copy(desiredCam);else camera.position.lerp(desiredCam,follow)}cameraFrameTime=t;if(t<impactLock){const a=(impactLock-t)/300*Math.min(1.5,impactSpeed/100);camera.position.x+=Math.sin(t*.13)*a;camera.position.y+=Math.cos(t*.17)*a*.7;}if(hitPulse>0){camera.position.x+=Math.sin(t*.14)*hitPulse*.23;camera.position.y+=Math.cos(t*.19)*hitPulse*.17;camera.position.z+=Math.sin(t*.23)*hitPulse*.12}if(watcherMode==='killRush'){camera.position.lerp(new THREE.Vector3(player.position.x+Math.sin(yaw)*2.4,player.position.y+1.65,player.position.z+Math.cos(yaw)*2.4),.35)}camera.lookAt(player.position.x,player.position.y+THREE.MathUtils.lerp(.5+Math.tan(Math.min(1.54,Math.max(-.7,viewPitch)))*13,.18,needleCamEase),player.position.z);
 // Temporary telescope: zoom camera and stream chunks along the view ray.
-const speedFX=Math.hypot(moveVX,moveVZ,jumpVelocity,t<dashUntil?38:0),speedFXAmount=done||scopeActive?0:Math.min(1,Math.max(0,(speedFX-18)/180));const desiredFov=THREE.MathUtils.lerp(scopeActive?16:78+speedFXAmount*42,128,needleCamEase);const glideFX=gliding&&jumpCount>0&&!done&&!scopeActive?Math.min(1,Math.max(0,(speedFX-12)/95)):0;speedStreaks.style.opacity=String(needleActive?1:Math.max(speedFXAmount*.85,glideFX));glideBlur.style.opacity=String(needleActive?.9:glideFX*.95);updateNeedleHeat(t);updateThermalZones(t);updateFlightWake333(t,speedFX,glideFX);if(race398)raceUpdate398(t);
+const speedFX=Math.hypot(moveVX,moveVZ,jumpVelocity,t<dashUntil?38:0),speedFXAmount=done||scopeActive?0:Math.min(1,Math.max(0,(speedFX-18)/180));const desiredFov=THREE.MathUtils.lerp(scopeActive?16:78+speedFXAmount*42,128,needleCamEase);const glideFX=gliding&&jumpCount>0&&!done&&!scopeActive?Math.min(1,Math.max(0,(speedFX-12)/95)):0;speedStreaks.style.opacity=String(needleActive?1:Math.max(speedFXAmount*.85,glideFX));glideBlur.style.opacity=String(needleActive?.9:glideFX*.95);updateNeedleHeat(t);updateThermalZones(t);updateFlightWake333(t,speedFX,glideFX);phase464('race-navigation');if(race398)raceUpdate398(t);phase464('camera-fx');
 if(Math.abs(camera.fov-desiredFov)>.05){camera.fov+=(desiredFov-camera.fov)*(needleCameraBlend>0?.55:.18);camera.updateProjectionMatrix();}
 wardenGaze452(t);camera.updateMatrixWorld();updateSkim398(t);updateLock394(t);
 if(scopeActive){const view=new THREE.Vector3();camera.getWorldDirection(view);scopeFocusX=camera.position.x+view.x*520;scopeFocusZ=camera.position.z+view.z*520;}// Camera-local flyby: side clearance stays fixed even during turns.
@@ -7431,7 +7440,7 @@ cloudSky.position.copy(camera.position);if(done&&cellLogRevealAt){
  if(t>=cellLogRevealAt){cellLogRevealAt=0;$('resultTitle').textContent=finalCellDeath?'CELL LOG':'CELL TRANSFER';$('result').classList.add('show');window.fractureFinish?.(false,kills,legacyDeathPosition);if(legacyRescue){$('restart').textContent='通常CELLで再出撃';$('resultTitle').textContent='LEGACY SACRIFICE';$('resultText').textContent='LEGACY CELLを喪失。通常CELLで帰還。残機1。';}if(finalCellDeath||legacyRescue)finalHomeReturnAt=t+4500;}
 }
 if(finalHomeReturnAt&&t>=finalHomeReturnAt){finalHomeReturnAt=0;window.fractureReturnHome?.();}
-if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChunkStreaming(t);});
+phase464('stream');if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChunkStreaming(t);});
  else{streamGroundDetails(t);updateChunkStreaming(t);}
  if(fractureDiag.hideCrystals)diagApplyCrystalVisibility();
  else if(fractureDiag.open)ancientCrystal.visible=true;
@@ -7491,7 +7500,7 @@ if(fractureDiag.open)diagMeasure('stream',()=>{streamGroundDetails(t);updateChun
 
  if(waterslideProgress>=0&&slideIntake<=0&&!testFlight&&slideWarm313?.state==='chunks'){const cx=Math.floor(slideStart.x/CHUNK_SIZE),cz=Math.floor(slideStart.z/CHUNK_SIZE);let ready=true;for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)if(!chunkCache.get((cx+x)+','+(cz+z))?.loaded)ready=false;if(ready){slideWarm313.state='compile';const warm=slideWarm313,token=slideWarmToken313;const warmCam=camera.clone();warmCam.position.set(slideStart.x,25,slideStart.z);warmCam.updateMatrixWorld(true);Promise.resolve().then(()=>renderer.compileAsync?renderer.compileAsync(scene,warmCam):renderer.compile(scene,warmCam)).then(()=>{if(token===slideWarmToken313)warm.state='ready';}).catch(e=>{console.warn('Outlet warmup failed',e);if(token===slideWarmToken313)warm.state='ready';});}} 
  updateInfectionSky433(camera.position,fractureDiag.hideCrystals||pipe305||tank305);
- const restore308=diagBefore308(t);const renderStart=performance.now();try{if(diag308.skip){renderer.info.reset();}else if(waterslideProgress>=0&&slideIntake<=0&&!testFlight){slideCinemaCamera.aspect=camera.aspect;slideCinemaCamera.updateProjectionMatrix();for(let i=0;i<20;i++){slideCinemaDummy.position.set(0,0,-((i*7+t*.065)%140)-2);slideCinemaDummy.updateMatrix();slideCinemaRings.setMatrixAt(i,slideCinemaDummy.matrix);}slideCinemaRings.instanceMatrix.needsUpdate=true;renderer.render(slideCinemaScene,slideCinemaCamera);}else if(tankGroup314){const roots=[...tankGroup314.children.filter(o=>o.userData.tankInterior312&&o.visible),player,playerBubbles,tankFX315,...tankRareMeshes318,raceMarker398,raceCrystalPortal420,raceBots404,skimGroup398,ambientSky,sun].filter(o=>o&&o.visible);tankScene314.children=roots;try{for(const o of roots)o.updateWorldMatrix(true,true);renderer.render(tankScene314,camera);}finally{tankScene314.children=[];}}else renderer.render(scene,camera);}finally{restore308();if(scene.fog&&fog312!==undefined)scene.fog.density=fog312;for(const o of hidden305)o.visible=true;}
+ phase464('render');const restore308=diagBefore308(t);const renderStart=performance.now();try{if(diag308.skip){renderer.info.reset();}else if(waterslideProgress>=0&&slideIntake<=0&&!testFlight){slideCinemaCamera.aspect=camera.aspect;slideCinemaCamera.updateProjectionMatrix();for(let i=0;i<20;i++){slideCinemaDummy.position.set(0,0,-((i*7+t*.065)%140)-2);slideCinemaDummy.updateMatrix();slideCinemaRings.setMatrixAt(i,slideCinemaDummy.matrix);}slideCinemaRings.instanceMatrix.needsUpdate=true;renderer.render(slideCinemaScene,slideCinemaCamera);}else if(tankGroup314){const roots=[...tankGroup314.children.filter(o=>o.userData.tankInterior312&&o.visible),player,playerBubbles,tankFX315,...tankRareMeshes318,raceMarker398,raceCrystalPortal420,raceBots404,skimGroup398,ambientSky,sun].filter(o=>o&&o.visible);tankScene314.children=roots;try{for(const o of roots)o.updateWorldMatrix(true,true);renderer.render(tankScene314,camera);}finally{tankScene314.children=[];}}else renderer.render(scene,camera);}finally{restore308();if(scene.fog&&fog312!==undefined)scene.fog.density=fog312;for(const o of hidden305)o.visible=true;}
  if(race398){if(!race398.finished&&race398.phase404==='running'&&!window.fractureMenuOpen&&!(waterslideProgress>=0&&slideIntake<=0&&!testFlight))raceBotLabelsUpdate408(race398);else raceBotHide408();}
  if(fractureDiag.open){const dt=performance.now()-renderStart;fractureDiag.metrics.render=(fractureDiag.metrics.render||0)*.92+dt*.08;}
  if(t-(window.__perfLast||0)>1000){
@@ -7511,7 +7520,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V463</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V464</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
@@ -7553,7 +7562,7 @@ function diagBefore308(t){
  if(fractureDiag.open&&rankRequested309){rankRequested309=false;lastRank308=t;const fr=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));let lights=0;const counts=new Map();scene.traverseVisible(o=>{if(o.isLight)lights++;if(!(o.isMesh||o.isLine||o.isPoints)||o.frustumCulled&&!fr.intersectsObject(o))return;let root=o;while(root.parent&&root.parent!==scene)root=root.parent;const name=root===streamedTerrain.get('4,4')?.group?'TANK 4,4':root.name||root.type+' #'+root.id;counts.set(name,(counts.get(name)||0)+1);});const dir=camera.getWorldDirection(new THREE.Vector3());diag308.rank='CAM '+camera.position.toArray().map(x=>x.toFixed(0)).join(',')+' DIR '+dir.toArray().map(x=>x.toFixed(2)).join(',')+' / LIGHT '+lights+'\n候補メッシュ数: '+[...counts].sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x.join(':')).join(' / ');}
  return ()=>{for(let i=undo.length-1;i>=0;i--)undo[i]();};
 }
-function diagRefreshPanel(){read308.textContent=diag308.result+'\n'+diag308.rank;const m=fractureDiag.metrics,p=window.fracturePerf||{};
+function diagRefreshPanel(){read308.textContent=diag308.result+'\n'+diag308.rank+'\nV464 CPU peak ms: '+Object.entries(perf464.peak).filter(([k])=>k!=='idle').map(([k,v])=>k+' '+v.toFixed(1)).join(' / ')+'\n'+(perf464.error||'');const m=fractureDiag.metrics,p=window.fracturePerf||{};
  diagReadout.textContent='XYZ '+[player.position.x,player.position.y,player.position.z].map(v=>Math.round(v)).join(', ')+' / '+(waterslideProgress>=0?'SLIDE':'WORLD')+'\nFPS '+(p.fps??'?')+' | calls '+(p.drawCalls??'?')+' | triangles '+(p.triangles??'?')+' | DPR '+(p.pixelRatio??'?')+' | P95 '+(p.frameP95||0).toFixed(1)+'ms | MAX '+(p.frameMax||0).toFixed(1)+'ms'+'\\nCPU JS averages (ms):\\n'+
  ['radio','flocks','water','brood','navigation','stream','render'].map(k=>k+': '+(m[k]||0).toFixed(2)).join(' | ')+'\\n'+
  'eggs '+infectionBrood.length+' / young '+infectionYoung.length+' / enemies '+specialEnemies.length+'\\n'+
