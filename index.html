@@ -35,7 +35,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V462 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V463 ✓</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -2921,6 +2921,20 @@ backdrop(0,-2160,0,infectedPanoramaMat);
 backdrop(0,2160,0,infectedPanoramaMat);
 panoramaGroup.visible=borderSea.visible=seaHorizon.visible=infectionBackdrop.visible=false;
 const edgeGeo=new THREE.PlaneGeometry(16000,16000),edgeSeaMat=new THREE.MeshBasicMaterial({color:0x103c4a}),edgeMudMat=new THREE.MeshBasicMaterial({color:0x302735});
+// V463: a single GPU-shaded ocean surface. World-space waves remain stationary as the plane follows the player.
+const seaClock463={value:0},seaAltitude463={value:0};
+const seaWaveMat463=new THREE.ShaderMaterial({side:THREE.DoubleSide,fog:true,uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uTime:seaClock463,uAlt:seaAltitude463}]),vertexShader:`varying vec3 vWorld463;
+#include <fog_pars_vertex>
+void main(){vWorld463=(modelMatrix*vec4(position,1.0)).xyz;vec4 mvPosition=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,fragmentShader:`varying vec3 vWorld463;uniform float uTime;uniform float uAlt;
+#include <fog_pars_fragment>
+void main(){vec2 p=vWorld463.xz;float t=uTime;float dist=length(cameraPosition.xz-p);float lod=(1.0-smoothstep(35.0,115.0,uAlt))*(1.0-smoothstep(130.0,380.0,dist));float a=sin(p.x*.32+p.y*.17-t*1.7+sin(p.y*.12+t*.4)*.8);float b=sin(p.x*-.13+p.y*.49-t*2.1);float c=sin(p.x*.72+p.y*.36-t*2.7);float waves=.5+.25*a+.16*b+.09*c;float crest=smoothstep(.79,.98,waves);float ripple=sin(p.x*1.8+p.y*1.15+t*3.0)*.5+.5;float glint=pow(max(0.0,a*.5+.5),7.0)*(.25+.75*ripple);vec3 deep=vec3(.045,.135,.17);vec3 color=deep+lod*(vec3(.02,.065,.08)*(waves-.35)+vec3(.19,.26,.27)*crest+vec3(.035,.065,.07)*glint);gl_FragColor=vec4(color,1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`});
+const seaWaveUniforms463=seaWaveMat463.uniforms;
 const edgeGround=new THREE.Mesh(edgeGeo,edgeSeaMat);edgeGround.rotation.x=-Math.PI/2;edgeGround.position.y=-.3;edgeGround.visible=false;scene.add(edgeGround);
 const edgeZone=(x,z)=>Math.max(Math.abs(x),Math.abs(z))<=2000?0:x>2000&&x>=Math.abs(z)?1:2;
 let edgeSince=0,edgeKind=0,edgeAttack=0,edgeFx=null;
@@ -2942,7 +2956,7 @@ function updateEdgeDecor(t,p,k){
 const edgeWarning=document.createElement('div');edgeWarning.style.cssText='position:fixed;top:18%;left:50%;transform:translateX(-50%);color:#ffb0b0;background:#250c16dd;padding:10px;border:1px solid #ff6575;border-radius:8px;z-index:80;pointer-events:none;display:none;font:bold 16px monospace';document.body.appendChild(edgeWarning);
 function clearEdgeFx(){if(edgeFx){scene.remove(edgeFx);edgeFx.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});edgeFx=null;}}
 function updateEdge(t){
- const p=player.position,k=edgeZone(p.x,p.z);updateEdgeDecor(t,p,k);edgeGround.visible=k!==0||Math.max(Math.abs(p.x),Math.abs(p.z))>1600;edgeGround.material=(k|| (p.x>0&&p.x>=Math.abs(p.z)?1:2))===1?edgeSeaMat:edgeMudMat;edgeGround.position.x=p.x;edgeGround.position.z=p.z;
+ const p=player.position,k=edgeZone(p.x,p.z);updateEdgeDecor(t,p,k);edgeGround.visible=k!==0||Math.max(Math.abs(p.x),Math.abs(p.z))>1600;const sea=(k||(p.x>0&&p.x>=Math.abs(p.z)?1:2))===1,alt=Math.max(0,p.y-.3);edgeGround.material=sea?(alt<115?seaWaveMat463:edgeSeaMat):edgeMudMat;seaWaveUniforms463.uTime.value=t*.001;seaWaveUniforms463.uAlt.value=alt;edgeGround.position.x=p.x;edgeGround.position.z=p.z;
  if(done){clearEdgeFx();edgeWarning.style.display='none';return;}
  if(!edgeAttack&&(!k||climbFloor+jumpHeight>1.5)){edgeSince=0;edgeKind=0;edgeWarning.style.display='none';return;}
  if(!edgeAttack&&(!edgeSince||edgeKind!==k)){edgeSince=t;edgeKind=k;}
@@ -6766,15 +6780,15 @@ function raceLobby404(t){
  const r=race398;if(!r||r.phase404==='running'||r.finished){raceSkip412.style.display='none';return false;}
  raceSkip412.style.display='block';const warmReady=raceWarmTick425(r,t);
  const remaining=Math.max(0,Math.ceil((r.waitUntil404-t)/1000));
- if(r.phase404==='waiting'&&remaining===0&&warmReady){if(r.bots404.length!==11)raceBotSpawn404(r);raceBotPaint404(r,true);if(r.bots404.length===11&&r.drawn408===11){r.phase404='countdown';r.goAt404=r.skip412?t:t+5000;}else{r.spawnError409='GRID NOT READY';}}
- if(r.phase404==='countdown'&&t>=r.goAt404&&r.bots404.length===11&&r.drawn408===11){
+ if(r.phase404==='waiting'&&remaining===0&&warmReady){if(r.bots404.length!==11)raceBotSpawn404(r);r.phase404='countdown';r.goAt404=r.skip412?t:t+5000;try{raceBotPaint404(r,true);}catch(e){console.warn('Grid visuals skipped',e);}}
+ if(r.phase404==='countdown'&&t>=r.goAt404){
   r.followStage410=r.index;r.followPrev410=r.c.start.slice();r.contactGrace411=t+800;raceSkip412.style.display='none';r.phase404='running';r.start=t;r.botAt404=t;raceFlight398(...r.c.start,r.c.gates[0]);r.prev.copy(player.position);r.segmentStart.copy(player.position);input.x=input.y=0;for(const k of Object.keys(keys))keys[k]=false;autoRun=false;charging=false;dashCharges=2;dashRechargeAt=[];updateDashDisplay();notify('RACE // GO');last=t;return false;
  }
  // Freeze the world and player during matchmaking; no damage or progress.
  player.position.set(...r.c.start);moveVX=moveVZ=jumpVelocity=0;releaseNeedle();releaseImpact();releaseJump();dashUntil=iaiUntil=0;testFlight=false;
  raceMarker398.visible=false;raceGateHud402.style.display='none';needleButton.style.display=impactButton.style.display='none';
  raceHUD398.textContent=r.c.name+'\n'+(r.phase404==='waiting'?'MATCHMAKING / LOCAL 1 / 12\n'+remaining+'s / 残り11枠はBotで補充\nMAP '+r.warm425.i+'/'+r.warm425.keys.length+(warmReady?' READY':' / PREPARING')+(r.warm425.prepared?'':' / GATES '+(r.warm425.prepareCount462||0))+' / ROUTE '+(r.route455?.i||0)+'/'+r.c.gates.length+(r.spawnError409?'\n'+r.spawnError409:''):'BOT '+r.bots404.length+' / 11 READY\n'+raceBotStatus409(r)+'\nSTART IN '+Math.max(1,Math.ceil((r.goAt404-t)/1000)));
- if(t-(r.waitRender404||0)>=33){r.waitRender404=t;camera.position.set(player.position.x+Math.sin(yaw)*13,player.position.y+5,player.position.z+Math.cos(yaw)*13);camera.lookAt(player.position);cloudSky.position.copy(camera.position);if(r.phase404==='countdown'){const f=r.grid405.forward;camera.position.set(player.position.x-f[0]*34,player.position.y+9,player.position.z-f[2]*34);camera.lookAt(player.position.x+f[0]*5,player.position.y,player.position.z+f[2]*5);raceBotPaint404(r,true);}renderer.render(scene,camera);if(r.phase404==='countdown')raceBotLabelsUpdate408(r);else raceBotHide408();}
+ if(t-(r.waitRender404||0)>=33){r.waitRender404=t;camera.position.set(player.position.x+Math.sin(yaw)*13,player.position.y+5,player.position.z+Math.cos(yaw)*13);camera.lookAt(player.position);cloudSky.position.copy(camera.position);if(r.phase404==='countdown'){const f=r.grid405.forward;camera.position.set(player.position.x-f[0]*34,player.position.y+9,player.position.z-f[2]*34);camera.lookAt(player.position.x+f[0]*5,player.position.y,player.position.z+f[2]*5);try{raceBotPaint404(r,true);}catch(e){console.warn('Grid visuals skipped',e);}}renderer.render(scene,camera);if(r.phase404==='countdown')raceBotLabelsUpdate408(r);else raceBotHide408();}
  last=t;framePrev=t;return true;
 }
 function raceQuietWorld425(){
@@ -6804,9 +6818,8 @@ function raceWarmTick425(r,t){
  if(w.i<w.keys.length){const key=w.keys[w.i++];createStreamedTerrain(key);const entry=chunkCache.get(key)||{key};entry.loaded=true;entry.prewarmed=true;entry.lastSeen=t;entry.score=0;chunkCache.set(key,entry);const e=streamedTerrain.get(key);if(e){const [x,z]=key.split(',').map(Number);e.group.visible=Math.hypot((x+.5)*250-r.c.start[0],(z+.5)*250-r.c.start[2])<700;}return false;}
  if(!w.prepared){if(!w.prepare462){w.prepare462=(function*(){yield* racePrepare420(r.c,0);yield* racePrepare440(r.c);})();w.prepareCount462=0;}try{const step=w.prepare462.next();w.prepareCount462++;if(!step.done)return false;}catch(e){console.warn('V462 gate preparation fallback',e);w.prepareError462=String(e?.message||e).slice(0,100);}raceBotSpawn404(r);w.prepared=true;w.prepare462=null;return false;}
  if(!r.route455?.ready){try{raceRouteStep455(r);}catch(e){console.warn('V462 route fallback',e);raceRouteFallback462(r);}return false;}
- if(!w.compile){w.compile=true;w.compileAt=t;const visible=[];for(const key of w.keys){const e=streamedTerrain.get(key);if(e&&!e.group.visible){e.group.visible=true;visible.push(e.group);}}try{const p=renderer.compileAsync?renderer.compileAsync(scene,camera):renderer.compile(scene,camera);Promise.resolve(p).then(()=>{w.shaderReady=true;},()=>{w.shaderReady=true;w.compileFailed=true;});}catch(e){w.shaderReady=true;w.compileFailed=true;}finally{for(const g of visible)g.visible=false;}return false;}
- if(!w.shaderReady&&t-w.compileAt<8000)return false;
- w.ready=true;return true;
+ // V463: never reveal/compile all pinned sectors at once on mobile. Local shaders are already warmed by normal lobby renders; remote ones compile on visibility.
+ w.compileSkipped463=true;w.ready=true;return true;
 }
 function raceBegin398(t){if(!racePending398||window.fractureMenuOpen||!$('loading').classList.contains('hidden'))return;const id='circuit';raceInit415();const c=raceCircuit419(racePending398);racePending398=null;race398={id,c,index:0,start:t,prev:new THREE.Vector3(),segmentStart:new THREE.Vector3(),lastHud:0,waiting:null,finished:false,phase404:'waiting',waitUntil404:t+raceWait404,bots404:[],build404:{i:0,p:c.start.slice(),nodes:[],attempts:0,last:-Infinity,done:false,failed:false}};const warmKeys=raceWarmKeys425(c);race398.warm425={keys:warmKeys,i:0,pinned:new Set(warmKeys),ready:false};raceBotSpawn404(race398);raceBots404.visible=false;window.fractureRaceActive398=true;raceNoLoot418();raceQuietWorld425();hp=100;shield=50;$('hp').textContent='100';$('shield').textContent='50';raceFlight398(...c.start,c.gates[0]);race398.prev.copy(player.position);race398.segmentStart.copy(player.position);raceHUD398.style.display='block';raceSkip412.disabled=false;raceSkip412.textContent='TEST ▶ SKIP WAIT';raceSkip412.style.display='block';const h=document.getElementById('frHome');if(h){h.textContent='EXIT RACE';h.addEventListener('click',e=>{if(!race398||race398.finished)return;e.stopImmediatePropagation();if(confirm('レースを中断しますか？ 報酬はありません。')){sessionStorage.removeItem('frAutoDeploy');location.reload();}},{capture:true});}notify('RACE // MATCHMAKING');}
 function raceFinishCinema455(r,t,a,b,g){
@@ -7239,7 +7252,7 @@ if(t<iaiUntil&&dt>0){const step=(iaiPower>1?18:11)*dt*rootSlow447;const ix=playe
  // Animation track: move from tank to outlet at dash-like speed, immune to slope collision.
  if(waterslideProgress>=0&&!testFlight){
   if(slideIntake>0){slideIntake=Math.max(0,slideIntake-dt);const u=1-slideIntake/3.4;const spiral=Math.min(1,u/.68),exit=Math.max(0,(u-.68)/.32);const radius=19*(1-spiral)*(1-spiral);const angle=u*Math.PI*7;player.position.x=vortexCenter.x+Math.cos(angle)*radius+(slideEnd.x-vortexCenter.x)*exit*exit;player.position.z=vortexCenter.z+Math.sin(angle)*radius+(slideEnd.z-vortexCenter.z)*exit*exit;climbFloor=vortexCenter.y-1-13*spiral-8*exit;jumpHeight=0;jumpCount=0;jumpVelocity=0;moveVX=moveVZ=0;fallPeak=climbFloor;climbPrevFeet=climbFloor;player.rotation.y=angle;}
-  else{if(!slideWarm313)slideWarm313={started:performance.now(),state:race398?.warm425?.shaderReady&&!race398.warm425.compileFailed?'ready':'chunks'};waterslideProgress=Math.max(slideWarm313.state==='ready'?0:.015,waterslideProgress-dt/5.5);
+  else{if(!slideWarm313)slideWarm313={started:performance.now(),state:race398?.warm425?.ready?'ready':'chunks'};if(performance.now()-slideWarm313.started>8500)slideWarm313.state='ready';waterslideProgress=Math.max(slideWarm313.state==='ready'?0:.015,waterslideProgress-dt/5.5);
    const u=waterslideProgress;player.position.x=slideStart.x+slideVector.x*u;player.position.z=slideStart.z+slideVector.z*u;
    climbFloor=slideStart.y+slideVector.y*u-11;jumpHeight=0;jumpCount=0;jumpVelocity=0;fallPeak=climbFloor;climbPrevFeet=climbFloor;
    if(u===0){waterslideProgress=-1;slideJustFinished=true;slideCooldown=t+3500;waterslideExitUntil=t+2800;slideLandingGrace=t+4000;climbFloor=22;jumpHeight=0;jumpCount=0;jumpVelocity=0;fallPeak=22;climbPrevFeet=22;moveVX=moveVZ=0;if(race398){const r=race398,speed=r.slideSpeed425??32,ability=r.slideAbility461||raceAbility461();if(r.c.gates[r.index]?.[5]?.startsWith('排出ゲート')){r.index++;notify('RACE // CP '+r.index+'/'+r.c.gates.length);}raceWarp425(r,[slideStart.x,26,slideStart.z],r.c.gates[r.index]||r.c.gates[r.index-1],speed,ability);r.slideAbility461=null;slideCooldown=t+3500;waterslideExitUntil=t+2800;slideLandingGrace=t+4000;r.slideSpeed425=undefined;}notify('INDUSTRIAL RESERVOIR // SAFE ARRIVAL');}
@@ -7498,7 +7511,7 @@ window.fracturePerfPanel=()=>{
 };
 const diagUI=document.createElement('div');
 diagUI.style.cssText='position:fixed;left:8px;top:calc(90px + env(safe-area-inset-top));z-index:9998;font:12px monospace;color:#e7e9ff;pointer-events:none';
-diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V462</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
+diagUI.innerHTML='<button id="diagToggle" style="pointer-events:auto;background:#211c39ee;color:#e8e6ff;border:1px solid #ac91ff;border-radius:7px;padding:8px;font-weight:bold">DIAG V463</button><div id="diagBody" style="display:none;pointer-events:auto;margin-top:5px;background:#0c0d1eea;border:1px solid #806eaa;border-radius:9px;padding:10px;max-width:245px;max-height:55vh;overflow:auto"><div id="diagReadout" style="white-space:pre-wrap;line-height:1.4"></div><button id="diagCrystals">結晶描画 OFF</button><button id="diagBrood">水BEE・卵AI 停止</button><button id="diagFlocks">ドローンAI 停止</button><button id="diagDroneDraw">ドローン描画 ON/OFF</button><button id="diagLegacyMode">LEGACY TEST: 通常</button><button id="diagLeviKill336">TEST LEVIATHAN KILL</button><div id="diagMemory"></div><button id="diagBackdrop">外周壁・海 OFF</button><button id="diagSkyline">遠景建物 OFF</button><button id="diagTankWater">タンク水面 ON</button><button id="diagTankVortex">渦本体 ON</button><button id="diagTankSpray">渦飛沫 ON</button><button id="diagTankOutside">外部構造 ON</button><button id="diagReset">すべて戻す</button></div>';
 document.body.appendChild(diagUI);
 const tankDiagButtons=[['diagTankWater','tankWater','タンク水面'],['diagTankVortex','tankVortex','渦本体'],['diagTankSpray','tankSpray','渦飛沫'],['diagTankOutside','tankOutside','外部構造']];
 function syncTankDiag(){for(const [id,key,label] of tankDiagButtons)diagUI.querySelector('#'+id).textContent=label+' '+(fractureDiag[key]?'OFF':'ON');}
