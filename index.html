@@ -6690,17 +6690,18 @@ function raceRouteStep455(r){
 function raceIndependentPose455(b,a,n,u,t){
  const x=n.p[0]-a.p[0],y=n.p[1]-a.p[1],z=n.p[2]-a.p[2],len=Math.hypot(x,y,z)||1,hor=Math.hypot(x,z)||1;
  const lane=(b.slot409-5)/6*(n.lane||0)*Math.sin(Math.PI*u),wave=Math.sin(u*Math.PI)*Math.sin(b.id*1.37)*Math.min(1,(n.lane||0)*.2);
- b.pos.set(a.p[0]+x*u-z/hor*lane,a.p[1]+y*u+wave,a.p[2]+z*u+x/hor*lane);b.dir.set(x/len,y/len,z/len);
+ const initial=b.route455.i===1?1-THREE.MathUtils.smoothstep(u*len,0,Math.min(85,len)):0,offset=b.route455.offset;
+ b.pos.set(a.p[0]+x*u-z/hor*lane+offset[0]*initial,a.p[1]+y*u+wave+offset[1]*initial,a.p[2]+z*u+x/hor*lane+offset[2]*initial);b.dir.set(x/len,y/len,z/len);
 }
 function raceBotTick404(r,t){
  if(r.finished||r.phase404!=='running'||!r.route455?.ready)return;
  const dt=Math.max(0,Math.min(.20,(t-(r.botAt404??t))/1000));r.botAt404=t;const nodes=r.route455.nodes;
  for(const b of r.bots404){
   if(b.dnf||b.finish!==null)continue;
-  if(!b.route455){b.route455={i:1,u:0,delay:(b.slot409%4)*.14,merge:0,from:b.pos.clone(),v:32};}
+  if(!b.route455){b.route455={i:1,u:0,delay:(b.slot409%4)*.14,offset:[b.pos.x-nodes[0].p[0],b.pos.y-nodes[0].p[1],b.pos.z-nodes[0].p[2]],v:32};}
   const q=b.route455;let remaining=dt;
   if(q.delay>0){q.delay-=remaining;if(q.delay>0)continue;remaining=-q.delay;}
-  if(q.merge<1){q.merge=Math.min(1,q.merge+remaining/1.1);const u=q.merge,first=nodes[1]?.p||nodes[0].p,base=nodes[0].p;const f=new THREE.Vector3(first[0]-base[0],first[1]-base[1],first[2]-base[2]).normalize();b.pos.copy(q.from).lerp(new THREE.Vector3(...base),u);b.dir.copy(f);if(u<1)continue;remaining=0;}
+
   for(let guard=0;guard<8&&remaining>0&&q.i<nodes.length;guard++){
    const n=nodes[q.i],a=nodes[q.i-1];
    if(n.transfer){if(!b.transit405){b.transit405={stage:b.cp-1};q.wait=n.wait;}const step=Math.min(remaining,q.wait);q.wait-=step;remaining-=step;if(q.wait>0)break;b.pos.set(...n.p);b.transit405=null;b.cp=n.cp;q.i++;q.u=0;continue;}
