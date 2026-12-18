@@ -35,7 +35,7 @@ input:not([type=button]):not([type=submit]):not([type=range]),textarea,[contente
  setTimeout(()=>{if(!loading.classList.contains('hidden')&&!loading.textContent.includes('STARTUP ERROR'))show('読み込みタイムアウト：外部3Dライブラリの通信または起動処理を確認してください')},60000);
 })();
 </script>
-<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V485 ✓</div>
+<div id="buildProof36" style="position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:8px;z-index:2147483647;background:#003b42;color:#ffffff;border:2px solid #00ffff;border-radius:8px;padding:9px;font:700 13px system-ui;pointer-events:none">BUILD V485 · MATERIAL TEST</div>
 <button id="scopeTest" type="button">SCOPE ×5</button><div id="scopeReticle"><span>＋</span></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
@@ -3263,15 +3263,17 @@ industrialWetFloor321.onBeforeCompile=shader=>{
  float tone328=floorNoise328(vMapUv*.065);
  vec2 wp448=vMapUv;
  float poolShape448=floorNoise328(wp448*.47+9.0)*.65+floorNoise328(wp448*1.55-7.0)*.25+floorNoise328(wp448*4.0)*.10;
- float pools448=smoothstep(.69,.76,poolShape448)*smoothstep(.43,.66,floorNoise328(wp448*.14+43.0));
- float damp448=smoothstep(.58,.71,poolShape448)*smoothstep(.40,.60,floorNoise328(wp448*.14+43.0));
+ // Separate gritty saturated asphalt from smooth standing water with the same continuous basin field.
+ float basin486=floorNoise328(wp448*.14+43.0);
+ float pools448=smoothstep(.71,.755,poolShape448)*smoothstep(.43,.66,basin486);
+ float damp448=smoothstep(.54,.715,poolShape448)*smoothstep(.40,.60,basin486);
  float detail448=1.0-smoothstep(80.0,210.0,length(vViewPosition));vec2 damage448=vec2(0.0);float gravel448=.5;if(detail448>.001){damage448=floorDamage448(wp448)*detail448;gravel448=mix(.5,floorNoise328(wp448*11.0),detail448);}float patch448=floorNoise328(wp448*.93);
  diffuseColor.rgb*=mix(.69,1.22,tone328)*mix(vec3(1.0),vec3(.30,.29,.25),stain328)*(1.0-.45*damage448.x-.12*damage448.y)*(1.0+.13*(patch448-.5)+.10*(gravel448-.5));
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.51,.58,.61),damp448*.68);
  float oil448=smoothstep(.61,.83,floorNoise328(wp448*2.1+67.0));
  vec3 wetColor448=mix(vec3(.045,.060,.065),vec3(.075,.056,.033),oil448);
- float shimmer448=.5+.5*sin(wp448.x*4.0+wp448.y*3.0+floorNoise328(wp448*2.0)*5.0);
- diffuseColor.rgb=mix(diffuseColor.rgb,wetColor448+vec3(.028,.035,.040)*shimmer448,pools448*.88);
+ // Leave motionless pools to the existing lighting instead of painting repeating bright stripes.
+ diffuseColor.rgb=mix(diffuseColor.rgb,wetColor448*(.75+.25*patch448),pools448*.82);
  // V449: fluorescent microbial colonies around wet chemical deposits, mottled rather than solid discs.
  float colony449=smoothstep(.57,.80,floorNoise328(wp448*.69+vec2(16.0,31.0)))*smoothstep(.25,.67,poolShape448+.13*stain328);
  float lace449=.65,cells449=.5;if(colony449>.005&&detail448>.005){lace449=mix(.65,smoothstep(.34,.67,floorNoise328(wp448*8.4+41.0)),detail448);cells449=mix(.5,floorNoise328(wp448*21.0),detail448);}
@@ -3279,18 +3281,18 @@ industrialWetFloor321.onBeforeCompile=shader=>{
  vec3 pigment449=mix(vec3(.055,.18,.025),vec3(.12,.69,.22),smoothstep(.35,.84,cells449));
  pigment449=mix(pigment449,vec3(.045,.45,.31),smoothstep(.55,.84,floorNoise328(wp448*1.4+11.0)));
  diffuseColor.rgb=mix(diffuseColor.rgb,pigment449,moss449*.89);
- float relief448=-.075*damage448.x-.018*damage448.y+.014*(gravel448-.5)*(1.0-pools448)+.035*moss449*(.4+.6*cells449);
+ float relief448=(-.060*damage448.x-.016*damage448.y+.024*(gravel448-.5))*(1.0-pools448)+.028*moss449*(.4+.6*cells449);
  #endif
  `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
  #ifdef USE_MAP
- roughnessFactor=mix(roughnessFactor,.32,stain328);roughnessFactor=mix(roughnessFactor,.48,damp448*.72);roughnessFactor=mix(roughnessFactor,.17,pools448);roughnessFactor=mix(roughnessFactor,.76,moss449);
+ roughnessFactor=mix(roughnessFactor,.43,stain328);roughnessFactor=mix(roughnessFactor,.57,damp448);roughnessFactor=mix(roughnessFactor,.21,pools448);roughnessFactor=mix(roughnessFactor,.83,moss449);
  #endif
  `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  #ifdef USE_MAP
  vec3 sx448=dFdx(-vViewPosition),sy448=dFdy(-vViewPosition);vec3 a448=cross(sy448,normal),b448=cross(normal,sx448);float det448=dot(sx448,a448);vec3 g448=sign(det448)*(dFdx(relief448)*a448+dFdy(relief448)*b448);if(abs(det448)>1e-10)normal=normalize(abs(det448)*normal-g448);
  #endif
  `);
-};industrialWetFloor321.customProgramCacheKey=()=>'industrial-floor-451';
+};industrialWetFloor321.customProgramCacheKey=()=>'industrial-floor-486';
 const industrialOilFloor321=new THREE.MeshStandardMaterial({color:0xc4c9cc,...industrialMaps320.oil,roughness:1,metalness:0,normalScale:new THREE.Vector2(.3,.3)});
 const industrialPlate321=new THREE.MeshStandardMaterial({color:0xb4c6ce,...industrialMaps320.plate,roughness:1,metalness:.85,normalScale:new THREE.Vector2(.5,.5)});
 addOuterFloor(sideWidth,outerSpan,-(centerWidth+sideWidth)/2,0);
