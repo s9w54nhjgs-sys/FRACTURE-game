@@ -3166,10 +3166,16 @@ function buildIndustrialMaps320(kind){
   const u=x*5/n+(mid-.5)*.65,w=y*5/n+(low-.5)*.65,ix=Math.floor(u),iy=Math.floor(w);let d1=1e9,d2=1e9;
   for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const gx=ix+ox,gy=iy+oy,px=(gx%5+5)%5,py=(gy%5+5)%5;const dx=u-gx-.15-.7*hash(px,py),dy=w-gy-.15-.7*hash(px+19,py+23),d=dx*dx+dy*dy;if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
   damage=(1-THREE.MathUtils.smoothstep(Math.sqrt(d2)-Math.sqrt(d1),.009,.035))*THREE.MathUtils.smoothstep(low,.24,.48);v-=damage*68;
- }else if(kind==='rain'){damage=THREE.MathUtils.smoothstep(noise(x,0,64)*.65+low*.35,.48,.78)*(.45+.55*mid);v-=damage*55;}
+ }else if(kind==='rain'){
+  // Rain channels have broken edges and taper in and out; this is baked into the existing shared maps.
+  const channel=noise(x+(mid-.5)*2.4,0,64),breaks=THREE.MathUtils.smoothstep(low*.55+mid*.45,.33,.67);
+  damage=THREE.MathUtils.smoothstep(channel,.50,.79)*(.30+.70*breaks);
+  const mineral=THREE.MathUtils.smoothstep(channel,.41,.53)*(1-THREE.MathUtils.smoothstep(channel,.54,.66))*breaks;
+  v+=mineral*12-damage*52;
+ }
  else if(kind==='soot'){damage=THREE.MathUtils.smoothstep(low*.75+mid*.25,.36,.72);v-=damage*78;}
  else if(kind==='weather'){damage=THREE.MathUtils.smoothstep(low*.55+mid*.45,.38,.70);v+=damage*27-pit*damage*50;}
- rgb=[v,v*.99,v*(kind==='rain'?.93:.96)];h[i]=mid*.23+fine*.13-pit*.3-(kind==='crack'?damage*.6:kind==='weather'?damage*pit*.25:0);rough[i]=clamp(190+fine*50-(kind==='rain'?damage*45:0));metal=0;
+ rgb=[v,v*.99,v*(kind==='rain'?.93:.96)];h[i]=mid*.23+fine*.13-pit*.3-(kind==='crack'?damage*.6:kind==='weather'?damage*pit*.25:kind==='rain'?damage*(.045+pit*.12):0);rough[i]=clamp(190+fine*50-(kind==='rain'?damage*34:0));metal=0;
  }
   a.data.set([clamp(rgb[0]),clamp(rgb[1]),clamp(rgb[2]),255],j);
   c.data.set([255,rough[i],metal,255],j);
