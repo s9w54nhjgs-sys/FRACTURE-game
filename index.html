@@ -6594,7 +6594,23 @@ function raceWarp425(r,dest,next,speed=Math.hypot(moveVX,moveVZ,jumpVelocity),ab
 }
 function raceFlight398(x,y,z,next){overdrive473=null;dashHold473=null;overdriveRecover474=null;overdriveFold475=null;releaseAirBrake437();airBrakeActive437=false;airBrakeOpen437=0;releaseNeedle();releaseImpact();radioLaunchUntil=0;waterslideProgress=-1;waterPlungeUntil=0;dashUntil=iaiUntil=0;resetTravel(x,0,z);climbFloor=0;jumpHeight=y-1.35;jumpCount=1;jumpVelocity=-3;fallPeak=y;player.position.set(x,y,z);yaw=Math.atan2(-(next[0]-x),-(next[2]-z));pitch=0;freeYaw=freePitch=0;moveVX=-Math.sin(yaw)*32;moveVZ=-Math.cos(yaw)*32;glideAutoHold=true;gliding=true;glideFlightActive=true;glideInterrupted=false;glideAccelerateAt=performance.now()-1800;cameraReady=false;}
 // V404: local 12-slot race prototype, shared navigation and two instanced draw calls.
-const dotRace=new URLSearchParams(location.search).get('dot')==='1';
+const dotRace=window.frDotRace===true;
+function exitToSanctuary(){
+ sessionStorage.removeItem('frAutoDeploy');
+ sessionStorage.removeItem('fracture_race_next398');
+ const url=new URL(location.href);
+ url.searchParams.delete('dot');
+ location.replace(url.href);
+}
+function repeatCircuit(){
+ if(dotRace){
+  const url=new URL(location.href);url.searchParams.set('dot','1');
+  location.replace(url.href);return;
+ }
+ sessionStorage.setItem('fracture_race_next398','random');
+ sessionStorage.setItem('frAutoDeploy','1');
+ location.reload();
+}
 const raceSize404=12,raceWait404=dotRace?0:60000;
 function dotPace(b,r){
  // Follow the same route. Ease off when ahead and catch up after falling behind.
@@ -7024,7 +7040,7 @@ function raceWarmTick425(r,t){
  // V463: never reveal/compile all pinned sectors at once on mobile. Local shaders are already warmed by normal lobby renders; remote ones compile on visibility.
  if(!raceGpuWarm482(w))return false;w.ready=true;return true;
 }
-function raceBegin398(t){if(!racePending398||window.fractureMenuOpen||!$('loading').classList.contains('hidden'))return;const id='circuit';raceInit415();const c=raceCircuit419(racePending398);racePending398=null;race398={id,c,index:0,start:t,prev:new THREE.Vector3(),segmentStart:new THREE.Vector3(),lastHud:0,waiting:null,finished:false,phase404:'waiting',waitUntil404:t+raceWait404,bots404:[],build404:{i:0,p:c.start.slice(),nodes:[],attempts:0,last:-Infinity,done:false,failed:false}};const warmKeys=raceWarmKeys425(c);race398.warm425={keys:warmKeys,i:0,pinned:new Set(warmKeys),ready:false};raceBotSpawn404(race398);raceBots404.visible=false;window.fractureRaceActive398=true;raceNoLoot418();raceQuietWorld425();hp=100;shield=50;$('hp').textContent='100';$('shield').textContent='50';raceFlight398(...c.start,c.gates[0]);race398.prev.copy(player.position);race398.segmentStart.copy(player.position);raceHUD398.style.display='block';raceSkip412.disabled=false;raceSkip412.textContent='TEST ▶ SKIP WAIT';raceSkip412.style.display='block';const h=document.getElementById('frHome');if(h){h.textContent='EXIT RACE';h.addEventListener('click',e=>{if(!race398||race398.finished)return;e.stopImmediatePropagation();if(confirm('レースを中断しますか？ 報酬はありません。')){sessionStorage.removeItem('frAutoDeploy');location.reload();}},{capture:true});}notify('RACE // MATCHMAKING');}
+function raceBegin398(t){if(!racePending398||window.fractureMenuOpen||!$('loading').classList.contains('hidden'))return;const id='circuit';raceInit415();const c=raceCircuit419(racePending398);racePending398=null;race398={id,c,index:0,start:t,prev:new THREE.Vector3(),segmentStart:new THREE.Vector3(),lastHud:0,waiting:null,finished:false,phase404:'waiting',waitUntil404:t+raceWait404,bots404:[],build404:{i:0,p:c.start.slice(),nodes:[],attempts:0,last:-Infinity,done:false,failed:false}};const warmKeys=raceWarmKeys425(c);race398.warm425={keys:warmKeys,i:0,pinned:new Set(warmKeys),ready:false};raceBotSpawn404(race398);raceBots404.visible=false;window.fractureRaceActive398=true;raceNoLoot418();raceQuietWorld425();hp=100;shield=50;$('hp').textContent='100';$('shield').textContent='50';raceFlight398(...c.start,c.gates[0]);race398.prev.copy(player.position);race398.segmentStart.copy(player.position);raceHUD398.style.display='block';raceSkip412.disabled=false;raceSkip412.textContent='TEST ▶ SKIP WAIT';raceSkip412.style.display='block';const h=document.getElementById('frHome');if(h){h.textContent='EXIT RACE';h.addEventListener('click',e=>{if(!race398||race398.finished)return;e.stopImmediatePropagation();if(confirm('レースを中断しますか？ 報酬はありません。')){exitToSanctuary();}},{capture:true});}notify('RACE // MATCHMAKING');}
 // V468: isolated, side-on cinematic. World geometry cannot swallow the camera.
 const finishShot468=new THREE.Scene();finishShot468.background=new THREE.Color(0x344752);
 const finishCam468=new THREE.PerspectiveCamera(46,1,.1,20000);
@@ -7082,10 +7098,10 @@ function raceResult456(r,sec,rank){
  const caption=document.createElement('div');caption.textContent='FINAL STANDINGS / FINISH SNAPSHOT';caption.style.cssText='color:#94b4c1;font-size:10px;padding:10px 0 4px';record.appendChild(caption);
  const rows=[...r.bots404.map(b=>({name:b.dot?'DOT_01':(b.elite?'ELITE ':'CELL ')+String(b.id).padStart(2,'0'),finish:b.finish,cp:b.cp,dnf:b.dnf})),{name:'YOU',finish:sec,cp:r.c.gates.length}].sort((a,b)=>(a.finish??Infinity)-(b.finish??Infinity)||b.cp-a.cp);
  rows.forEach((p,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;justify-content:space-between;padding:3px 6px;'+(p.name==='YOU'?'background:#20404d;color:#a8f7ff;':'color:#bcd1d9;');row.textContent=String(i+1).padStart(2,'0')+'  '+p.name;const val=document.createElement('span');val.textContent=p.finish!==null?time(p.finish):p.dnf?'DNF':'RACING / CP '+p.cp;row.appendChild(val);record.appendChild(row);});
- const btn=document.createElement('button');btn.textContent='RACE AGAIN';btn.style.cssText='margin:6px;padding:10px 16px;background:#b0eaf3;color:#0b232c;border:0;border-radius:4px;font-weight:bold';btn.onclick=()=>{sessionStorage.setItem('fracture_race_next398','random');sessionStorage.setItem('frAutoDeploy','1');location.reload();};panel.appendChild(btn);
+ const btn=document.createElement('button');btn.textContent='RACE AGAIN';btn.style.cssText='margin:6px;padding:10px 16px;background:#b0eaf3;color:#0b232c;border:0;border-radius:4px;font-weight:bold';btn.onclick=repeatCircuit;panel.appendChild(btn);
 }
 function raceFinish398(ok,reason=''){const r=race398;if(!r||r.finished)return;r.finished=true;done=true;window.fractureMatchFinished=true;raceCrystalPortal420.visible=false;raceMarker398.visible=false;raceFinishRing455.visible=false;raceGateHud402.style.display='none';raceHUD398.style.display='none';raceSkip412.style.display='none';raceBots404.visible=false;raceBotHide408();const sec=r.cinema455?.sec??(performance.now()-r.start)/1000,rank=ok?(r.cinema455?.rank??1+r.bots404.filter(b=>b.finish!==null&&b.finish<=sec).length):0;r.cinema455=null;const gain=0; // Formation prototype is not a competitive reward mode yet.
-$('resultTitle').textContent=ok?'RACE FINISH':'RACE FAILED';$('resultText').textContent=ok?'TIME '+sec.toFixed(2)+'s / '+rank+' / 12位 / TAG +'+gain:reason+' / TAG +0';$('cellRecord').style.display='block';$('cellRecord').textContent='CHECKPOINT '+r.index+' / '+r.c.gates.length+'\nBOT完走 '+r.bots404.filter(b=>b.finish!==null).length+' / 11 / DNF '+r.bots404.filter(b=>b.dnf).length+'\n独立走行Botレース / 報酬対象外';$('restart').textContent='SANCTUARYへ戻る';$('restart').onclick=()=>{sessionStorage.removeItem('frAutoDeploy');location.reload();};if(ok)raceResult456(r,sec,rank);$('result').classList.add('show');}
+$('resultTitle').textContent=ok?'RACE FINISH':'RACE FAILED';$('resultText').textContent=ok?'TIME '+sec.toFixed(2)+'s / '+rank+' / 12位 / TAG +'+gain:reason+' / TAG +0';$('cellRecord').style.display='block';$('cellRecord').textContent='CHECKPOINT '+r.index+' / '+r.c.gates.length+'\nBOT完走 '+r.bots404.filter(b=>b.finish!==null).length+' / 11 / DNF '+r.bots404.filter(b=>b.dnf).length+'\n独立走行Botレース / 報酬対象外';$('restart').textContent='SANCTUARYへ戻る';$('restart').onclick=()=>{exitToSanctuary();};if(ok)raceResult456(r,sec,rank);$('result').classList.add('show');}
 function raceUpdate398(t){
  const r=race398;if(!r||r.phase404!=='running'||r.finished||done||window.fractureMenuOpen)return;const p=player.position,sec=(t-r.start)/1000;const frameSpeed456=Math.hypot(moveVX,moveVZ,jumpVelocity)*3.6;r.maxSpeed456=Math.max(r.maxSpeed456||0,frameSpeed456);if(jumpCount>0&&glideFlightActive){r.flightStart456??=t;r.longest456=Math.max(r.longest456||0,t-r.flightStart456);}else r.flightStart456=null;if(sec>1500){raceFinish398(false,'TIME LIMIT');return;}const g=r.c.gates[r.index];if(!g){raceFinish398(true);return;}
  let [x,y,z,rad,dy,label,action]=g;const dist=Math.hypot(p.x-x,p.z-z);
@@ -7805,8 +7821,14 @@ async function startupPrewarm(){
 }
 startupPrewarm().catch(e=>{console.error(e);$('loadingStatus458').textContent='FRACTURE / PRELOAD ERROR / '+String(e.message||e);});
 </script><script>
-if(new URLSearchParams(location.search).get('dot')==='1'){
- sessionStorage.setItem('fracture_race_next398','random');
- sessionStorage.setItem('frAutoDeploy','1');
+{
+ const url=new URL(location.href);
+ window.frDotRace=url.searchParams.get('dot')==='1';
+ if(window.frDotRace){
+  url.searchParams.delete('dot');
+  history.replaceState(history.state,'',url.href);
+  sessionStorage.setItem('fracture_race_next398','random');
+  sessionStorage.setItem('frAutoDeploy','1');
+ }
 }
 </script><script src="./rebirth.js?v=415"></script><script src="./legacy-cells.js?v=396"></script><script type="module" src="./cell-preview.js?v=397"></script><script defer src="./sanctuary.js?v=456"></script></body></html>
