@@ -1,5 +1,25 @@
 const $ = id => document.getElementById(id);
 let codeInLink = new URLSearchParams(location.hash.slice(1)).get("room");
+const dotMode = !codeInLink && new URLSearchParams(location.search).get('dot')==='1';
+let dotSocket;
+function connectDot(host,code) {
+  const bot=dotSocket=new WebSocket(host.url);
+  const current=()=>bot===dotSocket && ws===host && host.readyState===WebSocket.OPEN;
+  bot.onopen=()=>{if(current())bot.send(JSON.stringify({type:'join',code}));else bot.close();};
+  bot.onmessage=event=>{
+    if(!current())return;
+    const m=JSON.parse(event.data);
+    if(m.type!=='state'||m.players.length!==2)return;
+    const you=m.players.find(p=>p.id===me),dot=m.players.find(p=>p.id!==me);
+    if(!you||!dot||bot.bufferedAmount>1024)return;
+    const angle=performance.now()/900;
+    const x=Math.max(22,Math.min(618,you.x+70*Math.cos(angle)))-dot.x;
+    const y=Math.max(22,Math.min(338,you.y+70*Math.sin(angle)))-dot.y;
+    const norm=Math.max(18,Math.hypot(x,y));
+    bot.send(JSON.stringify({type:'input',x:x/norm,y:y/norm}));
+  };
+  bot.onclose=()=>{if(current())host.close();};
+}
 const join = $("join"), share = $("share"), status = $("status"), invite = $("invite");
 const ctx = $("arena").getContext("2d");
 let ws, room, me, players = [], ended = false;
@@ -15,10 +35,10 @@ join.onclick = () => {
   ws.onmessage = event => {
     const m = JSON.parse(event.data);
     if (m.type === "joined") {
-      me = m.id; room = m.code; share.disabled = false;
+      me = m.id; room = m.code; if(dotMode)connectDot(ws,room);else share.disabled = false;
     } else if (m.type === "state") {
       players = m.players;
-      const next = players.length === 2 ? "2/2 接続中。矢印またはWASDで移動。" : "1/2 接続中。招待リンクを相手に送ってね。";
+      const next = dotMode ? (players.length===2?"DOT_01 • 2/2 接続中 ｜ 矢印で移動":"DOT_01 入室中…") : players.length === 2 ? "2/2 接続中。矢印またはWASDで移動。" : "1/2 接続中。招待リンクを相手に送ってね。";
       if (status.textContent !== next) status.textContent = next;
     } else if (m.type === "rejected") {
       ended = true;
@@ -27,6 +47,7 @@ join.onclick = () => {
     }
   };
   ws.onclose = () => {
+    if(dotMode){dotSocket?.close();dotSocket=undefined;room=undefined;}
     join.disabled = false; share.disabled = true; me = null; players = []; keys.clear();
     if (!ended) status.textContent = "接続が切れました。もう一度お試しください。";
     join.textContent = room || codeInLink ? "再接続" : "部屋を作る";
@@ -79,8 +100,14 @@ function draw() {
     ctx.fillStyle = p.id===1 ? "#60dcff" : "#dc83ff";
     ctx.beginPath();ctx.arc(s.x,s.y,13,0,2*Math.PI);ctx.fill();
     ctx.textAlign="center";ctx.font="14px system-ui";
-    ctx.fillText(p.id===me ? "YOU" : "P"+p.id,s.x,s.y-18);
+    ctx.fillText(p.id===me ? "YOU" : dotMode?"DOT_01":"P"+p.id,s.x,s.y-18);
   }
   requestAnimationFrame(draw);
 }
 draw();
+
+if(dotMode){
+ share.hidden=true;
+ join.textContent="DOT_01 と再接続";
+ join.click();
+}
