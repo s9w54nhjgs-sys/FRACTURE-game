@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: fracture-dot-room
+    runtime: node
+    plan: free
+    region: singapore
+    branch: work/two-player-room
+    rootDir: two-player
+    buildCommand: npm ci && npm test
+    startCommand: npm start
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: NODE_VERSION
+        value: "24"
